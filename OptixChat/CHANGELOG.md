@@ -1,5 +1,10 @@
 # Optix Chat
 
+## [0.2.1] - 2026-12-28
+
+- The message box no longer writes over its "Message General" hint. The hint hides while you type, and the box clears away when you're done, instead of leaving its last channel and text showing.
+- Lines are now sorted by the kind of chat they really are, not guessed from their text. Crafting ("... creates ..."), loot, and money go to Loot instead of filling System, and experience and reputation go to Combat.
+
 ## [0.2.0] - 2026-12-28
 
 Chat is now one window laid out like Microsoft Teams.

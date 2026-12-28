@@ -161,9 +161,13 @@ local function BuildIDs()
 	end
 end
 
-local function Classify(msg, id)
-	local t = id and not Secret(id) and ID2TYPE[id]
-	if id and not t and not Secret(id) then BuildIDs(); t = ID2TYPE[id] end
+local function Classify(msg, id, kind, chan)
+	local t = kind
+	if t == "CHANNEL" then t = (type(chan) == "number" and chan > 0) and ("CHANNEL" .. chan) or nil end
+	if not t and id and not Secret(id) and type(id) == "number" then
+		t = ID2TYPE[id]
+		if not t then BuildIDs(); t = ID2TYPE[id] end
+	end
 	local plain = type(msg) == "string" and not Secret(msg)
 	if not t and plain then
 		local key = msg:match("|Hchannel:([^|]*)|h")
@@ -242,10 +246,10 @@ local function Record(c, msg, r, g, b)
 end
 
 -- a line from one of the game's chat windows
-function W.Receive(frame, msg, r, g, b, id)
+function W.Receive(frame, msg, r, g, b, id, kind, chan)
 	if type(msg) ~= "string" then return end
-	if Seen(id, msg) then return end
-	local c, t = Classify(msg, id)
+	if Seen(kind or id, msg) then return end
+	local c, t = Classify(msg, id, kind, chan)
 	local line = msg
 	if not Secret(msg) then
 		line = Stamped(msg)
@@ -261,6 +265,45 @@ function W.Receive(frame, msg, r, g, b, id)
 	end
 	W.Dirty()
 end
+
+-- Lines are held for a moment and sorted by the chat event that made them: the
+-- game's chat windows add their lines while handling an event, and a hook that
+-- runs right after tells us which event it was. Lines no event made (addon
+-- messages, mostly) are sorted on the next frame.
+local queue = {}            -- [frame] = { {msg, r, g, b, id}, ... }
+local flusher = CreateFrame("Frame")
+flusher:Hide()
+
+function W.Queue(frame, msg, r, g, b, id)
+	local q = queue[frame]
+	if not q then q = {}; queue[frame] = q end
+	q[#q + 1] = { msg, r, g, b, id }
+	flusher:Show()
+end
+
+function W.Flush(frame, event, ...)
+	local q = queue[frame]
+	if not q or #q == 0 then return end
+	queue[frame] = nil
+	local kind, chan
+	if type(event) == "string" then
+		kind = event:match("^CHAT_MSG_(.+)$") or "SYSTEM"
+		if kind == "CHANNEL" then
+			local n = select(8, ...)
+			if type(n) == "number" and not Secret(n) then chan = n end
+		end
+	end
+	for _, e in ipairs(q) do
+		local ok, err = pcall(W.Receive, frame, e[1], e[2], e[3], e[4], e[5], kind, chan)
+		if not ok and geterrorhandler then geterrorhandler()(err) end
+	end
+end
+
+function W.FlushAll()
+	flusher:Hide()
+	for f in pairs(queue) do W.Flush(f, nil) end
+end
+flusher:SetScript("OnUpdate", W.FlushAll)
 
 -- a line from the combat log window
 function W.ReceiveCombat(msg, r, g, b)
@@ -677,6 +720,13 @@ local function Build()
 	win.hint = K:Text(compose, "body", 13, C.dim)
 	win.hint:SetPoint("LEFT", 12, 0)
 	compose:SetScript("OnClick", function() W.OpenCompose() end)
+	local acc = 0
+	compose:SetScript("OnUpdate", function(_, el)
+		acc = acc + el
+		if acc < 0.05 then return end
+		acc = 0
+		W.WatchCompose()
+	end)
 	win.compose = compose
 
 	-- resize grip
@@ -725,21 +775,30 @@ local function PlaceEditBox(eb)
 	if eb.optixBox then eb.optixBox:Hide() end
 	if not eb.optixWin then
 		eb.optixWin = true
-		eb:HookScript("OnShow", function(s)
-			if CH.db.mode ~= "window" then return end
-			PlaceEditBox(s)
-			win.hint:Hide()
-			local a = CH.ACCENT
-			win.compose.edge:SetVertexColor(a[1], a[2], a[3], 0.65)
-		end)
-		eb:HookScript("OnHide", function()
-			if CH.db.mode ~= "window" then return end
-			win.hint:Show()
-			win.compose.edge:SetVertexColor(C.edge[1], C.edge[2], C.edge[3], 0.2)
-			Aim(W.selected)
-		end)
+		eb:HookScript("OnShow", function(s) if CH.db.mode == "window" then PlaceEditBox(s) end end)
+		eb:HookScript("OnEditFocusLost", function() if CH.db.mode == "window" then Aim(W.selected) end end)
 	end
-	win.hint:SetShown(not eb:IsShown())
+	W.boxes = W.boxes or {}
+	W.boxes[eb] = true
+end
+
+-- while you type, the edit box shows and the "Message ..." hint hides; otherwise
+-- the hint shows and the edit box (which the game can leave up, with its last
+-- channel and text) is see-through
+local typing
+function W.WatchCompose()
+	local focus
+	for eb in pairs(W.boxes or {}) do
+		local has = eb:IsShown() and eb:HasFocus()
+		if has then focus = eb end
+		eb:SetAlpha(has and 1 or 0)
+	end
+	if (focus ~= nil) == typing then return end
+	typing = focus ~= nil
+	win.hint:SetShown(not typing)
+	local a = CH.ACCENT
+	if typing then win.compose.edge:SetVertexColor(a[1], a[2], a[3], 0.65)
+	else win.compose.edge:SetVertexColor(C.edge[1], C.edge[2], C.edge[3], 0.2) end
 end
 
 local function AddGroups(f)
@@ -772,6 +831,10 @@ end
 
 function W.HideGame()
 	for _, f in ipairs(CH.Frames()) do
+		if not f.optixEvent and f.HookScript then
+			f.optixEvent = true
+			f:HookScript("OnEvent", function(s, e, ...) W.Flush(s, e, ...) end)
+		end
 		KeepHidden(f)
 		KeepHidden(_G[f:GetName() .. "Tab"])
 		local eb = _G[f:GetName() .. "EditBox"] or f.editBox

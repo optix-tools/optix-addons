@@ -278,12 +278,11 @@ function M.Hook(f)
 			return orig(self, msg, r, g, b, id, ...)
 		end
 		if Secret(msg) then
-			if CH.db.mode == "window" and CH.Win then pcall(CH.Win.Receive, self, msg, r, g, b, id) end
+			if CH.db.mode == "window" and CH.Win then CH.Win.Queue(self, msg, r, g, b, id) end
 			return orig(self, msg, r, g, b, id, ...)
 		end
 		if CH.db.mode == "window" and CH.Win then
-			local ok, err = pcall(CH.Win.Receive, self, msg, r, g, b, id)
-			if not ok and geterrorhandler then geterrorhandler()(err) end
+			CH.Win.Queue(self, msg, r, g, b, id)
 			return orig(self, msg, r, g, b, id, ...)
 		end
 		local ok, out = pcall(M.Transform, msg)
