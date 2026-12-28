@@ -124,6 +124,106 @@ local function Popout(slot)
 	b:HookScript("OnLeave", function() g:SetVertexColor(C.muted[1], C.muted[2], C.muted[3]); edge:SetVertexColor(C.edge[1], C.edge[2], C.edge[3], 0.3) end)
 end
 
+local function Zero(t)
+	if type(t) ~= "table" or not t.SetAlpha then return end
+	t:SetAlpha(0)
+	if t.optixZeroHook then return end
+	t.optixZeroHook = true
+	hooksecurefunc(t, "SetAlpha", function(self, a) if a ~= 0 and not self.optixZero then self.optixZero = true; self:SetAlpha(0); self.optixZero = false end end)
+end
+
+-- the model's zoom, turn and reset buttons: a quiet rounded square (like the Optix arrows) with
+-- the game's icon in Optix gray, white when pointed at
+local function Control(b)
+	if not b or b.optixControl then return end
+	b.optixControl = true
+	for _, fn in ipairs({ "GetNormalTexture", "GetPushedTexture", "GetHighlightTexture" }) do Zero(b[fn] and b[fn](b)) end
+	Zero(b.NormalTexture); Zero(b.PushedTexture); Zero(b.HighlightTexture)
+	local bg = Mine(K:Round(b, "BACKGROUND", "Fill8", 1, 1, 1, 0.06, -7))
+	bg:SetPoint("TOPLEFT", 4, -4)
+	bg:SetPoint("BOTTOMRIGHT", -4, 4)
+	local edge = Mine(K:Round(b, "BORDER", "Edge8", C.edge[1], C.edge[2], C.edge[3], 0.3, 7))
+	edge:SetAllPoints(bg)
+	local ic = type(b.Icon) == "table" and b.Icon or nil
+	if ic then
+		if ic.SetDesaturated then ic:SetDesaturated(true) end
+		ic:SetVertexColor(C.muted[1], C.muted[2], C.muted[3])
+	end
+	b:HookScript("OnEnter", function()
+		edge:SetVertexColor(A[1], A[2], A[3], 0.7)
+		if ic then ic:SetVertexColor(C.text[1], C.text[2], C.text[3]) end
+	end)
+	b:HookScript("OnLeave", function()
+		edge:SetVertexColor(C.edge[1], C.edge[2], C.edge[3], 0.3)
+		if ic then ic:SetVertexColor(C.muted[1], C.muted[2], C.muted[3]) end
+	end)
+end
+
+-- an equipment set in the list (Default, Mount): an Optix list row, the set's icon in a gear-slot
+-- well; the chosen set lit blue, as rows are on the other Optix windows
+local function SetRow(b)
+	if not b or b.optixSetRow then return end
+	b.optixSetRow = true
+	local function tex(x) return type(x) == "table" and IsTex(x) and x or nil end
+	local icon = tex(b.icon) or tex(b.Icon)
+	local sel = tex(b.SelectedBar)
+	local hl = tex(b.HighlightBar) or tex(b.GetHighlightTexture and b:GetHighlightTexture())
+	for _, r in ipairs({ b:GetRegions() }) do
+		if IsTex(r) and not r.optix and r ~= icon and r ~= sel and r ~= hl then Zero(r) end
+	end
+	local band = Mine(K:Round(b, "BACKGROUND", "Fill8", 1, 1, 1, 0.05, -7))
+	band:SetPoint("TOPLEFT", icon or b, icon and "TOPRIGHT" or "TOPLEFT", icon and 6 or 0, 0)
+	band:SetPoint("BOTTOMRIGHT", 0, 1)
+	if icon then band:SetPoint("BOTTOM", icon, "BOTTOM", 0, 0) end
+	local edge = Mine(K:Round(b, "BORDER", "Edge8", C.edge[1], C.edge[2], C.edge[3], 0.22, 7))
+	edge:SetAllPoints(band)
+	for _, t in ipairs({ sel, hl }) do
+		if t and t.SetVertexColor then
+			if t.SetDesaturated then t:SetDesaturated(true) end
+			if t.SetTexture then t:SetTexture(K.media .. "Fill8.tga") end
+			if t.SetTextureSliceMargins then t:SetTextureSliceMargins(8, 8, 8, 8) end
+			t:ClearAllPoints()
+			t:SetAllPoints(band)
+		end
+	end
+	if sel then sel:SetVertexColor(A[1], A[2], A[3], 0.28) end
+	if hl then hl:SetVertexColor(A[1], A[2], A[3], 0.14) end
+	if icon then
+		local well = Mine(K:Round(b, "BACKGROUND", "Fill8", C.well[1], C.well[2], C.well[3], 0.85, -7))
+		well:SetPoint("TOPLEFT", icon, "TOPLEFT", -2, 2)
+		well:SetPoint("BOTTOMRIGHT", icon, "BOTTOMRIGHT", 2, -2)
+		local ie = Mine(K:Round(b, "OVERLAY", "Edge8", C.edge[1], C.edge[2], C.edge[3], 0.22, 6))
+		ie:SetAllPoints(well)
+	end
+end
+
+-- New Set: an Optix button, its plus in Optix white
+local function NewSet(b)
+	if not b or b.optixNewSet then return end
+	b.optixNewSet = true
+	for _, r in ipairs({ b:GetRegions() }) do
+		if IsTex(r) and not r.optix then
+			if Atlas(r) == "UI-Character-Info-Icon-Add" then
+				if r.SetDesaturated then r:SetDesaturated(true) end
+				r:SetVertexColor(C.text[1], C.text[2], C.text[3])
+			else
+				Zero(r)
+			end
+		elseif r.IsObjectType and r:IsObjectType("FontString") then
+			K.SetFont(r, "med", 12)
+			r:SetTextColor(C.text[1], C.text[2], C.text[3])
+		end
+	end
+	for _, fn in ipairs({ "GetNormalTexture", "GetPushedTexture", "GetHighlightTexture", "GetDisabledTexture" }) do Zero(b[fn] and b[fn](b)) end
+	local bg = Mine(K:Round(b, "BACKGROUND", "Fill8", A[1], A[2], A[3], 0.2, -7))
+	bg:SetPoint("TOPLEFT", 1, -3)
+	bg:SetPoint("BOTTOMRIGHT", -1, 3)
+	local edge = Mine(K:Round(b, "BORDER", "Edge8", A[1], A[2], A[3], 0.36, 7))
+	edge:SetAllPoints(bg)
+	b:HookScript("OnEnter", function() bg:SetVertexColor(A[1], A[2], A[3], 0.34); edge:SetVertexColor(A[1], A[2], A[3], 0.7) end)
+	b:HookScript("OnLeave", function() bg:SetVertexColor(A[1], A[2], A[3], 0.2); edge:SetVertexColor(A[1], A[2], A[3], 0.36) end)
+end
+
 local function SkinSlot(b)
 	if not b or b.optixSkinned then return end
 	b.optixSkinned = true
@@ -195,6 +295,12 @@ local function Ours(f)
 end
 local MODEL = { Model = true, PlayerModel = true, DressUpModel = true, ModelScene = true, CinematicModel = true }
 
+local function KeyOf2(o)
+	local p = o.GetParent and o:GetParent()
+	if not p then return nil end
+	for k, v in pairs(p) do if v == o and type(k) == "string" then return k end end
+end
+
 local function Deep(f, depth)
 	if not f or depth > 7 or f.optixPanel then return end
 	if isSlot[f] then
@@ -222,6 +328,17 @@ local function Deep(f, depth)
 		end
 		-- buttons keep their own art: it's their icon (the sidebar tabs, the model's zoom and turn);
 		-- only the window's named decorations come off them
+		if t == "Button" then
+			local par = f:GetParent()
+			local key
+			if par then for k, v in pairs(par) do if v == f and type(k) == "string" then key = k break end end end
+			if name == "PaperDollFrameNewSet" then NewSet(f) return end
+			if key and key:find("Button$") and par and KeyOf2(par) == "ControlFrame" then Control(f) return end
+			if f.SelectedBar or (par and KeyOf2(par) == "ScrollTarget" and (f.icon or f.Icon) and f:GetParent():GetParent() and _G.PaperDollFrame and f:GetParent():GetParent():GetParent() == _G.PaperDollFrame.EquipmentManagerPane) then
+				SetRow(f)
+				return
+			end
+		end
 		if (t == "Button" or t == "CheckButton") and not f.optixSkinned then
 			-- the game's standard buttons (Equip, Save, New Set): the same Optix button as every window
 			if t == "Button" and ns.Windows and ns.Windows.SkinButton then pcall(ns.Windows.SkinButton, f) end
