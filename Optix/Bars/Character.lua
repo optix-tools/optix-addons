@@ -262,6 +262,13 @@ local function Frame()
 		if not t then break end
 		SkinTab(t)
 	end
+	-- the stats / titles / equipment tabs at the top right: outlined icons, the open one lit
+	if ns.Windows and ns.Windows.SkinIcon then
+		for i = 1, 6 do
+			local t = _G["PaperDollSidebarTab" .. i]
+			if t then ns.Windows.SkinIcon(t) end
+		end
+	end
 	if PanelTemplates_SetTab then hooksecurefunc("PanelTemplates_SetTab", function(fr) if fr == CharacterFrame then PaintTabs() end end) end
 end
 

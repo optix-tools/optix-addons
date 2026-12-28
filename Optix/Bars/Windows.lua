@@ -16,6 +16,7 @@ local K = OptixKit
 local C = K.C
 local A = C.blue
 local floor = math.floor
+local SMOOTH = "Interface\\AddOns\\" .. ADDON .. "\\Media\\Smooth"
 
 -- window frame name -> the addon that brings it (nil: always there)
 local WINDOWS = {
@@ -275,7 +276,23 @@ local function SkinIcon(b)
 		end
 	end
 	b.optixSel = (IsTex(b.SquareBackgroundActive) and b.SquareBackgroundActive) or (IsTex(b.SelectedTexture) and b.SelectedTexture) or nil
-	if b.optixSel then Gone(b.optixSel) end
+	if not b.optixSel then
+		for _, r in ipairs({ b:GetRegions() }) do
+			local at = IsTex(r) and Atlas(r)
+			if at and at:find("[Ss]elected") then b.optixSel = r break end
+		end
+	end
+	if b.optixSel then
+		Gone(b.optixSel)
+		local function repaint() WS.PaintIcon(b) end
+		hooksecurefunc(b.optixSel, "Show", repaint)
+		hooksecurefunc(b.optixSel, "Hide", repaint)
+		hooksecurefunc(b.optixSel, "SetShown", repaint)
+	end
+	if b.GetChecked then
+		b:HookScript("OnClick", function(s) WS.PaintIcon(s) end)
+		hooksecurefunc(b, "SetChecked", function(s) WS.PaintIcon(s) end)
+	end
 	local well = Mine(b:CreateTexture(nil, "BACKGROUND", nil, -7))
 	well:SetTexture(K.media .. "Fill8.tga")
 	if well.SetTextureSliceMargins then well:SetTextureSliceMargins(8, 8, 8, 8) end
@@ -285,21 +302,27 @@ local function SkinIcon(b)
 	local edge = Mine(b:CreateTexture(nil, "OVERLAY", nil, 6))
 	edge:SetTexture(K.media .. "Edge8.tga")
 	if edge.SetTextureSliceMargins then edge:SetTextureSliceMargins(8, 8, 8, 8) end
-	edge:SetVertexColor(C.edge[1], C.edge[2], C.edge[3], 0.32)
+	edge:SetVertexColor(C.edge[1], C.edge[2], C.edge[3], 0.5)
 	edge:SetAllPoints(well)
 	b.optixIconEdge = edge
+	b.optixIconWell = well
 	b:HookScript("OnEnter", function(s) s.optixHot = true; WS.PaintIcon(s) end)
 	b:HookScript("OnLeave", function(s) s.optixHot = false; WS.PaintIcon(s) end)
 	WS.icons[#WS.icons + 1] = b
 	WS.PaintIcon(b)
 end
 WS.icons = {}
+WS.SkinIcon = SkinIcon
 function WS.PaintIcon(b)
 	local e = b.optixIconEdge
 	if not e then return end
-	local sel = b.optixSel and b.optixSel:IsShown()
-	if b.optixHot or sel then e:SetVertexColor(A[1], A[2], A[3], sel and 0.95 or 0.7)
-	else e:SetVertexColor(C.edge[1], C.edge[2], C.edge[3], 0.32) end
+	local sel = (b.optixSel and b.optixSel:IsShown()) or (b.GetChecked and b:GetChecked() and not b.optixNoCheck)
+	if sel then e:SetVertexColor(A[1], A[2], A[3], 1)
+	elseif b.optixHot then e:SetVertexColor(A[1], A[2], A[3], 0.7)
+	else e:SetVertexColor(C.edge[1], C.edge[2], C.edge[3], 0.5) end
+	if b.optixIconWell then
+		if sel then b.optixIconWell:SetVertexColor(A[1], A[2], A[3], 0.22) else b.optixIconWell:SetVertexColor(1, 1, 1, 0.06) end
+	end
 end
 
 -- a progress bar (profession skill, reputation, experience): a flat Optix bar in a well
@@ -315,23 +338,28 @@ local function SkinBar(s)
 		if c.GetRegions then for _, r in ipairs({ c:GetRegions() }) do if IsFS(r) then SetF(r, "med", 11); r:SetTextColor(C.text[1], C.text[2], C.text[3]) end end end
 	end
 	local r, g, b = s:GetStatusBarColor()
-	s:SetStatusBarTexture("Interface\\Buttons\\WHITE8X8")
+	s:SetStatusBarTexture(SMOOTH)
 	-- the bar keeps the color the game gives it, a little softened
 	if r then s:SetStatusBarColor(r * 0.8 + 0.1, g * 0.8 + 0.1, b * 0.8 + 0.1) else s:SetStatusBarColor(A[1], A[2], A[3]) end
 	-- the game sets its own bar art again as it updates: keep it flat
 	hooksecurefunc(s, "SetStatusBarTexture", function(self)
 		if self.optixSetting then return end
 		self.optixSetting = true
-		self:SetStatusBarTexture("Interface\\Buttons\\WHITE8X8")
+		self:SetStatusBarTexture(SMOOTH)
 		self.optixSetting = false
 	end)
-	local well = Mine(K:Round(s, "BACKGROUND", "Fill8", 1, 1, 1, 0.07, -7))
+	local well = Mine(K:Round(s, "BACKGROUND", "Fill8", 0, 0, 0, 0.55, -8))
 	well:SetPoint("TOPLEFT", -2, 2)
 	well:SetPoint("BOTTOMRIGHT", 2, -2)
+	local track = Mine(s:CreateTexture(nil, "BACKGROUND", nil, -6))
+	track:SetTexture(SMOOTH)
+	track:SetVertexColor(0.07, 0.11, 0.2, 1)
+	track:SetAllPoints(s)
 	local edge = Mine(K:Round(s, "OVERLAY", "Edge8", C.edge[1], C.edge[2], C.edge[3], 0.3, 7))
 	edge:SetAllPoints(well)
 end
 
+WS.BAR = { 0.30, 0.58, 0.95 }
 -- a profession skill bar (a frame with Fill, Background and Border art): the fill keeps its
 -- profession color; its gilded frame gives way to a rounded well
 local function SkillBar(f)
@@ -343,17 +371,23 @@ local function SkillBar(f)
 	local function flat(t)
 		if t.optixSetting then return end
 		t.optixSetting = true
-		t:SetTexture("Interface\\Buttons\\WHITE8X8")
-		t:SetVertexColor(A[1], A[2], A[3], 0.85)
+		t:SetTexture(SMOOTH)
+		t:SetTexCoord(0, 1, 0, 1)
+		t:SetVertexColor(WS.BAR[1], WS.BAR[2], WS.BAR[3], 1)
 		t.optixSetting = false
 	end
 	flat(fill)
 	hooksecurefunc(fill, "SetAtlas", flat)
 	hooksecurefunc(fill, "SetTexture", flat)
-	local well = Mine(K:Round(f, "BACKGROUND", "Fill8", 1, 1, 1, 0.07, -7))
+	f:SetHeight(16)
+	local well = Mine(K:Round(f, "BACKGROUND", "Fill8", 0, 0, 0, 0.55, -8))
 	well:SetPoint("TOPLEFT", f, "TOPLEFT", -2, 2)
 	well:SetPoint("BOTTOMRIGHT", f, "BOTTOMRIGHT", 2, -2)
-	-- the fill sits exactly in the well
+	local track = Mine(f:CreateTexture(nil, "BACKGROUND", nil, -6))
+	track:SetTexture(SMOOTH)
+	track:SetVertexColor(WS.BAR[1] * 0.22, WS.BAR[2] * 0.22, WS.BAR[3] * 0.22, 1)
+	track:SetAllPoints(f)
+	-- the fill sits exactly on the track
 	fill:ClearAllPoints()
 	fill:SetPoint("TOPLEFT", f, "TOPLEFT", 0, 0)
 	fill:SetPoint("BOTTOMRIGHT", f, "BOTTOMRIGHT", 0, 0)
@@ -821,7 +855,25 @@ local function Deep(f, depth)
 			return
 		end
 		if key == "UnlearnButton" then
-			Glyph(f, nil, false, "Close.tga", { 1, 0.5, 0.45 })
+			if not f.optixUnlearn then
+				f.optixUnlearn = true
+				for _, r in ipairs({ f:GetRegions() }) do if IsTex(r) and not r.optix then Gone(r) end end
+				for _, fn in ipairs({ "GetNormalTexture", "GetPushedTexture", "GetHighlightTexture" }) do
+					local x = f[fn] and f[fn](f)
+					if x then Gone(x) end
+				end
+				local txt = K:Text(f, "body", 11, C.dim)
+				txt.optix = true
+				txt:SetText("Unlearn")
+				txt:SetPoint("RIGHT", 0, 0)
+				f:SetSize(math.max(48, (txt:GetStringWidth() or 40) + 4), 18)
+				if not (f:IsProtected() and InCombatLockdown()) then
+					f:ClearAllPoints()
+					f:SetPoint("TOPRIGHT", par, "TOPRIGHT", -18, -10)
+				end
+				f:HookScript("OnEnter", function() txt:SetTextColor(1, 0.5, 0.45) end)
+				f:HookScript("OnLeave", function() txt:SetTextColor(C.dim[1], C.dim[2], C.dim[3]) end)
+			end
 			return
 		end
 		if key == "MaximizeButton" or key == "MinimizeButton" then
