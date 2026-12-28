@@ -23,7 +23,7 @@ function MT:Lines(kindKey, fightKey, count)
 	if not MT.Available() then return nil, "this game version has no damage meter for addons to read." end
 	local rows, s, kind, fight, st, total, dur = self:Rows(kindKey, fightKey)
 	kind = kind or Find(KINDS, kindKey) or KINDS[1]
-	fight = fight or Find(FIGHTS, fightKey) or FIGHTS[1]
+	fight = fight or MT:Fight(fightKey) or FIGHTS[1]
 	if not rows then
 		if s then return nil, "the game keeps the meter sealed during a fight. Try again when it's over." end
 		return nil, "there's nothing on the meter yet."

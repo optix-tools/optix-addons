@@ -65,13 +65,60 @@ function MT.Clock(s)
 	return string.format("%d:%02d", math.floor(s / 60), s % 60)
 end
 
+-- past fights the game still holds, newest first: { id, name, dur }
+function MT:History()
+	if self.histAt and GetTime() - self.histAt < 2 then return self.hist end
+	local out = {}
+	self.hist, self.histAt = out, GetTime()
+	if not (C_DamageMeter and C_DamageMeter.GetAvailableCombatSessions) then return out end
+	local ok, list = pcall(C_DamageMeter.GetAvailableCombatSessions)
+	if not ok or type(list) ~= "table" or (issecrettable and issecrettable(list)) then return out end
+	for i = #list, 1, -1 do
+		local e = list[i]
+		local id = type(e) == "table" and e.sessionID
+		if id and not secret(id) then
+			local name = e.name
+			if secret(name) or type(name) ~= "string" or name == "" then name = nil end
+			local dur = e.durationSeconds
+			if dur == nil and C_DamageMeter.GetCombatSessionFromID then
+				local ok2, sx = pcall(C_DamageMeter.GetCombatSessionFromID, id, 0)
+				dur = ok2 and type(sx) == "table" and sx.durationSeconds or nil
+			end
+			if secret(dur) then dur = nil end
+			out[#out + 1] = { id = id, name = name or ("Fight " .. i), dur = dur }
+		end
+	end
+	return out
+end
+
+-- a fight by its key: "current", "overall", or a past fight's id
+function MT:Fight(key)
+	if type(key) == "number" then
+		for _, h in ipairs(self:History()) do
+			if h.id == key then
+				local label = h.name
+				if #label > 14 then label = label:sub(1, 13) .. "…" end
+				return { key = key, id = key, label = label, title = h.name }
+			end
+		end
+		return nil
+	end
+	return Find(self.FIGHTS, key)
+end
+
 -- the game's session for a kind and fight: the session, its type, and whether it's sealed
 function MT:Session(kindKey, fightKey)
 	if not self.Available() then return nil end
-	local kind, fight = Find(self.KINDS, kindKey) or self.KINDS[1], Find(self.FIGHTS, fightKey) or self.FIGHTS[1]
+	local kind, fight = Find(self.KINDS, kindKey) or self.KINDS[1], self:Fight(fightKey) or self.FIGHTS[1]
 	if not self.KindOK(kind) then return nil end
-	local st = SessionType(fight)
-	local ok, s = pcall(C_DamageMeter.GetCombatSessionFromType, st, Enum.DamageMeterType[kind.enum])
+	local ok, s, st
+	if fight.id then
+		if not C_DamageMeter.GetCombatSessionFromID then return nil end
+		ok, s = pcall(C_DamageMeter.GetCombatSessionFromID, fight.id, Enum.DamageMeterType[kind.enum])
+	else
+		st = SessionType(fight)
+		ok, s = pcall(C_DamageMeter.GetCombatSessionFromType, st, Enum.DamageMeterType[kind.enum])
+	end
 	if not ok or type(s) ~= "table" then return nil end
 	local list = s.combatSources
 	if type(list) ~= "table" or (issecrettable and issecrettable(list)) then return nil end
@@ -97,7 +144,7 @@ function MT:Rows(kindKey, fightKey)
 		return a.amount > b.amount
 	end)
 	local dur = s.durationSeconds
-	if (dur == nil or secret(dur)) and C_DamageMeter.GetSessionDurationSeconds then
+	if (dur == nil or secret(dur)) and st and C_DamageMeter.GetSessionDurationSeconds then
 		local ok, d = pcall(C_DamageMeter.GetSessionDurationSeconds, st)
 		dur = ok and not secret(d) and d or nil
 	end
@@ -241,12 +288,46 @@ function MT:Build()
 	w.title = title
 	local close = K:CloseButton(head, 18, function() db.enabled = false; MT:Apply() end)
 	close:SetPoint("RIGHT", -5, 0)
-	local report = K:Chip(head, "Report", function() if not JustDragged() then MT:ToggleReport() end end, A, nil, 18)
-	report:SetPoint("RIGHT", close, "LEFT", -5, 0)
-	local fight = K:Chip(head, "This fight", function()
+	local reset = CreateFrame("Button", nil, head)
+	reset:SetSize(18, 18)
+	reset:SetPoint("RIGHT", close, "LEFT", -4, 0)
+	local ri = reset:CreateTexture(nil, "ARTWORK")
+	ri:SetSize(12, 12)
+	ri:SetPoint("CENTER")
+	if not (ri.SetAtlas and pcall(ri.SetAtlas, ri, "common-icon-undo")) then ri:SetTexture("Interface\\Buttons\\UI-RefreshButton") end
+	ri:SetVertexColor(C.muted[1], C.muted[2], C.muted[3])
+	reset:SetScript("OnEnter", function(b)
+		ri:SetVertexColor(1, 1, 1)
+		GameTooltip:SetOwner(b, "ANCHOR_BOTTOM")
+		GameTooltip:SetText(b.armed and "Click again to clear every fight" or "Reset the meter", 1, 1, 1)
+		GameTooltip:Show()
+	end)
+	reset:SetScript("OnLeave", function() ri:SetVertexColor(C.muted[1], C.muted[2], C.muted[3]); GameTooltip:Hide() end)
+	reset:SetScript("OnClick", function(b)
 		if JustDragged() then return end
-		db.fight = db.fight == "current" and "overall" or "current"
-		MT:Update()
+		if not b.armed then
+			-- a second click within 3 seconds clears it, so a stray click doesn't
+			b.armed = true
+			ri:SetVertexColor(A[1], A[2], A[3])
+			if GameTooltip:IsOwned(b) then GameTooltip:SetText("Click again to clear every fight", 1, 1, 1) end
+			C_Timer.After(3, function() b.armed = false; ri:SetVertexColor(C.muted[1], C.muted[2], C.muted[3]) end)
+			return
+		end
+		b.armed = false
+		GameTooltip:Hide()
+		MT:Reset()
+	end)
+	w.reset = reset
+	local report = K:Chip(head, "Report", function() if not JustDragged() then MT:ToggleReport() end end, A, nil, 18)
+	report:SetPoint("RIGHT", reset, "LEFT", -4, 0)
+	local fight
+	fight = K:Chip(head, "This fight", function()
+		if JustDragged() then return end
+		local items = { { value = "current", text = "This fight" }, { value = "overall", text = "Overall" } }
+		for _, h in ipairs(MT:History()) do
+			items[#items + 1] = { value = h.id, text = h.name .. (h.dur and ("  |cff7f93b4" .. MT.Clock(h.dur) .. "|r") or "") }
+		end
+		K:OpenPopup(fight, items, db.fight, function(v) db.fight = v; w.scroll = 0; MT:Update() end)
 	end, A, nil, 18)
 	fight:SetPoint("RIGHT", report, "LEFT", -5, 0)
 
@@ -323,7 +404,8 @@ function MT:Update()
 	local w, db = self.win, self.db
 	if not w or not w:IsShown() then return end
 	local kind = Find(self.KINDS, db.kind) or self.KINDS[1]
-	local fight = Find(self.FIGHTS, db.fight) or self.FIGHTS[1]
+	local fight = self:Fight(db.fight)
+	if not fight then db.fight = "current"; fight = self.FIGHTS[1] end      -- (that fight is gone)
 	w.title.text:SetText(kind.title)
 	w.title:SetWidth(w.title.text:GetStringWidth() + 16)
 	w.fight.text:SetText(fight.label)
@@ -429,6 +511,19 @@ function MT:ResetPositions()
 		self.win:ClearAllPoints()
 		local p = self.db.point
 		self.win:SetPoint(p[1], UIParent, p[2], p[3], p[4])
+	end
+end
+
+-- clear every fight (the game's own reset; Details and the built-in meter clear too)
+function MT:Reset()
+	if not (C_DamageMeter and C_DamageMeter.ResetAllCombatSessions) then return end
+	if InCombatLockdown() then root.Print("the meter can be reset once the fight is over.") return end
+	local ok = pcall(C_DamageMeter.ResetAllCombatSessions)
+	self.histAt = nil
+	if ok then
+		self.db.fight = (self.db.fight == "overall") and "overall" or "current"
+		if self.win then self.win.scroll = 0 end
+		self:Update()
 	end
 end
 
