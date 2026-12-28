@@ -8,7 +8,7 @@ local ADDON, ns = ...
 local G = {}
 ns.G = G
 _G.OptixGear = G
-G.version = "1.1.0"
+G.version = "1.1.1"
 
 G.ACCENT = { 0.612, 0.816, 1.0 }
 

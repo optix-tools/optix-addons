@@ -1,5 +1,10 @@
 # Optix Gear Inspector
 
+## [1.1.1] - 2026-12-28
+
+### Fixed
+- **The Abyss Shard (or anything else) no longer pops up as an upgrade over a trinket you're wearing.** The game sometimes returns nothing for a worn item's link, and that slot was then treated as empty, so anything looked like an upgrade (the "+12.0" was the shard's whole value). What you wear is now read from the equipped slot itself, the same tooltip you see when you point at it. While a slot still can't be read, nothing is suggested for it or the slot it pairs with, and Gear Inspector looks again a moment later.
+
 ## [1.1.0] - 2026-12-28
 
 ### Added

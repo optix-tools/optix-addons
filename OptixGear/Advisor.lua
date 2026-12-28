@@ -13,20 +13,34 @@ A.upgrades = {}  -- the rows with something better to wear
 
 local MIN_GAIN = 0.05   -- (ignore "upgrades" smaller than this many points)
 
--- the gear you're wearing: slot -> item
+-- the gear you're wearing: slot -> item, and the slots whose item couldn't be read yet.
+-- A worn item is read from its equipped slot (the same tooltip you see when you point at
+-- it); the item link alone can come back empty for a while, and a slot read as empty
+-- would make anything look like an upgrade.
 local function Equipped()
-	local out = {}
+	local out, unread = {}, {}
 	for slot = 1, 18 do
 		local link = GetInventoryItemLink("player", slot)
 		if link then
 			local it = I:Read(link)
+			if (not it or it.partial) and C_TooltipInfo and C_TooltipInfo.GetInventoryItem then
+				local ok, d = pcall(C_TooltipInfo.GetInventoryItem, "player", slot)
+				local it2 = ok and d and I:Read(link, d)
+				if it2 and not it2.partial then
+					it = it2
+					I.cache[link] = it2
+				end
+			end
 			if it then
 				it = setmetatable({ where = { "inv", slot } }, { __index = it })
 				out[slot] = it
+				if it.partial then unread[slot] = true end
+			else
+				unread[slot] = true
 			end
 		end
 	end
-	return out
+	return out, unread
 end
 
 -- everything in your bags you can wear: list of items, each with .where = { bag, slot }
@@ -79,10 +93,24 @@ function A:Run()
 	local style = G.Weights:Current()
 	local w = style.w
 	self.style = style
-	local worn = Equipped()
+	local worn, unread = Equipped()
 	local bags = Carried()
-	self.partial = false
-	for _, it in pairs(worn) do if it.partial then self.partial = true end end
+	-- nothing is suggested for a slot (or its pair) while what you wear there is still loading
+	local blocked = {}
+	for slot in pairs(unread) do
+		blocked[slot] = true
+		if slot == 11 or slot == 12 then blocked[11], blocked[12] = true, true end
+		if slot == 13 or slot == 14 then blocked[13], blocked[14] = true, true end
+		if slot == 16 or slot == 17 then blocked[16], blocked[17] = true, true end
+	end
+	self.partial = next(unread) ~= nil
+	if self.partial then
+		G.Items.waiting = true
+		if not self.retry and C_Timer and G.Soon then
+			self.retry = true
+			C_Timer.After(2, function() self.retry = false; G.Soon() end)
+		end
+	end
 	if G.Bank then
 		for _, it in ipairs(G.Bank:Items()) do bags[#bags + 1] = it end
 	end
@@ -105,7 +133,7 @@ function A:Run()
 		if best then r.diff = I.Diff(best, cur, w) end
 		rows[#rows + 1] = r
 		-- (never against a worn piece the game hasn't fully sent yet: it reads as worth nothing)
-		if best and r.gain > MIN_GAIN and not (cur and cur.partial) then upgrades[#upgrades + 1] = r end
+		if best and r.gain > MIN_GAIN and not blocked[slot] and not (cur and cur.partial) then upgrades[#upgrades + 1] = r end
 		return r
 	end
 
