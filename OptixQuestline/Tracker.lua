@@ -218,7 +218,7 @@ local function Row(i)
 			GameTooltip:ClearAllPoints()
 			GameTooltip:SetPoint("TOPRIGHT", s, "TOPLEFT", -12, 0)
 			if s.q.dist then GameTooltip:AddLine(Yards(s.q.dist) .. " to the next step", C.muted[1], C.muted[2], C.muted[3]) end
-			GameTooltip:AddLine("Click: waypoint to the next step.  Right-click: more.", 0.6, 0.65, 0.75, true)
+			GameTooltip:AddLine("Click: waypoint to the next step.  Right-click: track, details, share, abandon.", 0.6, 0.65, 0.75, true)
 			GameTooltip:Show()
 		end
 	end)
@@ -425,6 +425,8 @@ end
 -- Clicking
 ---------------------------------------------------------------------------
 local function OpenLog(q)
+	local om = rawget(_G, "OptixMap")
+	if om and om.OpenQuest and om.OpenQuest(q.id) then return end
 	if QuestMapFrame_OpenToQuestDetails then pcall(QuestMapFrame_OpenToQuestDetails, q.id) return end
 	if QuestLogFrame and ShowUIPanel then
 		ShowUIPanel(QuestLogFrame)
@@ -470,23 +472,43 @@ function T.Click(r, button)
 		return
 	end
 	if button == "LeftButton" then Waypoint(q) return end
+	local watched = q.watched
 	local items = {
 		{ value = "way", text = q.done and "Waypoint to the turn-in" or "Waypoint to the next step" },
-		{ value = "log", text = "Open in the quest log" },
+		{ value = "track", text = watched and "Stop tracking" or "Track" },
+		{ value = "log", text = "Show details" },
 	}
 	if QL.ShowZone and D.zoneOf and D.zoneOf[q.id] then items[#items + 1] = { value = "chain", text = "Show its chain in Questline" } end
-	if T.Settings().which == "watched" then items[#items + 1] = { value = "unwatch", text = "Stop tracking" } end
-	items[#items + 1] = { value = "link", text = "Link it in chat" }
+	if IsInGroup and IsInGroup() then items[#items + 1] = { value = "share", text = "Share with group" } end
+	items[#items + 1] = { value = "link", text = "Link in chat" }
+	items[#items + 1] = { value = "abandon", text = "|cffff7a6eAbandon...|r" }
 	K:OpenPopup(r, items, nil, function(v)
 		if v == "way" then Waypoint(q)
+		elseif v == "track" then SetWatched(q, not watched)
 		elseif v == "log" then OpenLog(q)
 		elseif v == "chain" then QL:ShowZone(D.zoneOf[q.id])
-		elseif v == "unwatch" then SetWatched(q, false)
+		elseif v == "share" then T.Share(q)
 		elseif v == "link" then
 			local link = GetQuestLink and GetQuestLink(q.id)
 			if link and ChatEdit_InsertLink then ChatEdit_InsertLink(link) end
-		end
+		elseif v == "abandon" then T.Abandon(q) end
 	end)
+end
+
+local function SelectQuest(q)
+	if Q.SetSelectedQuest then pcall(Q.SetSelectedQuest, q.id) elseif SelectQuestLogEntry then pcall(SelectQuestLogEntry, q.index) end
+end
+
+function T.Share(q)
+	SelectQuest(q)
+	if QuestLogPushQuest then pcall(QuestLogPushQuest, q.index) end
+end
+
+-- the game's own "Abandon ...?" confirmation
+function T.Abandon(q)
+	SelectQuest(q)
+	if Q.SetAbandonQuest then Q.SetAbandonQuest() elseif SetAbandonQuest then SetAbandonQuest() end
+	StaticPopup_Show("ABANDON_QUEST", q.title)
 end
 
 ---------------------------------------------------------------------------

@@ -101,7 +101,7 @@ local function BuildTracker()
 	p:Add(K:Slider(F, "Scale", g, s, 0.6, 1.6, 0.05, TrRedraw, function(v) return string.format("%d%%", math.floor(v * 100 + 0.5)) end))
 	g, s = Tk("alpha")
 	p:Add(K:Slider(F, "Background", g, s, 0, 1, 0.05, TrRedraw, function(v) return string.format("%d%%", math.floor(v * 100 + 0.5)) end))
-	p:Note("Click a quest for a waypoint to its next step, shift-click to link it, right-click for more. Click a zone to fold it. /questline tracker shows or hides it.")
+	p:Note("Click a quest for a waypoint to its next step, shift-click to link it, right-click to track, untrack, share, or abandon it. Click a zone to fold it. /questline tracker shows or hides it.")
 	p:Finish()
 	return p
 end

@@ -37,6 +37,44 @@ function Q.ToggleWatch(id)
 	Q.Changed()
 end
 
+-- share with your group, and abandon (with the game's own "Abandon ...?" confirmation)
+function Q.Share(id)
+	local i = LogIndex(id)
+	if QL.SetSelectedQuest then QL.SetSelectedQuest(id) elseif i and SelectQuestLogEntry then SelectQuestLogEntry(i) end
+	if QuestLogPushQuest then QuestLogPushQuest(i) end
+end
+
+function Q.Abandon(id)
+	local i = LogIndex(id)
+	if QL.SetSelectedQuest then QL.SetSelectedQuest(id) elseif i and SelectQuestLogEntry then SelectQuestLogEntry(i) end
+	if QL.SetAbandonQuest then QL.SetAbandonQuest() elseif SetAbandonQuest then SetAbandonQuest() end
+	local title = QL.GetTitleForQuestID and QL.GetTitleForQuestID(id) or (GetAbandonQuestName and GetAbandonQuestName()) or ""
+	StaticPopup_Show("ABANDON_QUEST", title)
+end
+
+function Q.Link(id)
+	local link = GetQuestLink and GetQuestLink(id) or (QL.GetQuestLink and QL.GetQuestLink(id))
+	if link and ChatEdit_InsertLink then ChatEdit_InsertLink(link) end
+end
+
+-- right-click on a quest in the list
+function Q.Menu(anchor, id)
+	local items = {
+		{ value = "track", text = Q.IsWatched(id) and "Stop tracking" or "Track" },
+		{ value = "details", text = "Show details" },
+		{ value = "link", text = "Link in chat" },
+	}
+	if IsInGroup and IsInGroup() then table.insert(items, 3, { value = "share", text = "Share with group" }) end
+	items[#items + 1] = { value = "abandon", text = "|cffff7a6eAbandon...|r" }
+	OptixKit:OpenPopup(anchor, items, nil, function(v)
+		if v == "track" then Q.ToggleWatch(id)
+		elseif v == "details" then Q.Select(id, false, true) Q.ShowDetails(id)
+		elseif v == "share" then Q.Share(id)
+		elseif v == "link" then Q.Link(id)
+		elseif v == "abandon" then Q.Abandon(id) end
+	end)
+end
+
 local list, byId = {}, {}     -- the quests in your log (filled by Q.List)
 
 -- open the quest: its details in Optix Map's own quest log (never Blizzard's map). A quest you
@@ -443,8 +481,8 @@ local function Entry(i)
 	e:SetScript("OnEnter", EntryEnter)
 	e:SetScript("OnLeave", EntryLeave)
 	e:SetScript("OnClick", function(self, button)
-		if button == "RightButton" then Q.ToggleWatch(self.id)
-		elseif IsShiftKeyDown() then Q.ToggleWatch(self.id)
+		if button == "RightButton" then Q.Menu(self, self.id)
+		elseif IsShiftKeyDown() then Q.Link(self.id)
 		else Q.Select(self.id, false, true) Q.ShowDetails(self.id) end
 	end)
 	entries[i] = e
@@ -586,26 +624,14 @@ local function DButton(label, x, fn)
 	return b
 end
 local dTrack = DButton("Track", 0, function() if details.id then Q.ToggleWatch(details.id) Q.ShowDetails(details.id) end end)
-local dShare = DButton("Share", 90, function()
-	if not details.id then return end
-	local i = LogIndex(details.id)
-	if QL.SetSelectedQuest then QL.SetSelectedQuest(details.id) elseif i and SelectQuestLogEntry then SelectQuestLogEntry(i) end
-	if QuestLogPushQuest then QuestLogPushQuest(i) end
-end)
+local dShare = DButton("Share", 90, function() if details.id then Q.Share(details.id) end end)
 local dMark = DButton("Mark on map", 0, function()
 	local at = details.at
 	if at and OptixMap and OptixMap.Mark then OptixMap.Mark(at.map, at.x, at.y, details.markTitle, false) end
 end)
 dMark:SetWidth(110)
 dMark:Hide()
-local dAbandon = DButton("Abandon", 180, function()
-	if not details.id then return end
-	local i = LogIndex(details.id)
-	if QL.SetSelectedQuest then QL.SetSelectedQuest(details.id) elseif i and SelectQuestLogEntry then SelectQuestLogEntry(i) end
-	if QL.SetAbandonQuest then QL.SetAbandonQuest() elseif SetAbandonQuest then SetAbandonQuest() end
-	local title = QL.GetTitleForQuestID and QL.GetTitleForQuestID(details.id) or ""
-	StaticPopup_Show("ABANDON_QUEST", title)
-end)
+local dAbandon = DButton("Abandon", 180, function() if details.id then Q.Abandon(details.id) end end)
 
 -- money with the game's coin icons: 1 [gold] 25 [silver] 30 [copper]
 local COIN = "|TInterface\\MoneyFrame\\UI-%sIcon:14:14:2:0|t"
@@ -1077,6 +1103,16 @@ function Q.Highlight(id)
 end
 
 -- the Quests button on the title bar
+-- for other addons (Optix Questline's tracker): open the map on a quest's details
+OptixMap = OptixMap or {}
+function OptixMap.OpenQuest(id)
+	if not ns.frame then return false end
+	if not ns.frame:IsShown() then ns.frame:Show() end
+	Q.Select(id, false, true)
+	Q.ShowDetails(id)
+	return true
+end
+
 function Q.TogglePanel()
 	ns.db.questPanel = ns.db.questPanel == false
 	if ns.db.questPanel == false then panel:Hide() else Q.FillPanel() end

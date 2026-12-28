@@ -10,7 +10,7 @@ All notable changes to Optix Questline, a Questie companion for World of Warcraf
   - Each quest shows its level and dungeon or raid tag ([60D], [60R]) in its difficulty colour, its objectives (finished ones in green), and how far away its next step is.
   - A finished quest shows "Ready to turn in to" and who to take it to.
   - The header shows how many quests you have (29/40). Click it to fold the whole tracker; drag it to move it.
-  - Click a quest for a waypoint to its next step (or its turn-in), shift-click to link it, right-click for more: waypoint, open in the quest log, show its chain in Questline, or link it.
+  - Click a quest for a waypoint to its next step (or its turn-in), shift-click to link it, right-click to track or stop tracking it, show its details (in Optix Map when it's installed), show its chain in Questline, share it with your group, link it, or abandon it (the game asks you to confirm).
   - It turns off Questie's tracker (Questie keeps its map pins and everything else) and hides the game's own, so it's the only one on screen. Both are switches; turning Questie's back on brings it back after a /reload.
   - Its background is 90% solid, so it reads over anything behind it; the Background setting changes that.
   - Settings under Questline → Quest tracker: all quests or tracked only, by zone or closest first, distances, hiding finished objectives, width, tallest height (it scrolls past that), scale, and background. /questline tracker shows or hides it, and it's in the Titan menu.
