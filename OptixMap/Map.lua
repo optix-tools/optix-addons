@@ -841,14 +841,23 @@ end)
 -- Right-clicks: watched for the whole screen, so a frame lying over the map (a label, an
 -- outline, another addon's layer) can't swallow them. One over a pin, a button, or an open
 -- menu is left to that. Shift-right-click zooms straight out; a right-click opens the menu.
+local function Name(fr)
+	if not fr then return "nothing" end
+	local n = fr.GetName and fr:GetName()
+	if n then return n end
+	local p = fr.GetParent and fr:GetParent()
+	local pn = p and p.GetName and p:GetName()
+	return (fr.GetObjectType and fr:GetObjectType() or "?") .. " in " .. tostring(pn or "?")
+end
 local function OverMap()
-	if not (f:IsShown() and canvas:IsMouseOver()) then return false end
+	if not (f:IsShown() and canvas:IsMouseOver()) then return false, "not over the map" end
+	if OptixKit and OptixKit.PopupShown and OptixKit:PopupShown() then return false, "a menu is open" end
 	local foc = (GetMouseFoci and GetMouseFoci()[1]) or (GetMouseFocus and GetMouseFocus())
 	if foc and foc ~= canvas then
-		if foc.rclick or foc.click or foc.tip then return false end                 -- a pin
-		if foc.IsObjectType and (foc:IsObjectType("Button") or foc:IsObjectType("EditBox")) then return false end
+		if foc.rclick then return false, "a pin: " .. Name(foc) end                  -- a pin with its own right-click
+		if foc.IsObjectType and foc:IsObjectType("EditBox") then return false, "a text box" end
 	end
-	return true
+	return true, Name(foc)
 end
 local function RightUp()
 	if not rdown then return end
@@ -864,7 +873,14 @@ local global = pcall(mouse.RegisterEvent, mouse, "GLOBAL_MOUSE_DOWN") and pcall(
 mouse:SetScript("OnEvent", function(_, event, button)
 	if button ~= "RightButton" then return end
 	if event == "GLOBAL_MOUSE_DOWN" then
-		if OverMap() then
+		local ok, why = OverMap()
+		-- (what the last right-click over the map found, kept for a bug report)
+		if f:IsShown() and canvas:IsMouseOver() then
+			local m, x, y = ns.CursorSpot()
+			ns.db.lastRight = { ok = ok, why = why, spot = m and string.format("%d %.3f %.3f", m, x, y) or "none",
+				cont = view.cont, city = view.city, dungeon = view.dungeon and true or nil, world = view.world }
+		end
+		if ok then
 			local dx, dy = CursorOffset()
 			rdown = { dx = dx, dy = dy }
 		else

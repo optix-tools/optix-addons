@@ -490,6 +490,8 @@ function K:OpenPopup(anchor, items, current, onSelect, kind)
 	p:Render()
 end
 
+function K:PopupShown() return popup ~= nil and popup.blocker:IsShown() end
+
 function K:ClosePopup()
 	if popup then popup.blocker:Hide() end
 end
