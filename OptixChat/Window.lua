@@ -143,9 +143,11 @@ end
 local function WhisperConv(name, bn)
 	local key = (bn and "bn:" or "w:") .. name:lower()
 	local c = W.Conv(key, { label = name, whisper = true, bn = bn or nil, send = bn and "BN_WHISPER" or "WHISPER", target = name })
-	local meta = CH.history.meta or {}
-	CH.history.meta = meta
-	meta[key] = { label = name, bn = bn or nil, last = c.last }
+	if CH.db.history and CH.db.keep.whispers then
+		local meta = CH.history.meta or {}
+		CH.history.meta = meta
+		meta[key] = { label = name, bn = bn or nil, last = c.last }
+	end
 	return c
 end
 
@@ -230,10 +232,32 @@ local function Stamped(msg, t)
 	return msg
 end
 
-local function Record(c, msg, r, g, b)
+-- which "keep" setting a conversation goes by
+function W.KeepGroup(key)
+	if key:match("^w:") or key:match("^bn:") then return "whispers" end
+	if key:match("^ch:") then return "channels" end
+	return key
+end
+
+local function Keeps(key)
 	local db = CH.db
-	if not db.history or c.key == "combat" then return end
-	if c.whisper and not db.historyWhispers then return end
+	return db.history and key ~= "combat" and db.keep[W.KeepGroup(key)] == true
+end
+
+-- drop what's saved for the kinds you've chosen not to keep
+function W.PruneHistory()
+	local H = CH.history.convs
+	if not H then return end
+	for key in pairs(H) do
+		if not Keeps(key) then H[key] = nil end
+	end
+	if CH.history.meta and not CH.db.keep.whispers then
+		for key in pairs(CH.history.meta) do CH.history.meta[key] = nil end
+	end
+end
+
+local function Record(c, msg, r, g, b)
+	if not Keeps(c.key) then return end
 	for _, v in ipairs({ r, g, b }) do if Secret(v) then return end end
 	local H = CH.history.convs or {}
 	CH.history.convs = H
@@ -241,7 +265,7 @@ local function Record(c, msg, r, g, b)
 	if not list then list = {}; H[c.key] = list end
 	list.label = c.label
 	list[#list + 1] = { t = time(), m = msg, r = r, g = g, b = b }
-	local cap = db.historyLines or 150
+	local cap = CH.db.historyLines or 150
 	while #list > cap do table.remove(list, 1) end
 end
 
@@ -856,6 +880,7 @@ local function HookCombatLog()
 end
 
 function W.Replay()
+	W.PruneHistory()
 	local H = CH.history.convs
 	if not (CH.db.history and H) then return end
 	CH.Msg.replaying = true

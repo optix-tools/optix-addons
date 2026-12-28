@@ -32,6 +32,9 @@ local DEFAULTS = {
 	history = true,         -- keep chat across reloads and logins
 	historyLines = 150,
 	historyWhispers = true,
+	-- which conversations are kept across reloads and logins (Optix window)
+	keep = { guild = true, officer = true, party = true, raid = true, instance = true, whispers = true,
+		nearby = false, channels = false, loot = false, system = false },
 	copyButton = true,      -- a Copy chip on the chat window when you point at it
 }
 
@@ -113,6 +116,8 @@ ev:SetScript("OnEvent", function(_, event, arg)
 		Fill(OptixChatDB, DEFAULTS)
 		OptixChatDB.saved = OptixChatDB.saved or {}
 		CH.db = OptixChatDB
+		if OptixChatDB.historyWhispers == false and not OptixChatDB.keepMigrated then OptixChatDB.keep.whispers = false end
+		OptixChatDB.keepMigrated = true
 		OptixChatHistory = OptixChatHistory or {}
 		CH.history = OptixChatHistory
 	elseif event == "PLAYER_LOGIN" then

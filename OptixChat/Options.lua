@@ -77,12 +77,27 @@ local function BuildHistory()
 	p:Header("History")
 	p:Add(Sw(F, "Keep chat across reloads", "history",
 		"Each channel and whisper shows its last lines again when you log in or /reload, between an \"earlier\" and a \"now\" line."))
-	p:Add(K:Slider(F, "Lines per window", function() return CH.db.historyLines end,
+	p:Add(K:Slider(F, "Lines kept per channel", function() return CH.db.historyLines end,
 		function(v) CH.db.historyLines = v end, 50, 500, 25))
-	p:Add(Sw(F, "Keep whispers too", "historyWhispers", "Off leaves whispers out of the saved history."))
 	p:Add(K:Button(F, "Forget the saved chat", function() CH.Msg.ClearHistory(); CH.Print("history cleared.") end, nil, false,
 		"Clears what's saved. What's on screen now stays until you reload."))
-	p:Note("History is kept in this character's saved variables on your computer only. Lines the game hides from addons during some fights aren't kept.")
+	p:Header("What to keep")
+	p:Note("Guild and whispers are worth keeping; busy public channels like Trade and General would save a lot of lines nobody reads again. Turning one off also forgets what's saved for it.")
+	local function Keep(label, key, tip)
+		p:Add(K:Switch(F, label, function() return CH.db.keep[key] == true end, function(v) CH.db.keep[key] = v and true or false end,
+			function() if CH.Win and CH.Win.PruneHistory then CH.Win.PruneHistory() end end, nil, tip))
+	end
+	Keep("Guild", "guild")
+	Keep("Whispers", "whispers", "Your whisper conversations, and the list of people in the sidebar.")
+	Keep("Officers", "officer")
+	Keep("Party", "party")
+	Keep("Raid", "raid")
+	Keep("Instance", "instance")
+	Keep("Nearby", "nearby", "Say, yell, and emotes around you.")
+	Keep("Trade, General, and other channels", "channels", "Every numbered channel you've joined.")
+	Keep("Loot", "loot")
+	Keep("System", "system", "Game and addon messages.")
+	p:Note("Combat isn't kept: it's far too busy. History is kept in this character's saved variables on your computer only. Lines the game hides from addons during some fights aren't kept.")
 	p:Finish()
 	return p
 end
