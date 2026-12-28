@@ -10,6 +10,7 @@
   - All the text in these windows uses the Optix fonts, and the game's gold text turns to the Optix text color. Numbers on icons (talent ranks, counts) keep their outline.
   - A window's search box and its filter arrow sit together under the close button, lined up with it.
   - The close button is the clean Optix one, set in from the corner on the same line as the title, here and on the character window. The button that links a profession in chat is a small Optix "Link" chip.
+  - Each piece of a window is styled on its own, so a problem with one piece can't leave the rest of the window in the game's look.
   - Windows are styled the moment they open, and again right after each click inside, so a new tab or page never shows the game's art first.
   - The game's standard buttons (Filter, Create, Accept), check boxes, and scroll bars take the Optix look, and the gold category bars in recipe lists become quiet bands with a blue edge. The selected row is lit blue.
   - Every one of these windows can be dragged by any empty spot, and it stays where you put it, even when the game opens another window beside it.

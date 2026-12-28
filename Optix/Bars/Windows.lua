@@ -56,6 +56,7 @@ local WINDOWS = {
 ---------------------------------------------------------------------------
 -- Small helpers
 ---------------------------------------------------------------------------
+local Glyph   -- (defined with the arrow buttons below; scroll bars use it first)
 local function Mine(t) t.optix = true return t end
 local function IsTex(r) return type(r) == "table" and r.IsObjectType and r:IsObjectType("Texture") end
 local function IsFS(r) return type(r) == "table" and r.IsObjectType and r:IsObjectType("FontString") end
@@ -782,7 +783,7 @@ local function PaintGlyph(b)
 	b.optixGlyph:SetVertexColor(c[1], c[2], c[3], on and 1 or 0.35)
 	b.optixGlyphEdge:SetVertexColor(b.optixHot and on and A[1] or C.edge[1], b.optixHot and on and A[2] or C.edge[2], b.optixHot and on and A[3] or C.edge[3], b.optixHot and on and 0.7 or 0.3)
 end
-local function Glyph(b, dir, keepText, file0, col)
+function Glyph(b, dir, keepText, file0, col)
 	if b.optixGlyph then return end
 	for _, r in ipairs({ b:GetRegions() }) do if IsTex(r) and not r.optix then Gone(r) end end
 	for _, fn in ipairs({ "GetNormalTexture", "GetPushedTexture", "GetDisabledTexture", "GetHighlightTexture" }) do
@@ -855,7 +856,16 @@ local MODEL = { Model = true, PlayerModel = true, DressUpModel = true, ModelScen
 ---------------------------------------------------------------------------
 -- Walking a window
 ---------------------------------------------------------------------------
-local function Deep(f, depth)
+local Deep
+-- one piece at a time: an error in one is noted once and the rest of the window still gets styled
+local function Safe(c, depth)
+	local ok, err = pcall(Deep, c, depth)
+	if not ok and not WS.noted then
+		WS.noted = true
+		if K.NoteError then K:NoteError("Optix", "Window styling: " .. tostring(err), debugstack and debugstack() or nil, "error") end
+	end
+end
+function Deep(f, depth)
 	if not f or depth > 9 or f.optix then return end
 	local t = f.GetObjectType and f:GetObjectType()
 	local name = f.GetName and f:GetName()
@@ -951,7 +961,7 @@ local function Deep(f, depth)
 			for _, r in ipairs({ f:GetRegions() }) do if IsFS(r) then Ink(r) end end
 		end
 		if f.GetChildren then
-			for _, c in ipairs({ f:GetChildren() }) do if Ours(f, c) then Deep(c, depth + 1) end end
+			for _, c in ipairs({ f:GetChildren() }) do if Ours(f, c) then Safe(c, depth + 1) end end
 		end
 		return
 	end
@@ -965,10 +975,10 @@ local function Deep(f, depth)
 		-- rounded corners, the same as the tile's (the character tabs' icons have them in their art)
 		if f.CreateMaskTexture and f.Icon.AddMaskTexture and not f.optixRound then
 			local m = f:CreateMaskTexture(nil, "ARTWORK")
-			m:SetTexture(K.media .. "Fill8.tga", "CLAMPTOBLACKADDITIVE", "CLAMPTOBLACKADDITIVE")
+			if m then m:SetTexture(K.media .. "Fill8.tga", "CLAMPTOBLACKADDITIVE", "CLAMPTOBLACKADDITIVE")
 			m:SetAllPoints(f.Icon)
 			f.Icon:AddMaskTexture(m)
-			f.optixRound = m
+			f.optixRound = m end
 		end
 		f.Icon:SetTexCoord(0.08, 0.92, 0.08, 0.92)
 		f.optixNoCheck = true
@@ -981,7 +991,7 @@ local function Deep(f, depth)
 	Off(f.NineSlice)
 	if f.GetChildren then
 		for _, c in ipairs({ f:GetChildren() }) do
-			if Ours(f, c) then Deep(c, depth + 1) end
+			if Ours(f, c) then Safe(c, depth + 1) end
 		end
 	end
 end
@@ -1130,7 +1140,7 @@ function WS.Pass(f)
 	local ok, err = pcall(function()
 		Window(f)
 		for _, c in ipairs({ f:GetChildren() }) do
-			if Ours(f, c) then Deep(c, 1) end
+			if Ours(f, c) then Safe(c, 1) end
 		end
 		-- tabs that came along later (a window that adds them as it opens)
 		for _, t in ipairs(Tabs(f)) do
