@@ -117,6 +117,8 @@ local function SetF(fs, kind, size, flags)
 			self.optixSetting = true
 			K.SetFont(self, self.optixFont[1], self.optixFont[2], self.optixFont[3])
 			self.optixSetting = false
+			-- a new font object brings its own color (the game's gold): light it again
+			if self.optixLiftFn then self.optixLiftFn(self, self:GetTextColor()) end
 		end
 		hooksecurefunc(fs, "SetFontObject", again)
 		hooksecurefunc(fs, "SetFont", again)
@@ -149,6 +151,7 @@ local function Ink(fs)
 		s:SetTextColor(to[1], to[2], to[3], a or 1)
 		s.optixLifting = false
 	end
+	fs.optixLiftFn = lift
 	hooksecurefunc(fs, "SetTextColor", lift)
 	local r, g, b, a = fs:GetTextColor()
 	lift(fs, r, g, b, a)
@@ -238,10 +241,22 @@ local function Line(r)
 	Gone(r)
 	return true
 end
+-- the minus and plus marks that open and close a list's sections: Optix gray, not gold or red
+local function Mark(r)
+	if r.optixMark then return true end
+	local a, t = Atlas(r), TexFile(r)
+	local hit = (a and (a:find("list%-minus") or a:find("list%-plus")))
+		or (type(t) == "string" and (t:find("MinusButton") or t:find("PlusButton")))
+	if not hit then return false end
+	r.optixMark = true
+	if r.SetDesaturated then r:SetDesaturated(true) end
+	r:SetVertexColor(C.muted[1], C.muted[2], C.muted[3], 1)
+	return true
+end
 local function Decor(f)
 	if not (f and f.GetRegions) then return end
 	for _, r in ipairs({ f:GetRegions() }) do
-		if IsTex(r) and not r.optix and not Keep(r) and r:GetDrawLayer() ~= "HIGHLIGHT" then
+		if IsTex(r) and not r.optix and not Keep(r) and r:GetDrawLayer() ~= "HIGHLIGHT" and not Mark(r) then
 			if not Line(r) and Chrome(r) then Gone(r) end
 		end
 	end
@@ -633,6 +648,11 @@ local function SkinCheck(b)
 		local t = b[fn] and b[fn](b)
 		if t then Gone(t) end
 	end
+	local ct0 = b.GetCheckedTexture and b:GetCheckedTexture()
+	for _, r in ipairs({ b:GetRegions() }) do
+		local a = IsTex(r) and r ~= ct0 and Atlas(r)
+		if a and a:find("checkbox") and not a:find("check$") then Gone(r) end
+	end
 	local box = Mine(K:Round(b, "BACKGROUND", "Fill8", 1, 1, 1, 0.07, -7))
 	box:SetPoint("TOPLEFT", nt or b, "TOPLEFT", 4, -4)
 	box:SetPoint("BOTTOMRIGHT", nt or b, "BOTTOMRIGHT", -4, 4)
@@ -887,6 +907,7 @@ function WS.Arrow(b)
 end
 WS.SkinScroll = SkinScroll
 WS.SkinButton = SkinButton
+WS.Ink = function(fs) if IsFS(fs) then Ink(fs) end end
 WS.SkinEdit = SkinEdit
 
 -- the game's confirmation boxes ("Would you like to save the equipment set?"): the Optix panel,
@@ -975,6 +996,15 @@ local function Safe(c, depth)
 		if K.NoteError then K:NoteError("Optix", "Window styling: " .. tostring(err), debugstack and debugstack() or nil, "error") end
 	end
 end
+function WS.Walk(f)
+	if not f or not f.GetChildren then return end
+	for _, c in ipairs({ f:GetChildren() }) do
+		if Ours(f, c) then Safe(c, 1) end
+	end
+	StripArt(f, true)
+	Decor(f)
+end
+
 function Deep(f, depth)
 	if not f or depth > 9 or f.optix then return end
 	local t = f.GetObjectType and f:GetObjectType()

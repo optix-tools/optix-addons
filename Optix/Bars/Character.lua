@@ -301,8 +301,17 @@ local function KeyOf2(o)
 	for k, v in pairs(p) do if v == o and type(k) == "string" then return k end end
 end
 
+-- the window's other tabs: styled the same way as every other game window (Windows.lua)
+local PANES = { ReputationFrame = true, SkillsFrame = true, PVPRankFrame = true, StatisticsFrame = true, TokenFrame = true,
+	HonorFrame = true, PVPFrame = true }
+
 local function Deep(f, depth)
 	if not f or depth > 7 or f.optixPanel then return end
+	local fname = f.GetName and f:GetName()
+	if fname and PANES[fname] then
+		if ns.Windows and ns.Windows.Walk then pcall(ns.Windows.Walk, f) end
+		return
+	end
 	if isSlot[f] then
 		-- the little arrow that opens a slot's gear choices sits in a child frame: Optix gray-blue
 		for _, c in ipairs({ f:GetChildren() }) do
@@ -427,6 +436,13 @@ local function Frame()
 	if title then
 		K.SetFont(title, "head", 15)
 		title:SetTextColor(C.text[1], C.text[2], C.text[3])
+		-- the game turns the title gold on the other tabs: keep it Optix white
+		hooksecurefunc(title, "SetTextColor", function(s, r, g, b)
+			if s.optixLift or not (r and r > 0.9 and g and g < 0.92 and b and b < 0.3) then return end
+			s.optixLift = true
+			s:SetTextColor(C.text[1], C.text[2], C.text[3])
+			s.optixLift = false
+		end)
 	end
 	local lvl = _G.CharacterLevelText or (type(f.LevelText) == "table" and f.LevelText)
 	if lvl then

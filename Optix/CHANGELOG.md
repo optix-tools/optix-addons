@@ -22,6 +22,8 @@
   - The game's confirmation boxes (such as "Would you like to save the equipment set?") take the Optix panel, buttons, and fonts. Only their look changes, so the Escape key keeps working.
   - The equipment manager's New Set, Equip, and Save buttons are Optix buttons, and its sets are Optix list rows (the chosen one lit blue), each set's icon in a gear-slot well.
   - The zoom, turn, and reset buttons over your character are quiet Optix squares, their icons in Optix gray.
+  - The character window's other tabs (Reputation, Skills, PvP, Statistics, Currency) are styled the same way as every other game window: Optix section headers, check boxes, buttons, rows, and scroll bars, with the title in Optix white on every tab.
+  - The minus and plus marks that open and close a list's sections are Optix gray, and text the game colors gold through its font turns to the Optix text color too.
   - The first time each window opens in a session, Optix notes its layout (written out on /reload), which helps finish the look of each window.
   - Windows that load when first opened are styled as they appear. Switch it off under Bars → General → Style the game's other windows (then /reload).
 
