@@ -424,6 +424,38 @@ end
 ---------------------------------------------------------------------------
 -- Clicking
 ---------------------------------------------------------------------------
+-- a quest's chat link, put into the message box (opening it, on the chat you're in, when it's closed)
+local function QuestLink(id, index, title, level)
+	local link
+	if GetQuestLink then
+		local ok, l = pcall(GetQuestLink, id)
+		if ok and type(l) == "string" and l:find("|Hquest:", 1, true) then link = l end
+		if not link and index then
+			ok, l = pcall(GetQuestLink, index)
+			if ok and type(l) == "string" and l:find("|Hquest:", 1, true) then link = l end
+		end
+	end
+	if not link and C_QuestLog and C_QuestLog.GetQuestLink then
+		local ok, l = pcall(C_QuestLog.GetQuestLink, id)
+		if ok and type(l) == "string" then link = l end
+	end
+	if not link and title then
+		link = string.format("|cffffff00|Hquest:%d:%d|h[%s]|h|r", id, tonumber(level) or -1, title)
+	end
+	return link
+end
+
+local function InsertLink(link)
+	if not link then return false end
+	if ChatEdit_InsertLink and ChatEdit_InsertLink(link) then return true end
+	-- the message box is closed: open it (in Optix Chat, on the conversation you're in) and try again
+	local oc = rawget(_G, "OptixChat")
+	if oc and oc.Win and oc.Win.OpenCompose and oc.db and oc.db.mode == "window" then oc.Win.OpenCompose()
+	elseif ChatFrame_OpenChat then ChatFrame_OpenChat("")
+	elseif ChatFrameUtil and ChatFrameUtil.OpenChat then ChatFrameUtil.OpenChat("") end
+	return ChatEdit_InsertLink and ChatEdit_InsertLink(link) or false
+end
+
 local function OpenLog(q)
 	local om = rawget(_G, "OptixMap")
 	if om and om.OpenQuest and om.OpenQuest(q.id) then return end
@@ -467,8 +499,7 @@ function T.Click(r, button)
 	local q = r.q
 	if not q then return end
 	if button == "LeftButton" and IsShiftKeyDown() then
-		local link = GetQuestLink and GetQuestLink(q.id) or (Q.GetQuestLink and Q.GetQuestLink(q.id))
-		if link and ChatEdit_InsertLink then ChatEdit_InsertLink(link) end
+		InsertLink(QuestLink(q.id, q.index, q.title, q.level))
 		return
 	end
 	if button == "LeftButton" then Waypoint(q) return end
@@ -489,8 +520,7 @@ function T.Click(r, button)
 		elseif v == "chain" then QL:ShowZone(D.zoneOf[q.id])
 		elseif v == "share" then T.Share(q)
 		elseif v == "link" then
-			local link = GetQuestLink and GetQuestLink(q.id)
-			if link and ChatEdit_InsertLink then ChatEdit_InsertLink(link) end
+			InsertLink(QuestLink(q.id, q.index, q.title, q.level))
 		elseif v == "abandon" then T.Abandon(q) end
 	end)
 end

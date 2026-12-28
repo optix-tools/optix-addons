@@ -37,6 +37,8 @@ function Q.ToggleWatch(id)
 	Q.Changed()
 end
 
+local list, byId = {}, {}     -- the quests in your log (filled by Q.List)
+
 -- share with your group, and abandon (with the game's own "Abandon ...?" confirmation)
 function Q.Share(id)
 	local i = LogIndex(id)
@@ -52,9 +54,42 @@ function Q.Abandon(id)
 	StaticPopup_Show("ABANDON_QUEST", title)
 end
 
+-- a quest's chat link, put into the message box (opening it, on the chat you're in, when it's closed)
+local function QuestLink(id, index, title, level)
+	local link
+	if GetQuestLink then
+		local ok, l = pcall(GetQuestLink, id)
+		if ok and type(l) == "string" and l:find("|Hquest:", 1, true) then link = l end
+		if not link and index then
+			ok, l = pcall(GetQuestLink, index)
+			if ok and type(l) == "string" and l:find("|Hquest:", 1, true) then link = l end
+		end
+	end
+	if not link and C_QuestLog and C_QuestLog.GetQuestLink then
+		local ok, l = pcall(C_QuestLog.GetQuestLink, id)
+		if ok and type(l) == "string" then link = l end
+	end
+	if not link and title then
+		link = string.format("|cffffff00|Hquest:%d:%d|h[%s]|h|r", id, tonumber(level) or -1, title)
+	end
+	return link
+end
+
+local function InsertLink(link)
+	if not link then return false end
+	if ChatEdit_InsertLink and ChatEdit_InsertLink(link) then return true end
+	-- the message box is closed: open it (in Optix Chat, on the conversation you're in) and try again
+	local oc = rawget(_G, "OptixChat")
+	if oc and oc.Win and oc.Win.OpenCompose and oc.db and oc.db.mode == "window" then oc.Win.OpenCompose()
+	elseif ChatFrame_OpenChat then ChatFrame_OpenChat("")
+	elseif ChatFrameUtil and ChatFrameUtil.OpenChat then ChatFrameUtil.OpenChat("") end
+	return ChatEdit_InsertLink and ChatEdit_InsertLink(link) or false
+end
+
 function Q.Link(id)
-	local link = GetQuestLink and GetQuestLink(id) or (QL.GetQuestLink and QL.GetQuestLink(id))
-	if link and ChatEdit_InsertLink then ChatEdit_InsertLink(link) end
+	local q = byId and byId[id]
+	local title = (q and q.title) or (QL.GetTitleForQuestID and QL.GetTitleForQuestID(id))
+	InsertLink(QuestLink(id, LogIndex(id), title, q and q.level))
 end
 
 -- right-click on a quest in the list
@@ -75,7 +110,6 @@ function Q.Menu(anchor, id)
 	end)
 end
 
-local list, byId = {}, {}     -- the quests in your log (filled by Q.List)
 
 -- open the quest: its details in Optix Map's own quest log (never Blizzard's map). A quest you
 -- haven't picked up (a "!" on the map) gets a preview instead. `at` = { map, x, y } of its "!".

@@ -5,6 +5,7 @@
 ### Added
 - **The quest list beside the map matches Optix Questline's new quest tracker.** Zones have small fold arrows with their quest count on the right. Each quest shows its level tag in its difficulty colour ([60D] and [60R] when Questline is installed), its objectives indented underneath (finished ones in green), and "Ready to turn in" in green. The game's checkbox is now a small round tracking toggle, and the scroll bar is the slim Optix one.
 - **Right-click a quest in the list** to track or stop tracking it, show its details, share it with your group, link it in chat, or abandon it (the game asks you to confirm). Shift-click now links it in chat.
+- Linking a quest in chat works even when the message box is closed: it opens on the chat you're in (your whisper, in Optix Chat) with the link in it.
 - **Report a bug from inside the game: `/optix bug`.** It's also at the bottom of the settings sidebar. The window gathers your game version, every Optix addon's version, and any recent errors from Optix addons, and makes a link you paste into your browser. The link opens a bug report on GitHub with all of it already filled in. Nothing is sent from the game, and you can see everything that goes into the report before you submit it.
 - **Optix tells you when it hits an error.** The first time an Optix addon has a Lua error or a blocked action, a line in chat says so and points to `/optix bug`. Optix only notes errors from Optix addons, never other addons, and it works alongside BugSack and the game's own error window.
 
