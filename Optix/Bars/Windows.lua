@@ -892,10 +892,10 @@ WS.SkinScroll = SkinScroll
 function WS.SideTab(f, black)
 	if not f or f.optixSide then return end
 	f.optixSide = true
-	if black and IsTex(f.Background) then
-		-- the game's frame, its bronze turned black
+	if IsTex(f.Background) then
+		-- the game's frame, its bronze turned the navy of the Optix windows (the same on every window)
 		if f.Background.SetDesaturated then f.Background:SetDesaturated(true) end
-		f.Background:SetVertexColor(0.09, 0.09, 0.11)
+		f.Background:SetVertexColor(0.16, 0.26, 0.52)
 	end
 	for _, k in ipairs({ "Background", "Icon", "SelectedTexture", "TabGlow", "HighlightTexture" }) do
 		if IsTex(f[k]) then
