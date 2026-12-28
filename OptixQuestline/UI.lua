@@ -757,7 +757,8 @@ function QL:RowMenu(anchor, job, fromMini)
 	for i = #list + 1, #menu.items do menu.items[i]:Hide() end
 	menu:SetHeight(#list * 22 + 8)
 	menu:ClearAllPoints()
-	local x, y = GetCursorPosition and GetCursorPosition()
+	local x, y
+	if GetCursorPosition then x, y = GetCursorPosition() end
 	if x and y then
 		local sc = UIParent:GetEffectiveScale()
 		menu:SetPoint("TOPLEFT", UIParent, "BOTTOMLEFT", x / sc - 10, y / sc + 10)

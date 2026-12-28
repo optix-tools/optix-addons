@@ -15,6 +15,7 @@
   - Switch them off under On the map → Your notes.
 
 ### Changed
+- Clearing the marked spot (right-click it) also clears the arrow's waypoint there, so it doesn't come back.
 - American spelling throughout: color, gray, centered.
 - "Mark on map" in a quest preview also points Optix Questline's arrow there, when it's installed.
 

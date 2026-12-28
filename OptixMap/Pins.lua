@@ -294,7 +294,11 @@ local function MarkTip(pin)
 end
 
 function P.Unmark()
+	local m = ns.db.mark
 	ns.db.mark = nil
+	-- the arrow's waypoint there goes too, or it would mark the spot again
+	local ar = rawget(_G, "OptixArrow")
+	if m and ar and ar.RemoveAt then pcall(ar.RemoveAt, m.map, m.x, m.y) end
 	P.Refresh()
 end
 

@@ -196,7 +196,8 @@ ns.Pins.AddLayer({ key = "notes", label = "Your notes",
 -- Right-clicking the map
 ---------------------------------------------------------------------------
 function N.MapMenu(zoomOut)
-	local map, x, y = ns.CursorSpot and ns.CursorSpot()
+	local map, x, y
+	if ns.CursorSpot then map, x, y = ns.CursorSpot() end
 	local items = {}
 	if map then
 		local arrow = rawget(_G, "OptixArrow") and "Point the arrow here" or "Mark this spot"

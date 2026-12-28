@@ -773,8 +773,10 @@ function ns.CursorSpot()
 	end
 	if view.city then
 		local r = G.Rect(view.city)
-		local u, v = r and inside(r)
-		if u then return view.city, u, v end
+		if r then
+			local u, v = inside(r)
+			if u then return view.city, u, v end
+		end
 	end
 	local info, u, v = G.ZoneAt(view.cont, n, w)
 	if info and u then return info.mapID, u, v end
@@ -789,8 +791,10 @@ function ns.CursorSpot()
 	if best then return best, bu, bv end
 	local pm = G.PlayerMap()
 	local pr = pm and G.Rect(pm)
-	local pu, pv = pr and pr.inst == view.inst and inside(pr)
-	if pu then return pm, pu, pv end
+	if pr and pr.inst == view.inst then
+		local pu, pv = inside(pr)
+		if pu then return pm, pu, pv end
+	end
 end
 
 canvas:SetScript("OnMouseDown", function(_, button)

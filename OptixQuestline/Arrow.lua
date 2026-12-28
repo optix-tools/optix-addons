@@ -136,13 +136,37 @@ function AR.Set(map, x, y, title, source)
 	return true
 end
 
+-- TomTom keeps its own copy (and puts it back at every login), so a waypoint cleared here
+-- is cleared there too
+local function TomTomRemove(p)
+	local tt = rawget(_G, "TomTom")
+	if not (tt and type(tt.waypoints) == "table" and tt.RemoveWaypoint) then return end
+	local list = tt.waypoints[p.map]
+	if type(list) ~= "table" then return end
+	local hit = {}
+	for _, uid in pairs(list) do
+		if type(uid) == "table" and type(uid[2]) == "number" and type(uid[3]) == "number"
+			and abs(uid[2] - p.x) < 0.0005 and abs(uid[3] - p.y) < 0.0005 then hit[#hit + 1] = uid end
+	end
+	for _, uid in ipairs(hit) do pcall(tt.RemoveWaypoint, tt, uid) end
+end
+
+-- the waypoint at a spot, if there is one (Optix Map clearing its marked spot)
+function AR.RemoveAt(map, x, y)
+	for _, p in ipairs(Points()) do
+		if p.map == map and abs(p.x - x) < 0.0005 and abs(p.y - y) < 0.0005 then AR.Remove(p) return true end
+	end
+end
+
 function AR.Remove(p)
+	TomTomRemove(p)
 	local list = Points()
 	for i = #list, 1, -1 do if list[i] == p then table.remove(list, i) end end
 	if AR.cur == p then AR.cur = nil; AR.PickNext() end
 end
 
 function AR.Clear()
+	for _, p in ipairs(Points()) do TomTomRemove(p) end
 	wipe(Points())
 	AR.cur = nil
 	local om = rawget(_G, "OptixMap")
