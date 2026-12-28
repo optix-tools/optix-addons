@@ -2,6 +2,7 @@
 
 ## [0.2.1] - 2026-12-28
 
+- The label in front of what you type ("Tell Zell Zidane:", "Guild:") is no longer bold.
 - **Choose what's kept across reloads and logins.** History and copy has a switch for each kind of chat. Guild, Officers, Party, Raid, Instance, and whispers are kept by default. Trade, General, and the other public channels, plus Nearby, Loot, and System, are off, since they'd save a lot of lines nobody reads again. Combat is never kept. Turning one off also forgets what's saved for it.
 - The Layout setting's name is no longer cut off.
 - The message box no longer writes over its "Message General" hint. The hint hides while you type, and the box clears away when you're done, instead of leaving its last channel and text showing.

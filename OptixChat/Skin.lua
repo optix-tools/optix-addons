@@ -223,7 +223,7 @@ function S.SkinEdit(f)
 		local head = eb.header or _G[eb:GetName() .. "Header"]
 		if head and head.GetFont then
 			local _, hs = head:GetFont()
-			head:SetFont(K.FONT.semi, hs or 14, "")
+			head:SetFont(K.FONT.body, hs or 14, "")
 		end
 	end
 	PlaceEdit(f, eb)
