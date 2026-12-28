@@ -191,7 +191,7 @@ function UI:Create()
 	local p = G.db.point
 	f:SetPoint(p[1], UIParent, p[2], p[3], p[4])
 	local head = K:SkinWindow(f, { accent = G.ACCENT, title = "Gear Inspector", head = HEAD })
-	tinsert(UISpecialFrames, "OptixGearFrame")
+	if K.EscapeClose then K:EscapeClose(f) end
 	f.title = head.title
 	-- two views: what's in your bags, and best in slot with where to get it
 	f.tabs = {}

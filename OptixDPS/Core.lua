@@ -234,9 +234,11 @@ SlashCmdList.OPTIXDPS = function(msg)
 		if DPS.Options then DPS.Options:Show("talents") end
 	elseif msg == "debug talents" then
 		if DPS.Talents then DPS.Talents:Debug() end
+	elseif msg:match("^report") or msg:match("^meter") then
+		if DPS.Meter then DPS.Meter.Slash(msg:gsub("^%a+%s*", "")) end
 	elseif msg == "why" or msg == "debug" then
 		if DPS.Engine then DPS.Engine:Explain() end
 	else
-		DPS:Print("/optixdps  settings  |  lock, unlock, reset  the next-spell box  |  toggle  suggestions on/off  |  rhythm  the rhythm lane on/off  |  talents  your build  |  why  explain the current suggestion")
+		DPS:Print("/optixdps  settings  |  report [damage|dps|healing] [party|raid|guild|say]  the meter to chat  |  lock, unlock, reset  the next-spell box  |  toggle  suggestions on/off  |  rhythm  the rhythm lane on/off  |  talents  your build  |  why  explain the current suggestion")
 	end
 end

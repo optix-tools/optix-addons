@@ -7,6 +7,9 @@
 - **Report a bug** in the Titan Panel menu.
 - **Errors survive a /reload.** The last 10 are kept until you clear them in the report window.
 
+### Fixed
+- **Closing an Optix window with Escape no longer gets an addon blamed.** Optix windows closed on Escape through the game's own list of windows, and on WoW Forever that made the game refuse to stop your casting and pop up "has been blocked from an action only available to the Blizzard UI". Each window now takes the Escape key itself. (In combat, Escape is left to the game.)
+
 ## [3.0.1] - 2026-12-28
 
 ### Fixed

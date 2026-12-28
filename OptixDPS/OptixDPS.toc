@@ -17,3 +17,4 @@ Display.lua
 Rhythm.lua
 Talents.lua
 Options.lua
+Meter.lua

@@ -31,6 +31,51 @@ local function StripAll(f)
 end
 local function Off(x) if type(x) == "table" and x.SetAlpha then x:SetAlpha(0) end end
 
+-- the window's decorations, by name: off wherever they're drawn (even on buttons and in the art layer)
+local CHROME = {
+	["UI-Character-Info-Stat-StoneBG3"] = true, ["_UI-Frame-InnerTopTile"] = true, ["UI-Character-Info-ScrollLine"] = true,
+	["UI-Character-Info-ScrollLine-Long"] = true, ["UI-Character-Info-Title"] = true, ["UI-Character-Info-Line-Bounce2"] = true,
+	["UI-Character-Info-GearSlot"] = true, ["common-insideframe"] = true, ["UI-Character-Info-Honor-LevelBG"] = true,
+}
+local HEADER = { ["common-button-list-collapseExpand"] = true }      -- a collapsible section's bar
+local DIVIDER = { ["common-framedivider"] = true }
+local KEYS = { "TopBackgroundStrip", "TopBackgroundStripBottomEdge", "StoneBg" }
+
+local function Atlas(r) local ok, a = pcall(r.GetAtlas, r); return ok and a or nil end
+
+-- a section bar (Alliance, Professions...): the gold bar off, a soft lit strip and light text on
+local function HeaderBar(b)
+	if b.optixHeader then return end
+	b.optixHeader = true
+	local bg = Mine(K:Round(b, "BACKGROUND", "Fill8", A[1], A[2], A[3], 0.12, -7))
+	bg:SetPoint("TOPLEFT", 1, -1)
+	bg:SetPoint("BOTTOMRIGHT", -1, 1)
+	local edge = Mine(K:Round(b, "BORDER", "Edge8", A[1], A[2], A[3], 0.3, 7))
+	edge:SetAllPoints(bg)
+end
+
+local function Decor(f)
+	if not (f and f.GetRegions) then return end
+	for _, k in ipairs(KEYS) do Off(f[k]) end
+	for _, r in ipairs({ f:GetRegions() }) do
+		if IsTex(r) and not r.optix then
+			local a = Atlas(r)
+			if a and CHROME[a] then
+				r:SetAlpha(0)
+			elseif a and HEADER[a] and r:GetDrawLayer() ~= "HIGHLIGHT" then
+				r:SetAlpha(0)
+				HeaderBar(f)
+			elseif a and DIVIDER[a] and not r.optixTint then
+				r.optixTint = true
+				if r.SetDesaturated then r:SetDesaturated(true) end
+				r:SetVertexColor(C.edge[1], C.edge[2], C.edge[3], 0.35)
+			end
+		elseif r.IsObjectType and r:IsObjectType("FontString") and f.optixHeader and not r.optix then
+			r:SetTextColor(C.text[1], C.text[2], C.text[3])
+		end
+	end
+end
+
 ---------------------------------------------------------------------------
 -- Gear slots: a dark rounded well with a thin edge; the item's quality border stays
 ---------------------------------------------------------------------------
@@ -45,6 +90,7 @@ local function SkinSlot(b)
 	local name = b:GetName()
 	Off(name and _G[name .. "Frame"])
 	Off(b.SlotFrame)
+	Off(b.BorderFrame)          -- the ornate gold square around each slot
 	local nt = b.GetNormalTexture and b:GetNormalTexture()
 	if nt then nt:SetAlpha(0) end
 	local well = Mine(K:Round(b, "BACKGROUND", "Fill8", C.well[1], C.well[2], C.well[3], 0.85, -7))
@@ -115,9 +161,19 @@ local function Deep(f, depth)
 	if f.GetObjectType then
 		local t = f:GetObjectType()
 		if t == "Slider" or (name and name:find("ScrollBar")) or f.isScrollBar then return end
+		-- buttons keep their own art: it's their icon (the sidebar tabs, the model's zoom and turn);
+		-- only the window's named decorations come off them
+		if (t == "Button" or t == "CheckButton") and not f.optixSkinned then
+			Decor(f)
+			if f.GetChildren then
+				for _, c in ipairs({ f:GetChildren() }) do if Ours(c) then Deep(c, depth + 1) end end
+			end
+			return
+		end
 		if MODEL[t] then StripAll(f) end      -- the class backdrop behind your character
 	end
 	StripArt(f)
+	Decor(f)
 	Off(f.NineSlice)
 	-- section headers: Optix title text with a hairline
 	if type(f.Title) == "table" and f.Title.SetFont and type(f.Background) == "table" and not f.optixHead then
@@ -153,15 +209,19 @@ local function Close(b)
 		local t = b[fn] and b[fn](b)
 		if t then t:SetAlpha(0) end
 	end
-	local bg = Mine(K:Round(b, "BACKGROUND", "Fill8", 1, 1, 1, 0.03, 7))
-	bg:SetPoint("CENTER")
-	bg:SetSize(24, 24)
-	local edge = Mine(K:Round(b, "BORDER", "Edge8", C.edge[1], C.edge[2], C.edge[3], 0.16, 7))
-	edge:SetAllPoints(bg)
-	local x = Mine(K:Icon(b, "Close.tga", 11, C.muted, "OVERLAY"))
-	x:SetPoint("CENTER")
-	b:HookScript("OnEnter", function() x:SetVertexColor(1, 0.55, 0.5) end)
-	b:HookScript("OnLeave", function() x:SetVertexColor(C.muted[1], C.muted[2], C.muted[3]) end)
+	-- in the title row, like the title bar of every Optix window
+	b:SetSize(22, 22)
+	b:ClearAllPoints()
+	b:SetPoint("RIGHT", CharacterFrame, "TOPRIGHT", -8, -12)
+	-- the Optix close button's look, on top; clicks still go to the game's button underneath
+	local look = K:CloseButton(b, 22)
+	look:SetPoint("CENTER")
+	look:EnableMouse(false)
+	look:SetFrameLevel(b:GetFrameLevel() + 1)
+	for _, r in ipairs({ look:GetRegions() }) do r.optix = true end
+	b:HookScript("OnEnter", function() local x = look:GetScript("OnEnter"); if x then x(look) end end)
+	b:HookScript("OnLeave", function() local x = look:GetScript("OnLeave"); if x then x(look) end end)
+	b.optixLook = look
 end
 
 ---------------------------------------------------------------------------
@@ -191,7 +251,10 @@ local function Frame()
 		title:SetTextColor(C.text[1], C.text[2], C.text[3])
 	end
 	local lvl = _G.CharacterLevelText or (type(f.LevelText) == "table" and f.LevelText)
-	if lvl then K.SetFont(lvl, "med", 13) end
+	if lvl then
+		K.SetFont(lvl, "med", 13)
+		lvl:SetTextColor(C.text[1], C.text[2], C.text[3])
+	end
 	Close(_G.CharacterFrameCloseButton or (type(f.CloseButton) == "table" and f.CloseButton))
 	for _, n in ipairs(SLOTS) do SkinSlot(_G["Character" .. n .. "Slot"]) end
 	for i = 1, 12 do
@@ -202,12 +265,20 @@ local function Frame()
 	if PanelTemplates_SetTab then hooksecurefunc("PanelTemplates_SetTab", function(fr) if fr == CharacterFrame then PaintTabs() end end) end
 end
 
+local function Keyed(parent, c)
+	for k, v in pairs(parent) do if v == c and type(k) == "string" then return true end end
+	return false
+end
+
 function CW.Pass()
 	if not CharacterFrame or not CharacterFrame:IsShown() then return end
 	local ok, err = pcall(function()
 		Frame()
+		-- the window's own panes: named, or held under a key. An unnamed, unkeyed frame on it
+		-- belongs to another addon (a BiS list docked to its side, say), and is left as it is.
 		for _, c in ipairs({ CharacterFrame:GetChildren() }) do
-			if Ours(c) then Deep(c, 1) end
+			local n = c.GetName and c:GetName()
+			if (n and Ours(c)) or (not n and Keyed(CharacterFrame, c)) then Deep(c, 1) end
 		end
 		PaintTabs()
 	end)
@@ -224,6 +295,11 @@ local function Init()
 	-- panes and stat rows are made as they're first shown, so each opening gets a pass
 	local function Soon() C_Timer.After(0, CW.Pass) end
 	CharacterFrame:HookScript("OnShow", Soon)
+	local t = 0
+	CharacterFrame:HookScript("OnUpdate", function(_, el)
+		t = t + el
+		if t > 1 then t = 0; CW.Pass() end
+	end)
 	for _, fn in ipairs({ "PaperDollFrame_UpdateStats", "ToggleCharacter", "CharacterFrame_ShowSubFrame" }) do
 		if _G[fn] then hooksecurefunc(fn, Soon) end
 	end

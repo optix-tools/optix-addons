@@ -18,7 +18,7 @@
 -- page:Add(K:Switch(page.frame, ...)) etc. Controls flow two to a row inside
 -- the card; one marked .full takes the whole row.
 local ADDON = ...
-local VER = 2
+local VER = 3
 local K = _G.OptixKit
 if K and (K.ver or 0) >= VER then return end
 K = K or {}
@@ -991,7 +991,7 @@ function K:Create()
 	w:SetMovable(true)
 	w:SetClampedToScreen(true)
 	w:Hide()
-	tinsert(UISpecialFrames, "OptixKitWindow")
+	self:EscapeClose(w)
 	self.win = w
 
 	-- sky
@@ -1628,6 +1628,29 @@ end
 -- Skins: the same night sky for each addon's own windows
 ---------------------------------------------------------------------------
 -- a styled close button (x)
+-- Escape closes the window. (Not through the game's UISpecialFrames list: closing an addon's
+-- window from there runs addon code in the middle of the game's own Escape handling, and on
+-- WoW Forever the game then refuses to stop your casting and blames the addon.) The window
+-- takes the Escape key itself and lets every other key through to the game; in combat the
+-- game won't let a window choose which keys it takes, so there Escape is left to the game.
+function K:EscapeClose(f)
+	if not f or f.optixEscape or not f.SetPropagateKeyboardInput then return end
+	f.optixEscape = true
+	f:EnableKeyboard(true)
+	f:SetPropagateKeyboardInput(true)
+	f:HookScript("OnKeyDown", function(s, key)
+		if InCombatLockdown() then return end
+		if key == "ESCAPE" then
+			s:SetPropagateKeyboardInput(false)
+			s:Hide()
+			C_Timer.After(0, function() if not InCombatLockdown() then s:SetPropagateKeyboardInput(true) end end)
+		else
+			s:SetPropagateKeyboardInput(true)
+		end
+	end)
+	f:HookScript("OnShow", function(s) if not InCombatLockdown() then s:SetPropagateKeyboardInput(true) end end)
+end
+
 function K:CloseButton(parent, size, onClick)
 	local b = CreateFrame("Button", nil, parent)
 	size = size or 28
@@ -2015,7 +2038,7 @@ function K:BugReport()
 		f:EnableMouse(true)
 		f:SetMovable(true)
 		f:SetClampedToScreen(true)
-		tinsert(UISpecialFrames, "OptixBugReport")
+		self:EscapeClose(f)
 		self:SkinWindow(f, { title = "Report a bug", eyebrow = "OPTIX" })
 		self.bugWin = f
 		local L = 24
@@ -2098,13 +2121,17 @@ end
 ---------------------------------------------------------------------------
 K.aliases = K.aliases or {}
 function K:Alias(word, key) self.aliases[word] = key end
+-- /optix <word> runs fn(rest) (a shortcut an addon adds, like /optix meter)
+K.commands = K.commands or {}
+function K:Command(word, fn) self.commands[word] = fn end
 
 -- returns true when msg named an addon (or was empty) and was handled
 function K:Route(msg)
 	msg = strtrim((msg or ""):lower())
 	local word, rest = msg:match("^(%S+)%s*(.*)$")
 	if not word then self:Toggle(); return true end
-	if word == "bug" or word == "bugs" or word == "report" then self:BugReport(); return true end
+	if word == "bug" or word == "bugs" then self:BugReport(); return true end
+	if self.commands[word] then self.commands[word](rest); return true end
 	local key = self.aliases[word] or (self.modules[word] and word)
 	if not key then return false end
 	local m = self.modules[key]

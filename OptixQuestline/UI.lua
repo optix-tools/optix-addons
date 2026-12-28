@@ -169,7 +169,7 @@ function QL:CreateWindow()
 		OptixQuestlineDB.point = { p, rp, x, y }
 	end)
 	local tb = K:SkinWindow(f, { accent = A, title = "Questline", head = HEAD })
-	if UISpecialFrames then table.insert(UISpecialFrames, "OptixQuestlineFrame") end
+	if K.EscapeClose then K:EscapeClose(f) end
 	f.sub = Text(tb, 12, "LEFT")
 	f.sub:SetPoint("BOTTOMLEFT", tb.title, "BOTTOMRIGHT", 14, 2)
 	f.sub:SetTextColor(K.C.dim[1], K.C.dim[2], K.C.dim[3])
@@ -716,7 +716,7 @@ function QL:RowMenu(anchor, job, fromMini)
 			m.away = (m.away or 0) + el
 			if m.away > 15 then m:Hide() end
 		end)
-		if UISpecialFrames then table.insert(UISpecialFrames, "OptixQuestlineRowMenu") end
+		if K.EscapeClose then K:EscapeClose(menu) end
 	end
 	local list = {}
 	local function add(label, fn) list[#list + 1] = { label, fn } end

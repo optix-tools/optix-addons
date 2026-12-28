@@ -202,8 +202,16 @@ SlashCmdList.OPTIX = function(msg)
 		-- a map of a window's frames and textures, saved for working on its look (/reload writes it out)
 		local name = msg:match("^dump%s+(%S+)") or "CharacterFrame"
 		local f
-		for k, v in pairs(_G) do
-			if type(k) == "string" and k:lower() == name:lower() and type(v) == "table" and v.GetObjectType then f = v break end
+		if name == "mouse" then
+			-- the window under the pointer: from what's hovered, up to its top frame
+			local foci = GetMouseFoci and GetMouseFoci() or { GetMouseFocus and GetMouseFocus() }
+			f = foci and foci[1]
+			while f and f.GetParent and f:GetParent() and f:GetParent() ~= UIParent and f:GetParent() ~= WorldFrame do f = f:GetParent() end
+			name = (f and f.GetName and f:GetName()) or "mouse"
+		else
+			for k, v in pairs(_G) do
+				if type(k) == "string" and k:lower() == name:lower() and type(v) == "table" and v.GetObjectType then f = v break end
+			end
 		end
 		if not f then Print("no frame called " .. name) return end
 		local out, n = {}, 0

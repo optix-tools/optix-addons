@@ -120,6 +120,40 @@ SlashCmdList.OPTIXGEAR = function(msg)
 	elseif msg == "spec" then
 		local s = G.Weights:Current()
 		G:Print("%s, scoring for %s%s.", s.className or "?", s.title, G.cdb.style and " (your choice)" or " (from your talents)")
+	elseif msg == "why" then
+		-- what Gear Inspector reads from your rings and trinkets, worn and carried, saved for a closer look
+		local w = G.Weights:Current().w
+		local out = {}
+		local function note(where, link, data)
+			if not link then return end
+			local lines = {}
+			for _, l in ipairs(data and data.lines or {}) do
+				local t = l.leftText
+				if type(t) == "string" and not G.IsSecret(t) then lines[#lines + 1] = t end
+			end
+			local it = G.Items:Read(link, data)
+			local st = {}
+			for k, v in pairs(it and it.stats or {}) do st[#st + 1] = k .. "=" .. v end
+			out[#out + 1] = { where = where, link = link, lines = lines, stats = table.concat(st, " "),
+				score = it and G.Items.Score(it, w) or 0, onuse = it and it.onuse or false }
+		end
+		for _, slot in ipairs({ 11, 12, 13, 14 }) do
+			local ok, d = pcall(C_TooltipInfo.GetInventoryItem, "player", slot)
+			note("worn " .. slot, GetInventoryItemLink("player", slot), ok and d or nil)
+		end
+		local C = C_Container
+		for bag = 0, NUM_BAG_SLOTS or 4 do
+			for i = 1, (C.GetContainerNumSlots(bag) or 0) do
+				local link = C.GetContainerItemLink(bag, i)
+				local loc = link and select(4, C_Item.GetItemInfoInstant(link))
+				if loc == "INVTYPE_TRINKET" or loc == "INVTYPE_FINGER" then
+					local ok, d = pcall(C_TooltipInfo.GetBagItem, bag, i)
+					note("bag " .. bag .. ":" .. i, link, ok and d or nil)
+				end
+			end
+		end
+		G.db.why = out
+		G:Print("noted %d rings and trinkets. Type /reload to save them for a closer look.", #out)
 	elseif msg == "debug" then
 		G:Print("last error: %s", tostring(G.lastError or "none"))
 		local n = 0

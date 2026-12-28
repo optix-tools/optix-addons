@@ -51,7 +51,7 @@ f:SetScript("OnDragStop", function()
 	ns.movedAside = false          -- where you put it is where it stays
 end)
 local bar = K:SkinWindow(f, { accent = ACCENT, title = "Map", head = BAR, radius = 8 })
-tinsert(UISpecialFrames, "OptixMapFrame")
+if K.EscapeClose then K:EscapeClose(f) end
 local title = bar.title
 local where = K:Text(bar, "body", 12, K.C.muted)
 where:SetPoint("LEFT", title, "RIGHT", 14, -1)
