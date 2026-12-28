@@ -76,7 +76,7 @@ foot:SetPoint("BOTTOMLEFT", 10, 7)
 foot:SetJustifyH("LEFT")
 local footR = K:Text(f, "body", 11, K.C.dim)
 footR:SetPoint("BOTTOMRIGHT", -24, 7)
-footR:SetText("Scroll or click a zone to zoom in, drag to move, right-click to zoom out")
+footR:SetText("Scroll or click a zone to zoom in, drag to move, right-click for waypoints and notes")
 -- how far in you are, beside the hint
 local zoomFS = K:Text(f, "body", 11, K.C.muted)
 zoomFS:SetPoint("RIGHT", footR, "LEFT", -16, 0)
@@ -742,7 +742,7 @@ end)
 home:SetScript("OnLeave", function() GameTooltip:Hide() end)
 
 ---------------------------------------------------------------------------
--- Mouse: zoom at the cursor, drag to pan, right-click to step out
+-- Mouse: zoom at the cursor, drag to pan, right-click for a menu (shift-right-click steps out)
 ---------------------------------------------------------------------------
 local function CursorOffset()
 	local x, y = GetCursorPosition()
@@ -758,13 +758,31 @@ canvas:SetScript("OnMouseWheel", function(_, delta)
 	ZoomAt(factor, CursorOffset())
 end)
 
-local drag
+local drag, rdown
+
+-- the zone and its 0..1 coordinates under the cursor (nil in a dungeon or the world view)
+function ns.CursorSpot()
+	if view.dungeon or view.world or not view.cont then return nil end
+	local dx, dy = CursorOffset()
+	local n, w = WorldAt(dx, dy)
+	if view.city then
+		local r = G.Rect(view.city)
+		if r then
+			local u, v = G.ToMap(r, n, w)
+			if u >= 0 and u <= 1 and v >= 0 and v <= 1 then return view.city, u, v end
+		end
+	end
+	local info, u, v = G.ZoneAt(view.cont, n, w)
+	if info and u then return info.mapID, u, v end
+end
+
 canvas:SetScript("OnMouseDown", function(_, button)
 	if button == "LeftButton" then
 		local dx, dy = CursorOffset()
 		drag = { dx = dx, dy = dy, n = view.n, w = view.w, moved = false }
 	elseif button == "RightButton" then
-		ZoomAt(1 / 1.8)
+		local dx, dy = CursorOffset()
+		rdown = { dx = dx, dy = dy }
 	end
 end)
 -- a click (not a drag) on a zone while zoomed out: zoom to that zone
@@ -803,6 +821,15 @@ canvas:SetScript("OnMouseUp", function(_, button)
 	if button == "LeftButton" then
 		if drag and not drag.moved then ClickZone() end
 		drag = nil
+	elseif button == "RightButton" then
+		-- shift-right-click steps out at once; a right-click opens the menu
+		local zoomOut = function() ZoomAt(1 / 1.8) end
+		if IsShiftKeyDown() or not (ns.Notes and ns.Notes.MapMenu) then zoomOut()
+		elseif rdown then
+			local dx, dy = CursorOffset()
+			if math.abs(dx - rdown.dx) + math.abs(dy - rdown.dy) < 6 then ns.Notes.MapMenu(zoomOut) end
+		end
+		rdown = nil
 	end
 end)
 

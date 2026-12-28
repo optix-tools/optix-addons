@@ -2,6 +2,18 @@
 
 ## [1.1.1] - 2026-12-28
 
+### Added
+- **Right-click the map for a menu.**
+  - Point Optix Questline's arrow at that spot (or mark it, without Questline), with its coordinates.
+  - Add a note there.
+  - Clear the marked spot.
+  - Zoom out. Shift-right-click still zooms out straight away.
+- **Map notes.** A note is a coloured dot with its title, in one of five colours, with an optional line of text. Notes are kept for every character.
+  - Point at a note to read it.
+  - Click it to point the arrow there.
+  - Right-click it to edit or delete it.
+  - Switch them off under On the map → Your notes.
+
 ### Changed
 - "Mark on map" in a quest preview also points Optix Questline's arrow there, when it's installed.
 

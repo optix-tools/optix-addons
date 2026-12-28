@@ -26,4 +26,5 @@ Pins.lua
 Quests.lua
 Group.lua
 Path.lua
+Notes.lua
 Options.lua
