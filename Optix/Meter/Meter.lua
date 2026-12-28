@@ -135,6 +135,17 @@ local function ClassColor(class)
 	if c then return c.r, c.g, c.b end
 end
 
+-- drag the window from anywhere on it (its title, chips, and bars included), unless it's locked
+local function Drag(f, w)
+	f:RegisterForDrag("LeftButton")
+	f:HookScript("OnDragStart", function() if MT.db and (not MT.db.locked or MT.unlocked) then w:StartMoving() end end)
+	f:HookScript("OnDragStop", function()
+		w:StopMovingOrSizing()
+		local a, _, b, x, y = w:GetPoint()
+		MT.db.point = { a, b, x, y }
+	end)
+end
+
 local function Row(self, i)
 	local w = self.win
 	local r = w.rows[i]
@@ -172,6 +183,7 @@ local function Row(self, i)
 		GameTooltip:Show()
 	end)
 	r:SetScript("OnLeave", function() GameTooltip:Hide() end)
+	Drag(r, w)
 	w.rows[i] = r
 	return r
 end
@@ -199,13 +211,8 @@ function MT:Build()
 	head:SetPoint("TOPRIGHT")
 	head:SetHeight(HEAD)
 	head:EnableMouse(true)
-	head:RegisterForDrag("LeftButton")
-	head:SetScript("OnDragStart", function() if not db.locked then w:StartMoving() end end)
-	head:SetScript("OnDragStop", function()
-		w:StopMovingOrSizing()
-		local a, _, b, x, y = w:GetPoint()
-		db.point = { a, b, x, y }
-	end)
+	Drag(head, w)
+	Drag(w, w)
 	local line = head:CreateTexture(nil, "ARTWORK")
 	line:SetHeight(1)
 	line:SetPoint("BOTTOMLEFT", 1, 0)
@@ -235,8 +242,8 @@ function MT:Build()
 		MT:Update()
 	end, A, nil, 18)
 	fight:SetPoint("RIGHT", report, "LEFT", -5, 0)
+
 	w.fight = fight
-	title:SetPoint("RIGHT", fight, "LEFT", -6, 0)
 
 	-- body: the bars
 	local body = CreateFrame("Frame", nil, w)
@@ -270,6 +277,21 @@ function MT:Build()
 		MT:Update()
 	end)
 	w.grip = grip
+
+	-- shown while Optix is unlocked (/optix unlock): an outline and a label, like the frames and bars
+	local mover = CreateFrame("Frame", nil, w)
+	mover:SetAllPoints()
+	mover:SetFrameLevel(w:GetFrameLevel() + 20)
+	local mo = K:Round(mover, "OVERLAY", "Edge8", A[1], A[2], A[3], 0.9)
+	mo:SetAllPoints()
+	local mf = K:Round(mover, "ARTWORK", "Fill8", A[1], A[2], A[3], 0.12)
+	mf:SetAllPoints()
+	local ml = K:Text(mover, "semi", 12, C.text)
+	ml:SetPoint("BOTTOM", mover, "TOP", 0, 4)
+	ml:SetText("Meter: drag to move")
+	mover:EnableMouse(false)
+	mover:Hide()
+	w.mover = mover
 
 	-- keep up while it's showing
 	local t = 0
@@ -378,12 +400,27 @@ function MT:Apply()
 	local w = self:Build()
 	w:SetScale(db.scale)
 	w:SetSize(db.width, db.height)
-	w.grip:SetShown(not db.locked)
+	w.grip:SetShown(not db.locked or self.unlocked)
+	w.mover:SetShown(self.unlocked and true or false)
 	local show = true
-	if db.hideOutOfGroup and not IsInGroup() then show = false end
-	if db.hideOutOfCombat and not (InCombatLockdown() or UnitAffectingCombat("player")) then show = false end
+	if self.unlocked then show = true
+	elseif db.hideOutOfGroup and not IsInGroup() then show = false end
+	if not self.unlocked and db.hideOutOfCombat and not (InCombatLockdown() or UnitAffectingCombat("player")) then show = false end
 	w:SetShown(show)
 	self:Update()
+end
+
+-- /optix unlock and lock (and the Unit Frames' Unlock button): moved along with everything else
+function MT:Unlock() self.unlocked = true; self:Apply() end
+function MT:Lock() self.unlocked = false; self:Apply() end
+function MT:ResetPositions()
+	if not self.db then return end
+	self.db.point = { "BOTTOMRIGHT", "BOTTOMRIGHT", -30, 220 }
+	if self.win then
+		self.win:ClearAllPoints()
+		local p = self.db.point
+		self.win:SetPoint(p[1], UIParent, p[2], p[3], p[4])
+	end
 end
 
 function MT:Toggle()
@@ -407,6 +444,14 @@ ev:SetScript("OnEvent", function(_, event, arg)
 		MT.db = OptixMeterDB
 	elseif event == "PLAYER_LOGIN" then
 		MT:Apply()
+		-- unlocking the unit frames or bars (from their own buttons) unlocks the meter too
+		for _, key in ipairs({ "UF", "Bars" }) do
+			local mod = root[key]
+			if mod and mod.Unlock and mod.Lock then
+				hooksecurefunc(mod, "Unlock", function() if not MT.unlocked then MT:Unlock() end end)
+				hooksecurefunc(mod, "Lock", function() if MT.unlocked then MT:Lock() end end)
+			end
+		end
 	elseif MT.db and MT.db.enabled then
 		-- (showing it waits out combat only when it was hidden for being out of combat; it's not a protected frame)
 		MT:Apply()

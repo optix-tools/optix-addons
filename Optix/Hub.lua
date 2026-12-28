@@ -108,7 +108,7 @@ K:Alias("bar", "bars")
 -- Commands
 ---------------------------------------------------------------------------
 local function ForBoth(method, ...)
-	for _, key in ipairs({ "UF", "Bars" }) do
+	for _, key in ipairs({ "UF", "Bars", "Meter" }) do
 		local mod = root[key]
 		if mod and mod[method] then mod[method](mod, ...) end
 	end
