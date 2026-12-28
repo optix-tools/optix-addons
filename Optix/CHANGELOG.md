@@ -8,6 +8,9 @@
   - Skill and progress bars go flat, search boxes get a rounded well, and dark text written for parchment turns light.
   - Each profession in the professions window sits on its own card, so the sections read apart.
   - The game's standard buttons (Filter, Create, Accept), check boxes, and scroll bars take the Optix look, and the gold category bars in recipe lists become quiet bands with a blue edge. The selected row is lit blue.
+  - Every one of these windows can be dragged by any empty spot, and it stays where you put it, even when the game opens another window beside it.
+  - Dropdown, page, scroll, and step arrows become small Optix chevrons. The spellbook's expand/shrink button is gone. Talent tabs become chips, and the gilded frames and dividers in the talents window give way to thin blue lines.
+  - Spell borders, profession side tabs, and reagent slots stay styled when the game redraws them, and the selected tab or side tab is lit blue.
   - The first time each window opens in a session, Optix notes its layout (written out on /reload), which helps finish the look of each window.
   - Windows that load when first opened are styled as they appear. Switch it off under Bars → General → Style the game's other windows (then /reload).
 

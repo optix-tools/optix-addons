@@ -58,7 +58,21 @@ local WINDOWS = {
 local function Mine(t) t.optix = true return t end
 local function IsTex(r) return type(r) == "table" and r.IsObjectType and r:IsObjectType("Texture") end
 local function IsFS(r) return type(r) == "table" and r.IsObjectType and r:IsObjectType("FontString") end
-local function Off(x) if type(x) == "table" and x.SetAlpha then x:SetAlpha(0) end end
+-- off for good: the game sets some pieces' alpha again as it updates (spell borders, tabs)
+local function Gone(x)
+	if type(x) ~= "table" or not x.SetAlpha then return end
+	x:SetAlpha(0)
+	if x.optixGone then return end
+	x.optixGone = true
+	hooksecurefunc(x, "SetAlpha", function(self, a)
+		if a ~= 0 and not self.optixZero then
+			self.optixZero = true
+			self:SetAlpha(0)
+			self.optixZero = false
+		end
+	end)
+end
+local Off = Gone
 local function Atlas(r) local ok, a = pcall(r.GetAtlas, r); return ok and a or nil end
 local function TexFile(r) local ok, t = pcall(r.GetTexture, r); return ok and t or nil end
 local function Size(r) local ok, w, h = pcall(r.GetSize, r); if ok then return w or 0, h or 0 end return 0, 0 end
@@ -76,11 +90,13 @@ local function Keyed(parent, c)
 	for k, v in pairs(parent) do if v == c and type(k) == "string" then return true end end
 	return false
 end
--- one of the game's own pieces of this window: named (and not another addon's), or held under a key
+-- one of the game's own pieces of this window: anything not named for another addon (lists
+-- and pages come from pools, so many of the game's pieces have no name or key)
 local function Ours(parent, c)
+	if c.optix then return false end
 	local n = c.GetName and c:GetName()
 	if n then return not Theirs(n) end
-	return Keyed(parent, c)
+	return true
 end
 
 ---------------------------------------------------------------------------
@@ -118,10 +134,10 @@ local function StripArt(f, big)
 		if IsTex(r) and not r.optix and not Keep(r) then
 			local layer = r:GetDrawLayer()
 			if layer == "BACKGROUND" or layer == "BORDER" then
-				r:SetAlpha(0)
+				Gone(r)
 			elseif big and layer == "ARTWORK" then
 				local w, h = Size(r)
-				if w >= 180 or h >= 180 then r:SetAlpha(0) end
+				if w >= 180 or h >= 180 then Gone(r) end
 			end
 		elseif IsFS(r) then
 			Ink(r)
@@ -131,14 +147,16 @@ end
 local function StripAll(f)
 	if not (f and f.GetRegions) then return end
 	for _, r in ipairs({ f:GetRegions() }) do
-		if IsTex(r) and not r.optix then r:SetAlpha(0) end
+		if IsTex(r) and not r.optix then Gone(r) end
 	end
 end
 
 -- a window-wide list of decorations by atlas or file, off wherever they are
 local CHROME_ATLAS = { "^UI%-Frame", "^_UI%-Frame", "^UI%-Character%-Info", "^common%-insideframe", "^Professions%-",
 	"^spellbook%-", "^Spellbook%-", "^talents%-background", "^Talent%-", "^collections%-background", "^UI%-HUD%-", "^Options_",
-	"^ui%-frame", "^ClassTrainer", "^Tradeskill", "^QuestLog", "^parchment", "^Parchment", "^BookPage" }
+	"^ui%-frame", "^ClassTrainer", "^Tradeskill", "^QuestLog", "^parchment", "^Parchment", "^BookPage",
+	"^Talents%-inner", "^Talents%-Square%-Box", "^Talents%-Background", "^common%-button%-tertiary", "^newplayertutorial",
+	"^common%-sidetab%-selected", "^uiframe%-", "^_uiframe%-", "^common%-dropdown%-textholder", "^common%-dropdown%-bg" }
 local CHROME_FILE = { "Parchment", "BookFrame", "Spellbook%-Page", "SpellBook%-SkillLineTab", "UI%-Quickslot", "UI%-EmptySlot",
 	"Spellbook%-Parts", "UI%-Character%-General", "UI%-Panel%-Button", "UI%-DialogBox", "PaperDollInfoFrame", "UI%-TalentFrame",
 	"UI%-TrainerFrame", "UI%-TradeSkill", "UI%-MerchantFrame", "UI%-FriendsFrame", "UI%-HonorFrame", "Inbox", "UI%-Macro",
@@ -150,10 +168,33 @@ local function Chrome(r)
 	if type(t) == "string" then for _, p in ipairs(CHROME_FILE) do if t:match(p) then return true end end end
 	return false
 end
+-- a gilded divider becomes a thin Optix line
+local function Line(r)
+	local a = Atlas(r)
+	if not (a and a:lower():find("divider")) then return false end
+	if r.optixLine then return true end
+	r.optixLine = true
+	local w, h = Size(r)
+	local line = Mine(r:GetParent():CreateTexture(nil, "ARTWORK", nil, 1))
+	line:SetColorTexture(A[1], A[2], A[3], 0.28)
+	if w >= h then
+		line:SetHeight(1)
+		line:SetPoint("LEFT", r, "LEFT", 0, 0)
+		line:SetPoint("RIGHT", r, "RIGHT", 0, 0)
+	else
+		line:SetWidth(1)
+		line:SetPoint("TOP", r, "TOP", 0, 0)
+		line:SetPoint("BOTTOM", r, "BOTTOM", 0, 0)
+	end
+	Gone(r)
+	return true
+end
 local function Decor(f)
 	if not (f and f.GetRegions) then return end
 	for _, r in ipairs({ f:GetRegions() }) do
-		if IsTex(r) and not r.optix and not Keep(r) and r:GetDrawLayer() ~= "HIGHLIGHT" and Chrome(r) then r:SetAlpha(0) end
+		if IsTex(r) and not r.optix and not Keep(r) and r:GetDrawLayer() ~= "HIGHLIGHT" then
+			if not Line(r) and Chrome(r) then Gone(r) end
+		end
 	end
 end
 
@@ -174,13 +215,24 @@ local function SkinIcon(b)
 	for _, r in ipairs({ b:GetRegions() }) do
 		if IsTex(r) and r ~= icon and not r.optix and not Keep(r) then
 			local layer = r:GetDrawLayer()
-			if layer == "BACKGROUND" or layer == "BORDER" or Chrome(r) then r:SetAlpha(0) end
+			if layer == "BACKGROUND" or layer == "BORDER" or Chrome(r) then Gone(r) end
 		end
 	end
 	local nt = b.GetNormalTexture and b:GetNormalTexture()
-	if nt and nt ~= icon and TexFile(nt) ~= TexFile(icon) then nt:SetAlpha(0) end
+	if nt and nt ~= icon and TexFile(nt) ~= TexFile(icon) then Gone(nt) end
 	local n = b.GetName and b:GetName()
 	Off(n and _G[n .. "SlotFrame"]); Off(b.SlotFrame); Off(b.SlotBorder); Off(b.BorderFrame)
+	for _, k in ipairs({ "Border", "SquareBackground", "SquareBackgroundActive", "SquareBackgroundActiveGlow", "SlotBackground",
+		"IconBorder", "BorderShadow", "IconHighlight", "BorderSheen" }) do
+		local t = b[k]
+		if IsTex(t) and t ~= icon then
+			local at = Atlas(t)
+			-- item quality borders stay (they say something)
+			if not (k == "IconBorder" and at and at:find("itemicon%-border")) then Gone(t) end
+		end
+	end
+	b.optixSel = (IsTex(b.SquareBackgroundActive) and b.SquareBackgroundActive) or (IsTex(b.SelectedTexture) and b.SelectedTexture) or nil
+	if b.optixSel then Gone(b.optixSel) end
 	local well = Mine(b:CreateTexture(nil, "BACKGROUND", nil, -7))
 	well:SetTexture(K.media .. "Fill8.tga")
 	if well.SetTextureSliceMargins then well:SetTextureSliceMargins(8, 8, 8, 8) end
@@ -192,8 +244,19 @@ local function SkinIcon(b)
 	if edge.SetTextureSliceMargins then edge:SetTextureSliceMargins(8, 8, 8, 8) end
 	edge:SetVertexColor(C.edge[1], C.edge[2], C.edge[3], 0.32)
 	edge:SetAllPoints(well)
-	b:HookScript("OnEnter", function() edge:SetVertexColor(A[1], A[2], A[3], 0.7) end)
-	b:HookScript("OnLeave", function() edge:SetVertexColor(C.edge[1], C.edge[2], C.edge[3], 0.32) end)
+	b.optixIconEdge = edge
+	b:HookScript("OnEnter", function(s) s.optixHot = true; WS.PaintIcon(s) end)
+	b:HookScript("OnLeave", function(s) s.optixHot = false; WS.PaintIcon(s) end)
+	WS.icons[#WS.icons + 1] = b
+	WS.PaintIcon(b)
+end
+WS.icons = {}
+function WS.PaintIcon(b)
+	local e = b.optixIconEdge
+	if not e then return end
+	local sel = b.optixSel and b.optixSel:IsShown()
+	if b.optixHot or sel then e:SetVertexColor(A[1], A[2], A[3], sel and 0.95 or 0.7)
+	else e:SetVertexColor(C.edge[1], C.edge[2], C.edge[3], 0.32) end
 end
 
 -- a progress bar (profession skill, reputation, experience): a flat Optix bar in a well
@@ -201,7 +264,7 @@ local function SkinBar(s)
 	if s.optixBar then return end
 	s.optixBar = true
 	for _, r in ipairs({ s:GetRegions() }) do
-		if IsTex(r) and r ~= s:GetStatusBarTexture() and not r.optix then r:SetAlpha(0) end
+		if IsTex(r) and r ~= s:GetStatusBarTexture() and not r.optix then Gone(r) end
 		if IsFS(r) then K.SetFont(r, "med", 11); r:SetTextColor(C.text[1], C.text[2], C.text[3]) end
 	end
 	for _, c in ipairs({ s:GetChildren() }) do
@@ -253,7 +316,7 @@ local function SkinTab(t)
 		for _, k in ipairs({ "Left", "Middle", "Right", "LeftDisabled", "MiddleDisabled", "RightDisabled", "HighlightTexture" }) do Off(_G[name .. k]) end
 	end
 	local ht = t.GetHighlightTexture and t:GetHighlightTexture()
-	if ht then ht:SetAlpha(0) end
+	if ht then Gone(ht) end
 	local bg = Mine(K:Round(t, "BACKGROUND", "Fill8", 1, 1, 1, 0.04, -7))
 	bg:SetPoint("TOPLEFT", 3, -3)
 	bg:SetPoint("BOTTOMRIGHT", -3, 3)
@@ -296,7 +359,8 @@ local function PaintTabs(f)
 	local sel = f.selectedTab or (PanelTemplates_GetSelectedTab and PanelTemplates_GetSelectedTab(f))
 	for i, t in ipairs(f.optixTabs or {}) do
 		local on
-		if sel ~= nil then on = (sel == i or sel == (t.GetID and t:GetID()))
+		if IsTex(t.LeftActive) then on = t.LeftActive:IsShown()
+		elseif sel ~= nil then on = (sel == i or sel == (t.GetID and t:GetID()))
 		elseif type(t.isSelected) == "boolean" then on = t.isSelected
 		elseif type(t.IsSelected) == "function" then local ok, v = pcall(t.IsSelected, t); on = ok and v end
 		t.optixOn = on and true or false
@@ -311,7 +375,7 @@ local function Close(b)
 	StripAll(b)
 	for _, fn in ipairs({ "GetNormalTexture", "GetPushedTexture", "GetHighlightTexture", "GetDisabledTexture" }) do
 		local t = b[fn] and b[fn](b)
-		if t then t:SetAlpha(0) end
+		if t then Gone(t) end
 	end
 	local look = K:CloseButton(b, 22)
 	look:SetPoint("CENTER")
@@ -380,9 +444,9 @@ local function SkinButton(b)
 	for _, k in ipairs({ "Left", "Middle", "Right", "Center" }) do Off(b[k]); Off(n and _G[n .. k]) end
 	for _, fn in ipairs({ "GetNormalTexture", "GetPushedTexture", "GetDisabledTexture", "GetHighlightTexture" }) do
 		local t = b[fn] and b[fn](b)
-		if t then t:SetAlpha(0) end
+		if t then Gone(t) end
 	end
-	for _, r in ipairs({ b:GetRegions() }) do if IsTex(r) and not r.optix then r:SetAlpha(0) end end
+	for _, r in ipairs({ b:GetRegions() }) do if IsTex(r) and not r.optix then Gone(r) end end
 	b.optixBg = Mine(K:Round(b, "BACKGROUND", "Fill8", A[1], A[2], A[3], 0.2, -7))
 	b.optixBg:SetPoint("TOPLEFT", 1, -1)
 	b.optixBg:SetPoint("BOTTOMRIGHT", -1, 1)
@@ -405,7 +469,7 @@ local function SkinCheck(b)
 	local nt = b.GetNormalTexture and b:GetNormalTexture()
 	for _, fn in ipairs({ "GetNormalTexture", "GetPushedTexture", "GetHighlightTexture", "GetDisabledTexture" }) do
 		local t = b[fn] and b[fn](b)
-		if t then t:SetAlpha(0) end
+		if t then Gone(t) end
 	end
 	local box = Mine(K:Round(b, "BACKGROUND", "Fill8", 1, 1, 1, 0.07, -7))
 	box:SetPoint("TOPLEFT", nt or b, "TOPLEFT", 4, -4)
@@ -436,7 +500,7 @@ local function QuietArrows(b)
 	for _, r in ipairs({ b:GetRegions() }) do
 		if IsTex(r) and not r.optix then
 			local layer = r:GetDrawLayer()
-			if layer == "BACKGROUND" or layer == "BORDER" then r:SetAlpha(0)
+			if layer == "BACKGROUND" or layer == "BORDER" then Gone(r)
 			elseif r.SetDesaturated then r:SetDesaturated(true); r:SetVertexColor(0.62, 0.74, 0.92, 0.8) end
 		end
 	end
@@ -456,7 +520,7 @@ local function SkinScroll(f)
 	local n = f.GetName and f:GetName()
 	if f:GetObjectType() == "Slider" then
 		local th = f.GetThumbTexture and f:GetThumbTexture()
-		for _, r in ipairs({ f:GetRegions() }) do if IsTex(r) and r ~= th then r:SetAlpha(0) end end
+		for _, r in ipairs({ f:GetRegions() }) do if IsTex(r) and r ~= th then Gone(r) end end
 		if th then
 			th:SetTexture(K.media .. "Fill8.tga")
 			if th.SetTextureSliceMargins then th:SetTextureSliceMargins(8, 8, 8, 8) end
@@ -484,9 +548,10 @@ local function SkinScroll(f)
 			end
 		end
 	end
-	for _, k in ipairs({ "Back", "Forward", "ScrollUpButton", "ScrollDownButton", "UpButton", "DownButton" }) do
-		QuietArrows(f[k])
-		QuietArrows(n and _G[n .. k])
+	for k, d in pairs({ Back = "up", Forward = "down", ScrollUpButton = "up", ScrollDownButton = "down", UpButton = "up", DownButton = "down" }) do
+		for _, b in ipairs({ f[k], n and _G[n .. k] }) do
+			if type(b) == "table" and b.GetRegions then Glyph(b, d) end
+		end
 	end
 	if f.GetChildren then
 		for _, c in ipairs({ f:GetChildren() }) do
@@ -522,17 +587,19 @@ local function SkinRow(b)
 			t:SetVertexColor(A[1], A[2], A[3], 0.5)
 		end
 	end
-	if ht and Wide(ht) then
-		if ht.SetDesaturated then ht:SetDesaturated(true) end
-		ht:SetVertexColor(A[1], A[2], A[3], 0.35)
+	for _, t in ipairs({ ht, b.HighlightOverlay, b.HighlightTexture }) do
+		if IsTex(t) and Wide(t) then
+			if t.SetDesaturated then t:SetDesaturated(true) end
+			t:SetVertexColor(A[1], A[2], A[3], 0.35)
+		end
 	end
 	if not wide or not Label(b) then return end
 	for _, r in ipairs({ b:GetRegions() }) do
-		if IsTex(r) and not r.optix and not Keep(r) and r ~= ht and r:GetDrawLayer() ~= "HIGHLIGHT" and not IsSelected(b, r) and Wide(r) then r:SetAlpha(0) end
+		if IsTex(r) and not r.optix and not Keep(r) and r ~= ht and r:GetDrawLayer() ~= "HIGHLIGHT" and not IsSelected(b, r) and Wide(r) then Gone(r) end
 	end
-	if nt and Wide(nt) then nt:SetAlpha(0) end
+	if nt and Wide(nt) then Gone(nt) end
 	local pt = b.GetPushedTexture and b:GetPushedTexture()
-	if pt and Wide(pt) then pt:SetAlpha(0) end
+	if pt and Wide(pt) then Gone(pt) end
 	local band = Mine(K:Round(b, "BACKGROUND", "Fill8", 1, 1, 1, 0.05, -7))
 	band:SetPoint("TOPLEFT", 0, -1)
 	band:SetPoint("BOTTOMRIGHT", 0, 1)
@@ -554,6 +621,89 @@ local function Card(f)
 	e:SetAllPoints(c)
 end
 
+
+-- small arrow buttons (dropdown, page, scroll, step): an Optix chevron in a quiet well
+local PAGE_IDS = { [130864] = "next", [130865] = "next", [130866] = "next", [130867] = "prev", [130868] = "prev", [130869] = "prev" }
+local function AnyAtlas(b, pat)
+	for _, r in ipairs({ b:GetRegions() }) do
+		local a = IsTex(r) and Atlas(r)
+		if a and a:lower():find(pat) then return true end
+	end
+	return false
+end
+local function PaintGlyph(b)
+	if not b.optixGlyph then return end
+	local on = b:IsEnabled()
+	local c = (on and b.optixHot) and C.text or C.muted
+	b.optixGlyph:SetVertexColor(c[1], c[2], c[3], on and 1 or 0.35)
+	b.optixGlyphEdge:SetVertexColor(b.optixHot and on and A[1] or C.edge[1], b.optixHot and on and A[2] or C.edge[2], b.optixHot and on and A[3] or C.edge[3], b.optixHot and on and 0.7 or 0.3)
+end
+local function Glyph(b, dir, keepText)
+	if b.optixGlyph then return end
+	for _, r in ipairs({ b:GetRegions() }) do if IsTex(r) and not r.optix then Gone(r) end end
+	for _, fn in ipairs({ "GetNormalTexture", "GetPushedTexture", "GetDisabledTexture", "GetHighlightTexture" }) do
+		local t = b[fn] and b[fn](b)
+		if t then Gone(t) end
+	end
+	local w, h = Size(b)
+	local bg = Mine(K:Round(b, "BACKGROUND", "Fill8", 1, 1, 1, 0.06, -7))
+	if keepText then
+		bg:SetAllPoints()
+	else
+		local sz = math.max(14, math.min(w, h, 26))
+		bg:SetSize(sz, sz)
+		bg:SetPoint("CENTER")
+	end
+	b.optixGlyphEdge = Mine(K:Round(b, "BORDER", "Edge8", C.edge[1], C.edge[2], C.edge[3], 0.3, 7))
+	b.optixGlyphEdge:SetAllPoints(bg)
+	local file = (dir == "down" or dir == "up") and "Chevron.tga" or "ChevronRight.tga"
+	local g = Mine(K:Icon(b, file, 12, C.muted, "OVERLAY"))
+	if keepText then g:SetPoint("RIGHT", bg, "RIGHT", -7, 0) else g:SetPoint("CENTER") end
+	if dir == "up" then g:SetTexCoord(0, 1, 1, 0) elseif dir == "prev" then g:SetTexCoord(1, 0, 0, 1) end
+	b.optixGlyph = g
+	b:HookScript("OnEnter", function(s) s.optixHot = true; PaintGlyph(s) end)
+	b:HookScript("OnLeave", function(s) s.optixHot = false; PaintGlyph(s) end)
+	b:HookScript("OnEnable", PaintGlyph)
+	b:HookScript("OnDisable", PaintGlyph)
+	PaintGlyph(b)
+end
+-- which way an arrow button points, or nil when it isn't one
+local function ArrowDir(b)
+	local key
+	local p = b.GetParent and b:GetParent()
+	if p then for k, v in pairs(p) do if v == b and type(k) == "string" then key = k break end end end
+	local n = (b.GetName and b:GetName() or "") .. (key or "")
+	if n:find("Prev") or n:find("Decrement") then return "prev" end
+	if n:find("Next") or n:find("Increment") then return "next" end
+	if key == "Back" or n:find("ScrollUp") or n:find("UpButton") then return "up" end
+	if key == "Forward" or n:find("ScrollDown") or n:find("DownButton") then return "down" end
+	local nt = b.GetNormalTexture and b:GetNormalTexture()
+	local id = nt and TexFile(nt)
+	if PAGE_IDS[id] then
+		-- two page buttons side by side: the left one goes back
+		local mine, other = b:GetLeft()
+		if p and mine then
+			for _, c in ipairs({ p:GetChildren() }) do
+				local cn = c ~= b and c.GetNormalTexture and c:GetNormalTexture()
+				if cn and PAGE_IDS[TexFile(cn)] and c:GetLeft() then other = c:GetLeft() end
+			end
+		end
+		if other then return mine < other and "prev" or "next" end
+		return PAGE_IDS[id]
+	end
+	local f = type(nt) == "table" and TexFile(nt)
+	if type(f) == "string" then
+		if f:find("PrevPage") or f:find("ArrowLeft") then return "prev" end
+		if f:find("NextPage") or f:find("ArrowRight") then return "next" end
+	end
+	local a = nt and Atlas(nt)
+	if a then
+		a = a:lower()
+		if a:find("arrow%-top") or a:find("arrow%-up") then return "up" end
+		if a:find("arrow%-bottom") or a:find("arrow%-down") then return "down" end
+	end
+end
+
 local MODEL = { Model = true, PlayerModel = true, DressUpModel = true, ModelScene = true, CinematicModel = true, TabardModel = true }
 
 ---------------------------------------------------------------------------
@@ -573,7 +723,26 @@ local function Deep(f, depth)
 	if t == "Button" or t == "CheckButton" then
 		-- buttons keep their own art (it's their icon, or their look): an icon gets a well,
 		-- window decorations come off, the red squares go quiet, dark captions turn light
-		if not f.optixTab then
+		local key
+		local par = f:GetParent()
+		if par then for k, v in pairs(par) do if v == f and type(k) == "string" then key = k break end end end
+		if key == "MaximizeButton" or key == "MinimizeButton" then
+			-- the spellbook's expand/shrink: not needed
+			Gone(f); f:EnableMouse(false)
+			return
+		end
+		if not f.optixTab and (IsTex(f.LeftActive) or (IsTex(f.Left) and Atlas(f.Left) and Atlas(f.Left):find("tab"))) then
+			SkinTab(f)
+			if WS.cur and WS.cur.optixTabs then table.insert(WS.cur.optixTabs, f) end
+		end
+		local dir = not f.optixTab and ArrowDir(f)
+		if not f.optixTab and AnyAtlas(f, "dropdown") then
+			local w = Size(f)
+			Glyph(f, "down", w >= 50)
+			for _, r in ipairs({ f:GetRegions() }) do if IsFS(r) then Ink(r) end end
+		elseif dir and not Label(f) then
+			Glyph(f, dir)
+		elseif not f.optixTab then
 			if t == "CheckButton" and not IconOf(f) then
 				SkinCheck(f)
 			elseif not SkinButton(f) then
@@ -610,7 +779,7 @@ local function Window(f)
 	if name then
 		for _, k in ipairs({ "Portrait", "PortraitFrame", "Bg", "TopTileStreaks", "TitleBg", "TopLeft", "TopRight", "BottomLeft", "BottomRight", "Top", "Bottom", "Left", "Right" }) do
 			local x = _G[name .. k]
-			if IsTex(x) then x:SetAlpha(0) end
+			if IsTex(x) then Gone(x) end
 		end
 	end
 	if type(f.TitleContainer) == "table" then StripAll(f.TitleContainer) end
@@ -632,6 +801,53 @@ local function Window(f)
 	Close((type(f.CloseButton) == "table" and f.CloseButton) or (name and _G[name .. "CloseButton"]))
 	f.optixTabs = Tabs(f)
 	for _, t in ipairs(f.optixTabs) do SkinTab(t) end
+	if type(f.MaximizeMinimizeButton) == "table" then
+		local m = f.MaximizeMinimizeButton
+		Gone(m)
+		if m.GetChildren then for _, c in ipairs({ m:GetChildren() }) do Gone(c); c:EnableMouse(false) end end
+	end
+	WS.Movable(f)
+end
+
+-- every styled window can be dragged by any empty spot, and stays where it's put
+local function Spot(f)
+	local db = ns.db.global
+	db.winPos = db.winPos or {}
+	return db.winPos, f:GetName()
+end
+local function Place(f)
+	local list, name = Spot(f)
+	local p = name and list[name]
+	if not p or (f:IsProtected() and InCombatLockdown()) then return end
+	f:ClearAllPoints()
+	f:SetPoint(p[1], UIParent, p[1], p[2], p[3])
+end
+WS.Place = Place
+function WS.Movable(f)
+	if f.optixMove or not f:GetName() then return end
+	if f:IsProtected() and InCombatLockdown() then return end
+	f.optixMove = true
+	f:SetMovable(true)
+	f:SetClampedToScreen(true)
+	f:EnableMouse(true)
+	f:RegisterForDrag("LeftButton")
+	f:HookScript("OnDragStart", function(s)
+		if s:IsProtected() and InCombatLockdown() then return end
+		s:StartMoving()
+	end)
+	f:HookScript("OnDragStop", function(s)
+		s:StopMovingOrSizing()
+		local x, y = s:GetCenter()
+		local ux, uy = UIParent:GetCenter()
+		if not x then return end
+		local sc = s:GetEffectiveScale() / UIParent:GetEffectiveScale()
+		local list, name = Spot(s)
+		list[name] = { "CENTER", floor(x * sc - ux + 0.5), floor(y * sc - uy + 0.5) }
+		Place(s)
+	end)
+	-- the game puts its windows back in their slots as others open: put ours back after
+	f:HookScript("OnShow", function(s) C_Timer.After(0, function() Place(s) end) end)
+	Place(f)
 end
 
 -- each window's layout, before and after styling, noted once a session for working on its
@@ -640,13 +856,25 @@ local function Note(f, when)
 	if ns.db.global.windowDump == false or not root.DumpFrame then return end
 	OptixDevDump = OptixDevDump or {}
 	local ok, out = pcall(root.DumpFrame, f, 3000)
-	if ok then OptixDevDump["auto " .. (f:GetName() or "?") .. " " .. when] = out end
+	OptixDevDump["auto " .. (f:GetName() or "?") .. " " .. when] = ok and out or { "dump failed: " .. tostring(out) }
+end
+
+local function OpenTab(f)
+	for _, t in ipairs(f.optixTabs or {}) do
+		if t.optixOn and t:IsShown() then
+			local fs = Label(t)
+			local txt = fs and fs:GetText()
+			if txt and not (issecretvalue and issecretvalue(txt)) then return (txt:gsub("|A.-|a", ""):gsub("|c%x%x%x%x%x%x%x%x", ""):gsub("|r", ""):gsub("%s+$", "")) end
+		end
+	end
+	return ""
 end
 
 function WS.Pass(f)
 	if not (f and f:IsShown()) then return end
 	f.optixPasses = (f.optixPasses or 0) + 1
 	if f.optixPasses == 1 then Note(f, "before") end
+	WS.cur = f
 	local ok, err = pcall(function()
 		Window(f)
 		for _, c in ipairs({ f:GetChildren() }) do
@@ -658,7 +886,17 @@ function WS.Pass(f)
 		end
 		PaintTabs(f)
 	end)
-	if f.optixPasses == 4 then Note(f, "after") end
+	WS.cur = nil
+	for _, b in ipairs(WS.icons) do if b:IsVisible() then WS.PaintIcon(b) end end
+	-- the layout after styling, for each tab once it has settled
+	local tab = OpenTab(f)
+	if tab ~= f.optixTab0 then f.optixTab0, f.optixTabAt = tab, f.optixPasses end
+	f.optixNoted = f.optixNoted or {}
+	if f.optixPasses - (f.optixTabAt or 0) >= 3 and not f.optixNoted[tab] then
+		f.optixNoted[tab] = true
+		Note(f, tab == "" and "after" or ("after " .. tab))
+	end
+	if not ok and K.NoteError then K:NoteError("Optix", "Window styling (" .. (f:GetName() or "?") .. "): " .. tostring(err), debugstack and debugstack() or nil, "error") end
 	if not ok and not WS.said then
 		WS.said = true
 		ns.Print("|cffff6060Window styling stopped after an error|r (/optix bug to report it): " .. tostring(err))
