@@ -296,17 +296,18 @@ local function SkinIcon(b)
 		hooksecurefunc(b.optixSel, "Hide", repaint)
 		hooksecurefunc(b.optixSel, "SetShown", repaint)
 	end
-	if b.GetChecked then
+	-- two looks, both the character window's own: an icon tab (one with an open state) like its
+	-- stats and equipment tabs; any other icon like its gear slots
+	b.optixTabIcon = (b.optixSel ~= nil) or b.optixTile or false
+	if b.optixTabIcon and b.GetChecked then
 		b:HookScript("OnClick", function(s) WS.PaintIcon(s) end)
 		hooksecurefunc(b, "SetChecked", function(s) WS.PaintIcon(s) end)
 	end
 	local well = Mine(b:CreateTexture(nil, "BACKGROUND", nil, -7))
 	well:SetTexture(K.media .. "Fill8.tga")
 	if well.SetTextureSliceMargins then well:SetTextureSliceMargins(8, 8, 8, 8) end
-	well:SetVertexColor(1, 1, 1, 0.06)
-	local pad = b.optixTile and 3 or 2
-	well:SetPoint("TOPLEFT", icon, "TOPLEFT", -pad, pad)
-	well:SetPoint("BOTTOMRIGHT", icon, "BOTTOMRIGHT", pad, -pad)
+	well:SetPoint("TOPLEFT", icon, "TOPLEFT", -2, 2)
+	well:SetPoint("BOTTOMRIGHT", icon, "BOTTOMRIGHT", 2, -2)
 	local edge = Mine(b:CreateTexture(nil, "OVERLAY", nil, 6))
 	edge:SetTexture(K.media .. "Edge8.tga")
 	if edge.SetTextureSliceMargins then edge:SetTextureSliceMargins(8, 8, 8, 8) end
@@ -324,16 +325,19 @@ WS.SkinIcon = SkinIcon
 function WS.PaintIcon(b)
 	local e = b.optixIconEdge
 	if not e then return end
+	local w = b.optixIconWell
+	if not b.optixTabIcon then
+		-- the character window's gear slots: a dark well, a faint edge, blue when pointed at
+		w:SetVertexColor(C.well[1], C.well[2], C.well[3], 0.85)
+		if b.optixHot then e:SetVertexColor(A[1], A[2], A[3], 0.7) else e:SetVertexColor(C.edge[1], C.edge[2], C.edge[3], 0.22) end
+		return
+	end
+	-- the character window's stats and equipment tabs
 	local sel = (b.optixSel and b.optixSel:IsShown()) or (b.GetChecked and b:GetChecked() and not b.optixNoCheck)
 	if sel then e:SetVertexColor(A[1], A[2], A[3], 1)
 	elseif b.optixHot then e:SetVertexColor(A[1], A[2], A[3], 0.7)
 	else e:SetVertexColor(C.edge[1], C.edge[2], C.edge[3], 0.5) end
-	if b.optixIconWell then
-		if sel then b.optixIconWell:SetVertexColor(A[1], A[2], A[3], 0.22)
-		elseif b.optixTile then b.optixIconWell:SetVertexColor(0.024, 0.039, 0.094, 0.95)
-		else b.optixIconWell:SetVertexColor(1, 1, 1, 0.06) end
-	end
-	if b.optixTile and not sel and not b.optixHot then e:SetVertexColor(C.edge[1] + 0.15, C.edge[2] + 0.15, C.edge[3] + 0.15, 0.85) end
+	if sel then w:SetVertexColor(A[1], A[2], A[3], 0.22) else w:SetVertexColor(1, 1, 1, 0.06) end
 end
 
 -- a progress bar (profession skill, reputation, experience): a flat Optix bar in a well
