@@ -28,6 +28,10 @@ local SHORT = {
 	newcomerchat = "Newcomers", hardcoredeaths = "Deaths",
 }
 
+function M.NiceChannel(base)
+	return SHORT[base:lower():gsub("%s", "")] or base
+end
+
 local function ShortChannel(key, label)
 	local mode = CH.db.channels
 	if mode == "full" then return nil end
@@ -270,7 +274,16 @@ function M.Hook(f)
 	local orig = f.AddMessage
 	f.optixAdd = orig
 	f.AddMessage = function(self, msg, r, g, b, id, ...)
-		if M.replaying or type(msg) ~= "string" or Secret(msg) then
+		if M.replaying or type(msg) ~= "string" then
+			return orig(self, msg, r, g, b, id, ...)
+		end
+		if Secret(msg) then
+			if CH.db.mode == "window" and CH.Win then pcall(CH.Win.Receive, self, msg, r, g, b, id) end
+			return orig(self, msg, r, g, b, id, ...)
+		end
+		if CH.db.mode == "window" and CH.Win then
+			local ok, err = pcall(CH.Win.Receive, self, msg, r, g, b, id)
+			if not ok and geterrorhandler then geterrorhandler()(err) end
 			return orig(self, msg, r, g, b, id, ...)
 		end
 		local ok, out = pcall(M.Transform, msg)
@@ -327,6 +340,11 @@ function M.Init()
 	end
 	if type(SetItemRef) == "function" then hooksecurefunc("SetItemRef", function(link) OnLink(link) end) end
 	for _, fn in ipairs({ "FCF_OpenTemporaryWindow", "FCF_OpenNewWindow" }) do
-		if type(_G[fn]) == "function" then hooksecurefunc(fn, function() M.HookAll() end) end
+		if type(_G[fn]) == "function" then
+			hooksecurefunc(fn, function()
+				M.HookAll()
+				if CH.db.mode == "window" and CH.Win and CH.Win.HideGame then CH.Win.HideGame() end
+			end)
+		end
 	end
 end

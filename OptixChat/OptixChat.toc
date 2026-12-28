@@ -1,8 +1,8 @@
 ## Interface: 16001
 ## Title: |cff5cabffOptix|r Chat
-## Notes: The game's chat in the Optix night-sky look: chip tabs, short channel names, timestamps, clickable links, your name highlighted, copy, and chat kept across reloads. /ochat
+## Notes: Chat laid out like Microsoft Teams, in the Optix night-sky look: channels and whispers in a sidebar, Loot and Combat channels, unread counts, timestamps, clickable links, and chat kept across reloads. /ochat
 ## Author: Alex Levy
-## Version: 0.1.0
+## Version: 0.2.0
 ## IconTexture: Interface\AddOns\OptixChat\Media\Icon
 ## SavedVariables: OptixChatDB
 ## SavedVariablesPerCharacter: OptixChatHistory
@@ -15,4 +15,5 @@ Core.lua
 Messages.lua
 Skin.lua
 Copy.lua
+Window.lua
 Options.lua

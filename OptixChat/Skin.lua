@@ -163,6 +163,7 @@ end
 -- Edit box
 ---------------------------------------------------------------------------
 local function PlaceEdit(f, eb)
+	if CH.db.mode == "window" then return end
 	if not CH.db.editTop then
 		if eb.optixMoved then
 			eb:ClearAllPoints()
@@ -191,7 +192,7 @@ local function PaintEdit(eb)
 	end
 end
 
-local function SkinEdit(f)
+function S.SkinEdit(f)
 	local eb = _G[f:GetName() .. "EditBox"] or f.editBox
 	if not eb then return end
 	if not eb.optixBox then
@@ -210,7 +211,11 @@ local function SkinEdit(f)
 		eb.optixBox = box
 		eb:HookScript("OnEditFocusGained", PaintEdit)
 		eb:HookScript("OnEditFocusLost", PaintEdit)
-		eb:HookScript("OnShow", function(s) PaintEdit(s); if CH.db.skin then PlaceEdit(f, s) end end)
+		eb:HookScript("OnShow", function(s)
+			PaintEdit(s)
+			if CH.db.mode == "window" then if eb.optixBox then eb.optixBox:Hide() end return end
+			if CH.db.skin then PlaceEdit(f, s) end
+		end)
 	end
 	if CH.db.font == "optix" then
 		local _, size = eb:GetFont()
@@ -285,11 +290,15 @@ end)
 ---------------------------------------------------------------------------
 function S.All()
 	local db = CH.db
+	if db.mode == "window" then
+		for _, f in ipairs(CH.Frames()) do S.SkinEdit(f) end
+		return
+	end
 	for _, f in ipairs(CH.Frames()) do
 		if db.skin then
 			SkinFrame(f)
 			SkinTab(f)
-			SkinEdit(f)
+			S.SkinEdit(f)
 		end
 		if f.optixBG then f.optixBG:SetShown(db.skin and true or false) end
 		if db.copyButton then CopyChip(f) elseif f.optixCopy then f.optixCopy:SetAlpha(0); f.optixCopy:EnableMouse(false) end

@@ -11,6 +11,11 @@ CH.version = (C_AddOns and C_AddOns.GetAddOnMetadata or GetAddOnMetadata)(ADDON,
 CH.ACCENT = { 0.733, 0.612, 1.0 }
 
 local DEFAULTS = {
+	mode = "window",        -- "window": the Optix chat window; "classic": the game's windows, restyled
+	win = { point = "BOTTOMLEFT", rel = "BOTTOMLEFT", x = 16, y = 40, w = 620, h = 380, scale = 1, locked = false },
+	fontSize = 13,
+	quietUnread = false,    -- count unread in Loot, Combat, and System too
+	collapsed = {},
 	skin = true,            -- night-sky background, tabs, and edit box
 	bgAlpha = 0.55,         -- how solid the window background is
 	font = "optix",         -- "optix" (Outfit) or "game"
@@ -96,6 +101,7 @@ function CH.Refresh()
 	CH.ApplyCVars()
 	if CH.Msg then CH.Msg.Rebuild() end
 	if CH.Skin then CH.Skin.All() end
+	if CH.Win and CH.db.mode == "window" then CH.Win.ApplyLook() end
 end
 
 local ev = CreateFrame("Frame")
@@ -111,9 +117,13 @@ ev:SetScript("OnEvent", function(_, event, arg)
 		CH.history = OptixChatHistory
 	elseif event == "PLAYER_LOGIN" then
 		CH.ApplyCVars()
-		if CH.Msg then CH.Msg.Init() end
-		if CH.Skin then CH.Skin.Init() end
-		if CH.Msg then CH.Msg.Replay() end
+		CH.Msg.Init()
+		CH.Skin.Init()
+		if CH.db.mode == "window" then
+			CH.Win.Init()
+		else
+			CH.Msg.Replay()
+		end
 	end
 end)
 
@@ -121,12 +131,21 @@ SLASH_OPTIXCHAT1 = "/ochat"
 SlashCmdList.OPTIXCHAT = function(msg)
 	msg = (msg or ""):lower():gsub("^%s+", ""):gsub("%s+$", "")
 	if msg == "copy" then
-		CH.Copy.Show(CH.Current())
+		local W = CH.Win
+		if CH.db.mode == "window" and W.selected and W.selected.pane then CH.Copy.Show(W.selected.pane, W.selected.label)
+		else CH.Copy.Show(CH.Current()) end
+	elseif msg == "show" or msg == "hide" or msg == "toggle" then
+		if CH.db.mode == "window" then
+			if msg == "toggle" then CH.Win.Toggle() else _G.OptixChatWindow:SetShown(msg == "show") end
+		end
+	elseif msg == "reset" then
+		CH.Win.Reset()
+		CH.Print("the chat window is back in the bottom-left corner.")
 	elseif msg == "clear" then
 		CH.Msg.ClearHistory()
 		CH.Print("history cleared.")
 	elseif msg == "help" then
-		CH.Print("/ochat opens the settings. /ochat copy copies the chat you're looking at. /ochat clear forgets the saved chat history.")
+		CH.Print("/ochat opens the settings. /ochat show, hide, or reset for the window. /ochat copy copies the chat you're looking at. /ochat clear forgets the saved chat history.")
 	else
 		OptixKit:Toggle("chat")
 	end

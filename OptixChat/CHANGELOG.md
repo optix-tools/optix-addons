@@ -1,5 +1,17 @@
 # Optix Chat
 
+## [0.2.0] - 2026-12-28
+
+Chat is now one window laid out like Microsoft Teams.
+
+- **Sidebar:** your channels under **Channels**, and one entry per person under **Whispers**, newest first. Each entry shows an unread count, or an @ when someone says your name. Click a header to fold it away. Point at a whisper to close it with its x.
+- **Channels:** Nearby (say, yell, and emotes), Guild, Officers, Party, Raid, Instance, and every channel you've joined (General, Trade, LFG, and the rest). There are also three new ones: **Loot** for loot, money, rolls, and crafting; **Combat** for damage and healing from the combat log, plus experience and reputation; and **System** for game and addon messages. Party, Raid, Officers, and Instance show when you're in one or they have something new.
+- **Conversation:** the channel's name at the top (Guild shows how many are online), its lines on the right without the repeated [Guild] tag, and a "Jump to latest" chip when you've scrolled up. Item, spell, and quest links show their tooltip when you point at them.
+- **Message box:** pick a channel or a whisper and what you type goes there. It's the game's own edit box, so slash commands, links, and tab-completion all work. Starting a whisper with /w opens that person's conversation.
+- **History** is kept per channel and per whisper, and your whisper list comes back after a reload.
+- Drag the top bar to move the window and the bottom-right corner to resize it. Settings cover the background, font, text size, scale, locking the window, and resetting it. /ochat show, hide, and reset work too.
+- The game's chat windows stay loaded but hidden. To make sure every kind of chat reaches the new window, the main chat window is set to receive all of them. The old restyled layout is still available: set **Chat layout** to **Game's windows**.
+
 ## [0.1.0] - 2026-12-28
 
 The first build. Optix Chat restyles the game's own chat windows, so docking, moving, resizing, and the game's chat menu all keep working.

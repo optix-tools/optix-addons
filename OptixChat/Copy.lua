@@ -50,7 +50,7 @@ local function Build()
 	return f
 end
 
-function P.Show(frame)
+function P.Show(frame, label)
 	frame = frame or CH.Current()
 	if not (frame and frame.GetNumMessages) then return end
 	win = win or Build()
@@ -64,8 +64,9 @@ function P.Show(frame)
 		end
 	end
 	if hidden > 0 then lines[#lines + 1] = string.format("(%d line%s the game keeps hidden from addons)", hidden, hidden == 1 and "" or "s") end
-	local tab = _G[frame:GetName() .. "Tab"]
-	local name = tab and tab.GetText and tab:GetText()
+	local fname = frame.GetName and frame:GetName()
+	local tab = fname and _G[fname .. "Tab"]
+	local name = label or (tab and tab.GetText and tab:GetText())
 	win.title:SetText(name and name ~= "" and ("Copy chat: " .. name) or "Copy chat")
 	win.edit:SetText(table.concat(lines, "\n"))
 	win:Show()

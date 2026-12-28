@@ -13,16 +13,31 @@ end
 local function PCT(v) return string.format("%d%%", math.floor(v * 100 + 0.5)) end
 
 local function BuildLook()
-	local p = K:NewPage("Look", "The chat windows in the Optix night-sky style.")
+	local p = K:NewPage("Window", "Chat laid out like Teams: channels and whispers down the side, the conversation on the right.")
 	local F = p.frame
-	p:Header("Windows")
+	p:Header("Layout")
+	p:Add(K:Choice(F, "Chat layout", function() return CH.db.mode end, function(v) CH.db.mode = v end,
+		{ { value = "window", text = "Optix window" }, { value = "classic", text = "Game's windows" } },
+		function() CH.Print("the new layout takes effect after a /reload.") end,
+		"Optix window: one window with a sidebar of channels and whispers. Game's windows: the game's own chat windows and tabs, restyled. Needs a /reload."))
+	p:Add(K:Slider(F, "Background", function() return CH.db.bgAlpha end,
+		function(v) CH.db.bgAlpha = v; CH.Refresh() end, 0, 1, 0.05, nil, PCT))
+	p:Add(K:Choice(F, "Font", function() return CH.db.font end, function(v) CH.db.font = v end,
+		{ { value = "optix", text = "Optix" }, { value = "game", text = "Game" } }, function() CH.Refresh() end,
+		"Optix uses the Outfit typeface."))
+	p:Add(K:Slider(F, "Text size", function() return CH.db.fontSize end,
+		function(v) CH.db.fontSize = v; CH.Refresh() end, 10, 18, 1))
+	p:Add(K:Slider(F, "Window scale", function() return CH.db.win.scale or 1 end,
+		function(v) CH.db.win.scale = v; CH.Refresh() end, 0.7, 1.4, 0.05, nil, PCT))
+	p:Add(K:Switch(F, "Lock the window", function() return CH.db.win.locked end, function(v) CH.db.win.locked = v end,
+		nil, nil, "Stops the window moving or resizing. Drag its top bar to move it; drag the bottom-right corner to resize it."))
+	p:Add(Sw(F, "Unread counts for Loot, Combat, and System", "quietUnread",
+		"Off: those three just go bold. Your name always shows an @ wherever it's said."))
+	p:Add(K:Button(F, "Reset the window", function() CH.Win.Reset() end, nil, false, "Back to the bottom-left corner at its normal size."))
+	p:Header("Game's windows layout")
+	p:Note("These apply when the chat layout is set to the game's windows.")
 	p:Add(Sw(F, "Style the chat windows", "skin",
 		"The dark rounded panel, chip tabs, and rounded edit box. Turning this off fully needs a /reload."))
-	p:Add(K:Slider(F, "Background", function() return CH.db.bgAlpha end,
-		function(v) CH.db.bgAlpha = v; CH.Skin.All() end, 0, 1, 0.05, nil, PCT))
-	p:Add(K:Choice(F, "Font", function() return CH.db.font end, function(v) CH.db.font = v end,
-		{ { value = "optix", text = "Optix" }, { value = "game", text = "Game" } }, function() CH.Skin.All() end,
-		"Optix uses the Outfit typeface. The size is still the one you pick for each window in the game's chat menu."))
 	p:Add(Sw(F, "Edit box above the tabs", "editTop", "Off puts it under the chat window, where the game puts it."))
 	p:Add(Sw(F, "Hide the chat buttons", "hideButtons",
 		"The menu, channel, voice, and social buttons beside the chat. Slash commands still work."))
@@ -61,7 +76,7 @@ local function BuildHistory()
 	local F = p.frame
 	p:Header("History")
 	p:Add(Sw(F, "Keep chat across reloads", "history",
-		"Each chat window shows its last lines again when you log in or /reload, between an \"earlier\" and a \"now\" line."))
+		"Each channel and whisper shows its last lines again when you log in or /reload, between an \"earlier\" and a \"now\" line."))
 	p:Add(K:Slider(F, "Lines per window", function() return CH.db.historyLines end,
 		function(v) CH.db.historyLines = v end, 50, 500, 25))
 	p:Add(Sw(F, "Keep whispers too", "historyWhispers", "Off leaves whispers out of the saved history."))
@@ -77,12 +92,12 @@ K:Register(KEY, {
 	version = CH.version,
 	canOpen = function() return CH.db ~= nil end,
 	pages = {
-		{ key = "look", label = "Look", build = BuildLook },
+		{ key = "look", label = "Window", build = BuildLook },
 		{ key = "messages", label = "Messages", build = BuildMessages },
 		{ key = "history", label = "History and copy", build = BuildHistory },
 	},
 	actions = {
-		{ text = "Copy chat", onClick = function() CH.Copy.Show(CH.Current()) end, tip = "Opens the chat you're looking at as text you can copy." },
+		{ text = "Copy chat", onClick = function() SlashCmdList.OPTIXCHAT("copy") end, tip = "Opens the chat you're looking at as text you can copy." },
 	},
 	slash = function(rest) SlashCmdList.OPTIXCHAT(rest) end,
 })
