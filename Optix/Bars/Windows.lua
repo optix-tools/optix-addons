@@ -1,7 +1,7 @@
 -- Optix Bars: the game's other windows in the Optix night-sky look, the same way as the
 -- character window: professions, the spellbook, talents, friends and guild, vendors, mail,
 -- trainers, crafting, inspect, achievements, collections, dungeon finder, macros, trade,
--- flight maps, books, and the game menu. They stay the game's own windows (every tab,
+-- flight maps, and books. They stay the game's own windows (every tab,
 -- button, and list works as before, and other addons that attach to them keep working);
 -- only the art changes: parchment, stone, and gilded borders give way to the night sky,
 -- icon buttons get rounded wells, tabs become chips, bars go flat, and dark text written
@@ -48,7 +48,6 @@ local WINDOWS = {
 	{ "ItemTextFrame" },
 	{ "TabardFrame" },
 	{ "PetStableFrame" },
-	{ "GameMenuFrame" },
 	{ "EncounterJournal", "Blizzard_EncounterJournal" },
 	{ "WeeklyRewardsFrame", "Blizzard_WeeklyRewards" },
 }
@@ -185,16 +184,16 @@ local function SkinIcon(b)
 	local well = Mine(b:CreateTexture(nil, "BACKGROUND", nil, -7))
 	well:SetTexture(K.media .. "Fill8.tga")
 	if well.SetTextureSliceMargins then well:SetTextureSliceMargins(8, 8, 8, 8) end
-	well:SetVertexColor(C.well[1], C.well[2], C.well[3], 0.85)
+	well:SetVertexColor(1, 1, 1, 0.06)
 	well:SetPoint("TOPLEFT", icon, "TOPLEFT", -2, 2)
 	well:SetPoint("BOTTOMRIGHT", icon, "BOTTOMRIGHT", 2, -2)
 	local edge = Mine(b:CreateTexture(nil, "OVERLAY", nil, 6))
 	edge:SetTexture(K.media .. "Edge8.tga")
 	if edge.SetTextureSliceMargins then edge:SetTextureSliceMargins(8, 8, 8, 8) end
-	edge:SetVertexColor(C.edge[1], C.edge[2], C.edge[3], 0.22)
+	edge:SetVertexColor(C.edge[1], C.edge[2], C.edge[3], 0.32)
 	edge:SetAllPoints(well)
 	b:HookScript("OnEnter", function() edge:SetVertexColor(A[1], A[2], A[3], 0.7) end)
-	b:HookScript("OnLeave", function() edge:SetVertexColor(C.edge[1], C.edge[2], C.edge[3], 0.22) end)
+	b:HookScript("OnLeave", function() edge:SetVertexColor(C.edge[1], C.edge[2], C.edge[3], 0.32) end)
 end
 
 -- a progress bar (profession skill, reputation, experience): a flat Optix bar in a well
@@ -213,10 +212,17 @@ local function SkinBar(s)
 	s:SetStatusBarTexture("Interface\\Buttons\\WHITE8X8")
 	-- the bar keeps the color the game gives it, a little softened
 	if r then s:SetStatusBarColor(r * 0.8 + 0.1, g * 0.8 + 0.1, b * 0.8 + 0.1) else s:SetStatusBarColor(A[1], A[2], A[3]) end
-	local well = Mine(K:Round(s, "BACKGROUND", "Fill8", C.well[1], C.well[2], C.well[3], 0.9, -7))
+	-- the game sets its own bar art again as it updates: keep it flat
+	hooksecurefunc(s, "SetStatusBarTexture", function(self)
+		if self.optixSetting then return end
+		self.optixSetting = true
+		self:SetStatusBarTexture("Interface\\Buttons\\WHITE8X8")
+		self.optixSetting = false
+	end)
+	local well = Mine(K:Round(s, "BACKGROUND", "Fill8", 1, 1, 1, 0.07, -7))
 	well:SetPoint("TOPLEFT", -2, 2)
 	well:SetPoint("BOTTOMRIGHT", 2, -2)
-	local edge = Mine(K:Round(s, "OVERLAY", "Edge8", C.edge[1], C.edge[2], C.edge[3], 0.2, 7))
+	local edge = Mine(K:Round(s, "OVERLAY", "Edge8", C.edge[1], C.edge[2], C.edge[3], 0.3, 7))
 	edge:SetAllPoints(well)
 end
 
@@ -336,6 +342,218 @@ local function Quiet(b)
 	end
 end
 
+-- the game's standard buttons (Filter, Create, Accept): a rounded Optix button over them
+local PANEL = { "RedButton", "UI%-Panel%-Button", "UI%-DialogBox%-Button", "UIPanelButton" }
+local function ArtMatch(t, list)
+	if not IsTex(t) then return false end
+	local a, f = Atlas(t), TexFile(t)
+	for _, p in ipairs(list) do
+		if (a and a:match(p)) or (type(f) == "string" and f:match(p)) then return true end
+	end
+	return false
+end
+local function Label(b)
+	local fs = b.GetFontString and b:GetFontString()
+	if IsFS(fs) then return fs end
+	if IsFS(b.Text) then return b.Text end
+	local n = b.GetName and b:GetName()
+	if n and IsFS(_G[n .. "Text"]) then return _G[n .. "Text"] end
+end
+local function PaintButton(b)
+	if not b.optixBg then return end
+	local on = b:IsEnabled()
+	local hot = on and b.optixHot
+	b.optixBg:SetVertexColor(A[1], A[2], A[3], not on and 0.06 or hot and 0.34 or 0.2)
+	b.optixEdge:SetVertexColor(A[1], A[2], A[3], not on and 0.12 or hot and 0.7 or 0.36)
+	local fs = Label(b)
+	if fs then
+		if on then fs:SetTextColor(C.text[1], C.text[2], C.text[3]) else fs:SetTextColor(C.dim[1], C.dim[2], C.dim[3]) end
+	end
+end
+local function SkinButton(b)
+	if b.optixButton then return true end
+	local n = b.GetName and b:GetName()
+	local parts = (IsTex(b.Left) and IsTex(b.Right)) or (n and IsTex(_G[n .. "Left"]) and IsTex(_G[n .. "Right"]))
+	local art = ArtMatch(b.GetNormalTexture and b:GetNormalTexture(), PANEL) or ArtMatch(b.Left, PANEL) or ArtMatch(n and _G[n .. "Left"], PANEL)
+	if not (parts or art) or not Label(b) or IconOf(b) then return false end
+	b.optixButton = true
+	for _, k in ipairs({ "Left", "Middle", "Right", "Center" }) do Off(b[k]); Off(n and _G[n .. k]) end
+	for _, fn in ipairs({ "GetNormalTexture", "GetPushedTexture", "GetDisabledTexture", "GetHighlightTexture" }) do
+		local t = b[fn] and b[fn](b)
+		if t then t:SetAlpha(0) end
+	end
+	for _, r in ipairs({ b:GetRegions() }) do if IsTex(r) and not r.optix then r:SetAlpha(0) end end
+	b.optixBg = Mine(K:Round(b, "BACKGROUND", "Fill8", A[1], A[2], A[3], 0.2, -7))
+	b.optixBg:SetPoint("TOPLEFT", 1, -1)
+	b.optixBg:SetPoint("BOTTOMRIGHT", -1, 1)
+	b.optixEdge = Mine(K:Round(b, "BORDER", "Edge8", A[1], A[2], A[3], 0.36, 7))
+	b.optixEdge:SetAllPoints(b.optixBg)
+	local fs = Label(b)
+	if fs then K.SetFont(fs, "med", 12) end
+	b:HookScript("OnEnter", function(s) s.optixHot = true; PaintButton(s) end)
+	b:HookScript("OnLeave", function(s) s.optixHot = false; PaintButton(s) end)
+	b:HookScript("OnEnable", PaintButton)
+	b:HookScript("OnDisable", PaintButton)
+	PaintButton(b)
+	return true
+end
+
+-- a check box: a small rounded well, the check in Optix blue
+local function SkinCheck(b)
+	if b.optixCheck then return end
+	b.optixCheck = true
+	local nt = b.GetNormalTexture and b:GetNormalTexture()
+	for _, fn in ipairs({ "GetNormalTexture", "GetPushedTexture", "GetHighlightTexture", "GetDisabledTexture" }) do
+		local t = b[fn] and b[fn](b)
+		if t then t:SetAlpha(0) end
+	end
+	local box = Mine(K:Round(b, "BACKGROUND", "Fill8", 1, 1, 1, 0.07, -7))
+	box:SetPoint("TOPLEFT", nt or b, "TOPLEFT", 4, -4)
+	box:SetPoint("BOTTOMRIGHT", nt or b, "BOTTOMRIGHT", -4, 4)
+	local edge = Mine(K:Round(b, "BORDER", "Edge8", C.edge[1], C.edge[2], C.edge[3], 0.4, 7))
+	edge:SetAllPoints(box)
+	b:HookScript("OnEnter", function() edge:SetVertexColor(A[1], A[2], A[3], 0.8) end)
+	b:HookScript("OnLeave", function() edge:SetVertexColor(C.edge[1], C.edge[2], C.edge[3], 0.4) end)
+	local ct = b.GetCheckedTexture and b:GetCheckedTexture()
+	if ct then
+		if ct.SetDesaturated then ct:SetDesaturated(true) end
+		ct:SetVertexColor(math.min(1, A[1] * 1.3), math.min(1, A[2] * 1.3), math.min(1, A[3] * 1.3))
+	end
+	for _, r in ipairs({ b:GetRegions() }) do if IsFS(r) then Ink(r) end end
+end
+
+-- scroll bars: a slim track and a rounded thumb; the arrows go quiet
+local function QuietArrows(b)
+	if type(b) ~= "table" or not b.GetRegions or b.optixArrow then return end
+	b.optixArrow = true
+	for _, fn in ipairs({ "GetNormalTexture", "GetPushedTexture", "GetDisabledTexture" }) do
+		local t = b[fn] and b[fn](b)
+		if t then
+			if t.SetDesaturated then t:SetDesaturated(true) end
+			t:SetVertexColor(0.62, 0.74, 0.92, 0.8)
+		end
+	end
+	for _, r in ipairs({ b:GetRegions() }) do
+		if IsTex(r) and not r.optix then
+			local layer = r:GetDrawLayer()
+			if layer == "BACKGROUND" or layer == "BORDER" then r:SetAlpha(0)
+			elseif r.SetDesaturated then r:SetDesaturated(true); r:SetVertexColor(0.62, 0.74, 0.92, 0.8) end
+		end
+	end
+	local ht = b.GetHighlightTexture and b:GetHighlightTexture()
+	if ht then ht:SetAlpha(0.3) end
+end
+local function Rail(f)
+	local r = Mine(K:Round(f, "BACKGROUND", "Fill8", 1, 1, 1, 0.05, -7))
+	r:SetPoint("TOP", 0, 0)
+	r:SetPoint("BOTTOM", 0, 0)
+	r:SetWidth(8)
+	return r
+end
+local function SkinScroll(f)
+	if f.optixScroll then return end
+	f.optixScroll = true
+	local n = f.GetName and f:GetName()
+	if f:GetObjectType() == "Slider" then
+		local th = f.GetThumbTexture and f:GetThumbTexture()
+		for _, r in ipairs({ f:GetRegions() }) do if IsTex(r) and r ~= th then r:SetAlpha(0) end end
+		if th then
+			th:SetTexture(K.media .. "Fill8.tga")
+			if th.SetTextureSliceMargins then th:SetTextureSliceMargins(8, 8, 8, 8) end
+			th:SetTexCoord(0, 1, 0, 1)
+			th:SetVertexColor(A[1], A[2], A[3], 0.55)
+			th:SetWidth(8)
+		end
+		Rail(f)
+	else
+		local track = type(f.Track) == "table" and f.Track or f
+		local thumb = (type(f.Thumb) == "table" and f.Thumb) or (type(track.Thumb) == "table" and track.Thumb)
+		StripAll(track)
+		if f ~= track then StripAll(f) end
+		Rail(track)
+		if thumb and thumb.GetRegions then
+			StripAll(thumb)
+			for _, k in ipairs({ "Begin", "Middle", "End" }) do Off(thumb[k]) end
+			local t = Mine(K:Round(thumb, "ARTWORK", "Fill8", A[1], A[2], A[3], 0.55, 2))
+			t:SetPoint("TOP", 0, -1)
+			t:SetPoint("BOTTOM", 0, 1)
+			t:SetWidth(8)
+			if thumb.HookScript then
+				thumb:HookScript("OnEnter", function() t:SetVertexColor(A[1], A[2], A[3], 0.85) end)
+				thumb:HookScript("OnLeave", function() t:SetVertexColor(A[1], A[2], A[3], 0.55) end)
+			end
+		end
+	end
+	for _, k in ipairs({ "Back", "Forward", "ScrollUpButton", "ScrollDownButton", "UpButton", "DownButton" }) do
+		QuietArrows(f[k])
+		QuietArrows(n and _G[n .. k])
+	end
+	if f.GetChildren then
+		for _, c in ipairs({ f:GetChildren() }) do
+			if c.IsObjectType and c:IsObjectType("Button") then QuietArrows(c) end
+		end
+	end
+end
+
+-- a list row or a category header (the gold bars): its wide art gives way to a quiet
+-- band with an Optix-blue edge on the left; the selected row is lit blue, not gold
+local function Wide(r)
+	local w, h = Size(r)
+	return w >= 90 and w >= 3 * h
+end
+local SELECTED = { "Selected", "SelectedTexture", "SelectedOverlay", "SelectedHighlight", "selectedTex" }
+local function IsSelected(b, r)
+	for _, k in ipairs(SELECTED) do if b[k] == r then return true end end
+	return false
+end
+local function SkinRow(b)
+	if b.optixRow then return end
+	local ht = b.GetHighlightTexture and b:GetHighlightTexture()
+	local nt = b.GetNormalTexture and b:GetNormalTexture()
+	local wide = nt and Wide(nt)
+	for _, r in ipairs({ b:GetRegions() }) do
+		if IsTex(r) and not r.optix and not Keep(r) and r ~= ht and r:GetDrawLayer() ~= "HIGHLIGHT" and not IsSelected(b, r) and Wide(r) then wide = true end
+	end
+	b.optixRow = true
+	for _, k in ipairs(SELECTED) do
+		local t = b[k]
+		if IsTex(t) then
+			if t.SetDesaturated then t:SetDesaturated(true) end
+			t:SetVertexColor(A[1], A[2], A[3], 0.5)
+		end
+	end
+	if ht and Wide(ht) then
+		if ht.SetDesaturated then ht:SetDesaturated(true) end
+		ht:SetVertexColor(A[1], A[2], A[3], 0.35)
+	end
+	if not wide or not Label(b) then return end
+	for _, r in ipairs({ b:GetRegions() }) do
+		if IsTex(r) and not r.optix and not Keep(r) and r ~= ht and r:GetDrawLayer() ~= "HIGHLIGHT" and not IsSelected(b, r) and Wide(r) then r:SetAlpha(0) end
+	end
+	if nt and Wide(nt) then nt:SetAlpha(0) end
+	local pt = b.GetPushedTexture and b:GetPushedTexture()
+	if pt and Wide(pt) then pt:SetAlpha(0) end
+	local band = Mine(K:Round(b, "BACKGROUND", "Fill8", 1, 1, 1, 0.05, -7))
+	band:SetPoint("TOPLEFT", 0, -1)
+	band:SetPoint("BOTTOMRIGHT", 0, 1)
+	local bar = Mine(b:CreateTexture(nil, "BORDER", nil, 6))
+	bar:SetColorTexture(A[1], A[2], A[3], 0.75)
+	bar:SetPoint("TOPLEFT", 0, -3)
+	bar:SetPoint("BOTTOMLEFT", 0, 3)
+	bar:SetWidth(2)
+end
+
+-- the profession book's sections (each profession) get a card, so they read apart
+local function Card(f)
+	if f.optixCard then return end
+	f.optixCard = true
+	local c = Mine(K:Round(f, "BACKGROUND", "Fill12", 1, 1, 1, 0.035, -8))
+	c:SetPoint("TOPLEFT", -10, 8)
+	c:SetPoint("BOTTOMRIGHT", 10, -8)
+	local e = Mine(K:Round(f, "BORDER", "Edge12", C.edge[1], C.edge[2], C.edge[3], 0.22, -8))
+	e:SetAllPoints(c)
+end
+
 local MODEL = { Model = true, PlayerModel = true, DressUpModel = true, ModelScene = true, CinematicModel = true, TabardModel = true }
 
 ---------------------------------------------------------------------------
@@ -345,7 +563,10 @@ local function Deep(f, depth)
 	if not f or depth > 9 or f.optix then return end
 	local t = f.GetObjectType and f:GetObjectType()
 	local name = f.GetName and f:GetName()
-	if t == "Slider" or f.isScrollBar or (name and name:find("ScrollBar")) or (type(f.Track) == "table" and type(f.Thumb) == "table") then return end
+	if t == "Slider" or f.isScrollBar or (name and name:find("ScrollBar")) or (type(f.Track) == "table" and (type(f.Thumb) == "table" or type(f.Track.Thumb) == "table")) then
+		SkinScroll(f)
+		return
+	end
 	if t == "StatusBar" then SkinBar(f) return end
 	if t == "EditBox" then SkinEdit(f) return end
 	if name and name:find("CloseButton$") then Close(f) return end
@@ -353,9 +574,14 @@ local function Deep(f, depth)
 		-- buttons keep their own art (it's their icon, or their look): an icon gets a well,
 		-- window decorations come off, the red squares go quiet, dark captions turn light
 		if not f.optixTab then
-			SkinIcon(f)
-			Decor(f)
-			Quiet(f)
+			if t == "CheckButton" and not IconOf(f) then
+				SkinCheck(f)
+			elseif not SkinButton(f) then
+				SkinIcon(f)
+				SkinRow(f)
+				Decor(f)
+				Quiet(f)
+			end
 			for _, r in ipairs({ f:GetRegions() }) do if IsFS(r) then Ink(r) end end
 		end
 		if f.GetChildren then
@@ -364,6 +590,7 @@ local function Deep(f, depth)
 		return
 	end
 	if MODEL[t] then StripAll(f) end
+	if name and name:match("Profession%d$") then Card(f) end
 	StripArt(f, true)
 	Decor(f)
 	Off(f.NineSlice)
@@ -407,8 +634,19 @@ local function Window(f)
 	for _, t in ipairs(f.optixTabs) do SkinTab(t) end
 end
 
+-- each window's layout, before and after styling, noted once a session for working on its
+-- look (/reload writes it out); off with global.windowDump = false
+local function Note(f, when)
+	if ns.db.global.windowDump == false or not root.DumpFrame then return end
+	OptixDevDump = OptixDevDump or {}
+	local ok, out = pcall(root.DumpFrame, f, 3000)
+	if ok then OptixDevDump["auto " .. (f:GetName() or "?") .. " " .. when] = out end
+end
+
 function WS.Pass(f)
 	if not (f and f:IsShown()) then return end
+	f.optixPasses = (f.optixPasses or 0) + 1
+	if f.optixPasses == 1 then Note(f, "before") end
 	local ok, err = pcall(function()
 		Window(f)
 		for _, c in ipairs({ f:GetChildren() }) do
@@ -420,6 +658,7 @@ function WS.Pass(f)
 		end
 		PaintTabs(f)
 	end)
+	if f.optixPasses == 4 then Note(f, "after") end
 	if not ok and not WS.said then
 		WS.said = true
 		ns.Print("|cffff6060Window styling stopped after an error|r (/optix bug to report it): " .. tostring(err))

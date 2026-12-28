@@ -4,6 +4,7 @@
 
 ### Fixed
 - **The Abyss Shard (or anything else) no longer pops up as an upgrade over a trinket you're wearing.** The game sometimes returns nothing for a worn item's link, and that slot was then treated as empty, so anything looked like an upgrade (the "+12.0" was the shard's whole value). What you wear is now read from the equipped slot itself, the same tooltip you see when you point at it. While a slot still can't be read, nothing is suggested for it or the slot it pairs with, and Gear Inspector looks again a moment later.
+- **Pressing Escape no longer brings up "OptixGear has been blocked from an action only available to the Blizzard UI."** The "Leave out this item?" question used the game's own popups, and setting one up quietly marked the Escape key as touched by an addon, so Escape could no longer stop a cast or a targeting circle. The question now has its own Optix box, which leaves the game's popups alone.
 
 ## [1.1.0] - 2026-12-28
 

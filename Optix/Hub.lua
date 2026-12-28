@@ -214,30 +214,7 @@ SlashCmdList.OPTIX = function(msg)
 			end
 		end
 		if not f then Print("no frame called " .. name) return end
-		local out, n = {}, 0
-		local function keyOf(parent, obj)
-			if not parent then return nil end
-			for k, v in pairs(parent) do if v == obj and type(k) == "string" then return k end end
-		end
-		local function walk(o, parent, depth, path)
-			if n > 4000 or depth > 8 then return end
-			n = n + 1
-			local ok, w, h = pcall(function() return o:GetWidth(), o:GetHeight() end)
-			local line = string.rep("  ", depth) .. (o:GetObjectType() or "?") .. " " .. (o:GetName() or ("." .. (keyOf(parent, o) or "?")))
-				.. string.format(" %dx%d", ok and math.floor((w or 0) + 0.5) or -1, ok and math.floor((h or 0) + 0.5) or -1)
-				.. (o:IsShown() and "" or " hidden")
-			if o.GetDrawLayer then line = line .. " [" .. tostring((o:GetDrawLayer())) .. "]" end
-			if o.GetAtlas and o:GetAtlas() then line = line .. " atlas=" .. tostring(o:GetAtlas())
-			elseif o.GetTexture and o:GetObjectType() == "Texture" then line = line .. " tex=" .. tostring(o:GetTexture()) end
-			if o.GetText and o:GetObjectType() == "FontString" then
-				local t = o:GetText()
-				if t and not (issecretvalue and issecretvalue(t)) then line = line .. ' "' .. t:sub(1, 40) .. '"' end
-			end
-			out[#out + 1] = line
-			if o.GetRegions then for _, r in ipairs({ o:GetRegions() }) do walk(r, o, depth + 1) end end
-			if o.GetChildren then for _, c in ipairs({ o:GetChildren() }) do walk(c, o, depth + 1) end end
-		end
-		walk(f, nil, 0)
+		local out = root.DumpFrame(f)
 		OptixDevDump = OptixDevDump or {}
 		OptixDevDump[f:GetName() or name] = out
 		Print(#out .. " lines noted for " .. (f:GetName() or name) .. ". Type /reload to write them out.")
@@ -247,6 +224,44 @@ SlashCmdList.OPTIX = function(msg)
 	elseif not K:Route(msg) then
 		Print("unknown command. |cff5cabff/optix help|r lists them.")
 	end
+end
+
+-- a map of a frame's pieces: type, name or key, size, shown, alpha, layer, art and text
+function root.DumpFrame(f, limit)
+	local out, n = {}, 0
+	limit = limit or 4000
+	local function keyOf(parent, obj)
+		if not parent then return nil end
+		for k, v in pairs(parent) do if v == obj and type(k) == "string" then return k end end
+	end
+	local function walk(o, parent, depth)
+		if n > limit or depth > 9 then return end
+		n = n + 1
+		local ok, w, h = pcall(function() return o:GetWidth(), o:GetHeight() end)
+		local line = string.rep("  ", depth) .. (o:GetObjectType() or "?") .. " " .. (o:GetName() or ("." .. (keyOf(parent, o) or "?")))
+			.. string.format(" %dx%d", ok and math.floor((w or 0) + 0.5) or -1, ok and math.floor((h or 0) + 0.5) or -1)
+			.. (o:IsShown() and "" or " hidden")
+		local okA, al = pcall(o.GetAlpha, o)
+		if okA and al and al < 0.99 then line = line .. string.format(" a=%.2f", al) end
+		if o.optix then line = line .. " (optix)" end
+		if o.GetDrawLayer then line = line .. " [" .. tostring((o:GetDrawLayer())) .. "]" end
+		if o.GetAtlas and o:GetAtlas() then line = line .. " atlas=" .. tostring(o:GetAtlas())
+		elseif o.GetTexture and o:GetObjectType() == "Texture" then line = line .. " tex=" .. tostring(o:GetTexture()) end
+		if o.GetText and o:GetObjectType() == "FontString" then
+			local t = o:GetText()
+			if t and not (issecretvalue and issecretvalue(t)) then line = line .. ' "' .. t:sub(1, 40) .. '"' end
+		end
+		if o.GetObjectType and o:GetObjectType() == "StatusBar" then
+			local okV, v = pcall(o.GetValue, o)
+			local okM, lo, hi = pcall(o.GetMinMaxValues, o)
+			if okV and okM then line = line .. string.format(" value=%s/%s", tostring(v), tostring(hi)) end
+		end
+		out[#out + 1] = line
+		if o.GetRegions then for _, r in ipairs({ o:GetRegions() }) do walk(r, o, depth + 1) end end
+		if o.GetChildren then for _, c in ipairs({ o:GetChildren() }) do walk(c, o, depth + 1) end end
+	end
+	walk(f, nil, 0)
+	return out
 end
 
 function Optix_OnCompartmentClick()

@@ -162,29 +162,48 @@ local function OptionRow(parent)
 	return r
 end
 
--- "Leave out Robe of the Void?" before an item goes on the can't-get list
-StaticPopupDialogs = StaticPopupDialogs or {}
-StaticPopupDialogs.OPTIXGEAR_SKIP = {
-	text = "Leave out %s?\n\n|cffa9bcd8It won't be suggested again (the next choice moves up) until you bring it back from \"Can't get\" at the bottom of the list.|r",
-	button1 = "Leave out",
-	button2 = "Cancel",
-	OnAccept = function(self, data)
-		if data then
-			P:ToggleSkip(data)
-			UI:RenderBis(true)
-		end
-	end,
-	timeout = 0,
-	whileDead = true,
-	hideOnEscape = true,
-	preferredIndex = 3,
-}
+-- "Leave out Robe of the Void?" before an item goes on the can't-get list.
+-- Our own box, not the game's popups: writing to StaticPopupDialogs taints
+-- the Escape key, so Escape then fails to stop a cast ("blocked action").
+local ask
+local function AskBox()
+	if ask then return ask end
+	local K = OptixKit
+	local f = CreateFrame("Frame", "OptixGearConfirm", UIParent)
+	f:SetSize(360, 150)
+	f:SetPoint("CENTER", 0, 120)
+	f:SetFrameStrata("DIALOG")
+	f:SetToplevel(true)
+	f:EnableMouse(true)
+	f:Hide()
+	K:SkinPanel(f, { accent = G.ACCENT, radius = 12, glow = false })
+	f.text = K:Text(f, "body", 13, K.C.text)
+	f.text:SetPoint("TOP", 0, -20)
+	f.text:SetWidth(320)
+	f.text:SetJustifyH("CENTER")
+	f.note = K:Text(f, "body", 11, K.C.muted)
+	f.note:SetPoint("TOP", f.text, "BOTTOM", 0, -10)
+	f.note:SetWidth(320)
+	f.note:SetJustifyH("CENTER")
+	f.note:SetText("It won't be suggested again (the next choice moves up) until you bring it back from \"Can't get\" at the bottom of the list.")
+	f.yes = K:Button(f, "Leave out", function()
+		f:Hide()
+		if f.id then P:ToggleSkip(f.id); UI:RenderBis(true) end
+	end, 120, true)
+	f.yes:SetPoint("BOTTOMRIGHT", f, "BOTTOM", -6, 16)
+	f.no = K:Button(f, "Cancel", function() f:Hide() end, 120)
+	f.no:SetPoint("BOTTOMLEFT", f, "BOTTOM", 6, 16)
+	K:EscapeClose(f)
+	ask = f
+	return f
+end
 
 function UI:ConfirmSkip(it)
 	local r, g, b = Quality(it.quality)
-	local name = string.format("|cff%02x%02x%02x%s|r", r * 255, g * 255, b * 255, it.name or "this item")
-	local d = StaticPopup_Show("OPTIXGEAR_SKIP", name)
-	if d then d.data = it.id end
+	local f = AskBox()
+	f.id = it.id
+	f.text:SetText(string.format("Leave out |cff%02x%02x%02x%s|r?", math.floor(r * 255), math.floor(g * 255), math.floor(b * 255), it.name or "this item"))
+	f:Show()
 end
 
 -- one row of the can't-get list: the item, its slot and source, and Bring back

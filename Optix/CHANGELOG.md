@@ -6,6 +6,9 @@
   - Parchment, stone, and gilded borders give way to the night sky, with the Optix title and close button.
   - Spell, profession, and other icon buttons get rounded wells, and tabs become chips (the open one lit).
   - Skill and progress bars go flat, search boxes get a rounded well, and dark text written for parchment turns light.
+  - Each profession in the professions window sits on its own card, so the sections read apart.
+  - The game's standard buttons (Filter, Create, Accept), check boxes, and scroll bars take the Optix look, and the gold category bars in recipe lists become quiet bands with a blue edge. The selected row is lit blue.
+  - The first time each window opens in a session, Optix notes its layout (written out on /reload), which helps finish the look of each window.
   - Windows that load when first opened are styled as they appear. Switch it off under Bars → General → Style the game's other windows (then /reload).
 
 ### Changed
