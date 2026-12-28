@@ -1,5 +1,13 @@
 ## [3.1.1] - 2026-12-28
 
+### Added
+- **The game's other windows in the Optix look**, like the character window: professions, the spellbook, talents, friends and guild, vendors, mail, trainers, crafting, inspect, achievements, collections, the dungeon finder, macros, trade, flight maps, books, the dressing room, and the game menu.
+  - They stay the game's own windows: every tab, button, and list works as before, and other addons' panels docked on them are left alone.
+  - Parchment, stone, and gilded borders give way to the night sky, with the Optix title and close button.
+  - Spell, profession, and other icon buttons get rounded wells, and tabs become chips (the open one lit).
+  - Skill and progress bars go flat, search boxes get a rounded well, and dark text written for parchment turns light.
+  - Windows that load when first opened are styled as they appear. Switch it off under Bars → General → Style the game's other windows (then /reload).
+
 ### Changed
 - American spelling throughout: color, gray, canceled ("Class colors" in the meter settings, "Pull canceled" in raid warnings).
 

@@ -194,6 +194,7 @@ ns.defaults = {
 		lockButtons = true,
 		dialogs = true,              -- quest and gossip windows in Optix style
 		characterSkin = true,        -- the character window (C) in Optix style
+		windowSkin = true,           -- the game's other windows (spellbook, professions, talents...) in Optix style
 		mountGear = true,            -- swap gear sets when you mount and get off
 		mountSet = "Riding",
 		groundSet = "Default",
