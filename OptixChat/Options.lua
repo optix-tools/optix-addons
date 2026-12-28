@@ -112,7 +112,7 @@ K:Register(KEY, {
 		{ key = "history", label = "History and copy", build = BuildHistory },
 	},
 	actions = {
-		{ text = "Copy chat", onClick = function() SlashCmdList.OPTIXCHAT("copy") end, tip = "Opens the chat you're looking at as text you can copy." },
+		{ text = "Copy chat", onClick = function() SlashCmdList.OPTIXCHAT("copy") end, tip = "Shows the chat you're looking at as text you can select with the mouse and copy." },
 	},
 	slash = function(rest) SlashCmdList.OPTIXCHAT(rest) end,
 })

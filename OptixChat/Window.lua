@@ -580,8 +580,45 @@ local function Aim(c)
 	if ChatEdit_UpdateHeader then pcall(ChatEdit_UpdateHeader, eb) end
 end
 
+-- switch the open conversation between its normal view and the select view
+function W.ToggleSelect(on)
+	if not win then return end
+	if on == nil then on = not W.selecting end
+	local c = W.selected
+	if on and not (c and c.pane) then on = false end
+	W.selecting = on
+	win.selectChip.text:SetText(on and "Done" or "Select")
+	win.selectChip:SetOn(on)
+	if not on then
+		win.sel:Hide()
+		win.selEdit:ClearFocus()
+		if c and c.pane then c.pane:Show() end
+		W.PaintHeader()
+		return
+	end
+	local lines = {}
+	for i = 1, c.pane:GetNumMessages() do
+		local t = c.pane:GetMessageInfo(i)
+		if type(t) == "string" and not Secret(t) then lines[#lines + 1] = CH.Copy.Plain(t) end
+	end
+	local text = table.concat(lines, "\n")
+	local se = win.selEdit
+	local file = CH.db.font == "optix" and K.FONT.body or (STANDARD_TEXT_FONT or "Fonts\\FRIZQT__.TTF")
+	se:SetFont(file, CH.db.fontSize or 13, "")
+	se:SetTextColor(C.body[1], C.body[2], C.body[3])
+	se.text = text
+	se:SetText(text)
+	c.pane:Hide()
+	win.sel:Show()
+	win.sub:SetText("Drag over the text you want, then Ctrl+C")
+	se:SetFocus()
+	se:SetCursorPosition(#text)
+	C_Timer.After(0, function() win.sel:SetVerticalScroll(win.sel:GetVerticalScrollRange()) end)
+end
+
 function W.Select(c)
 	if not c then return end
+	if W.selecting then W.ToggleSelect(false) end
 	if W.selected and W.selected.pane then W.selected.pane:Hide() end
 	W.selected = c
 	CH.db.selected = c.key
@@ -706,10 +743,11 @@ local function Build()
 	K.SetFont(gear.text, "med", 11)
 	gear:SetWidth(62)
 	gear:SetPoint("RIGHT", -10, 0)
-	local copy = K:Chip(head, "Copy", function() if W.selected and W.selected.pane then CH.Copy.Show(W.selected.pane, W.selected.label) end end, CH.ACCENT, nil, 20)
+	local copy = K:Chip(head, "Select", function() W.ToggleSelect() end, CH.ACCENT, nil, 20)
 	K.SetFont(copy.text, "med", 11)
-	copy:SetWidth(48)
+	copy:SetWidth(52)
 	copy:SetPoint("RIGHT", gear, "LEFT", -6, 0)
+	win.selectChip = copy
 	local line = K:Solid(win, "ARTWORK", C.edge[1], C.edge[2], C.edge[3], 0.1)
 	line:SetHeight(1)
 	line:SetPoint("TOPLEFT", SIDE_W, -HEAD_H)
@@ -731,6 +769,22 @@ local function Build()
 	jump:SetOn(true)
 	jump:Hide()
 	win.jump = jump
+
+	-- the select view: the conversation as plain text you can drag across and copy
+	local sv = CreateFrame("ScrollFrame", nil, body, "UIPanelScrollFrameTemplate")
+	sv:SetPoint("TOPLEFT", 12, -6)
+	sv:SetPoint("BOTTOMRIGHT", -24, 6)
+	K:SlimScroll(sv, CH.ACCENT)
+	local se = CreateFrame("EditBox", nil, sv)
+	se:SetMultiLine(true)
+	se:SetAutoFocus(false)
+	se:SetWidth(400)
+	se:SetScript("OnEscapePressed", function() W.ToggleSelect(false) end)
+	se:SetScript("OnTextChanged", function(e, user) if user and e.text then e:SetText(e.text) end end)
+	sv:SetScrollChild(se)
+	sv:HookScript("OnSizeChanged", function(_, w) if w and w > 0 then se:SetWidth(w) end end)
+	sv:Hide()
+	win.sel, win.selEdit = sv, se
 
 	-- the message box: the game's edit box sits in here while it's open
 	local compose = CreateFrame("Button", nil, win)

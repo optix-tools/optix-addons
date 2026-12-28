@@ -2,6 +2,7 @@
 
 ## [0.2.1] - 2026-12-28
 
+- **Select text with the mouse.** The Select chip at the top switches the conversation to plain text: drag across the lines you want and press Ctrl+C (Ctrl+A takes everything). Done or Escape switches back. /ochat copy does the same.
 - The label in front of what you type ("Tell Zell Zidane:", "Guild:") is no longer bold.
 - **Choose what's kept across reloads and logins.** History and copy has a switch for each kind of chat. Guild, Officers, Party, Raid, Instance, and whispers are kept by default. Trade, General, and the other public channels, plus Nearby, Loot, and System, are off, since they'd save a lot of lines nobody reads again. Combat is never kept. Turning one off also forgets what's saved for it.
 - The Layout setting's name is no longer cut off.

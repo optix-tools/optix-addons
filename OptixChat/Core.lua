@@ -137,7 +137,7 @@ SlashCmdList.OPTIXCHAT = function(msg)
 	msg = (msg or ""):lower():gsub("^%s+", ""):gsub("%s+$", "")
 	if msg == "copy" then
 		local W = CH.Win
-		if CH.db.mode == "window" and W.selected and W.selected.pane then CH.Copy.Show(W.selected.pane, W.selected.label)
+		if CH.db.mode == "window" and W.selected and W.selected.pane then W.ToggleSelect(true)
 		else CH.Copy.Show(CH.Current()) end
 	elseif msg == "show" or msg == "hide" or msg == "toggle" then
 		if CH.db.mode == "window" then
