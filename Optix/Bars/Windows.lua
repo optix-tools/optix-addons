@@ -100,16 +100,48 @@ local function Ours(parent, c)
 end
 
 ---------------------------------------------------------------------------
--- Text written for parchment: dark ink turns light
+-- Text: the Optix fonts throughout; dark ink written for parchment and the game's
+-- gold turn to the Optix text colors
 ---------------------------------------------------------------------------
+local function SetF(fs, kind, size)
+	fs.optixFont = { kind, size }
+	fs.optixSetting = true
+	K.SetFont(fs, kind, size)
+	fs.optixSetting = false
+	if not fs.optixFontHook then
+		fs.optixFontHook = true
+		local function again(self)
+			if self.optixSetting or not self.optixFont then return end
+			self.optixSetting = true
+			K.SetFont(self, self.optixFont[1], self.optixFont[2])
+			self.optixSetting = false
+		end
+		hooksecurefunc(fs, "SetFontObject", again)
+		hooksecurefunc(fs, "SetFont", again)
+	end
+end
+local function AutoFont(fs)
+	if fs.optixFont or fs.optix then return end
+	local ok, file, size = pcall(fs.GetFont, fs)
+	size = ok and tonumber(size) or 12
+	local px = math.floor(size + 0.5)
+	if px >= 17 then SetF(fs, "med", 17)
+	elseif px >= 14 then SetF(fs, "med", px)
+	else SetF(fs, "body", math.max(10, px)) end
+end
 local function Dark(r, g, b) return r and g and b and (r + g + b) < 1.2 end
+-- the game's gold (normal text) and its bright yellow headers
+local function Gold(r, g, b) return r and g and b and r > 0.9 and g > 0.65 and g < 0.92 and b < 0.25 end
 local function Ink(fs)
 	if fs.optixInk then return end
 	fs.optixInk = true
+	AutoFont(fs)
 	local function lift(s, r, g, b, a)
-		if s.optixLifting or not Dark(r, g, b) then return end
+		if s.optixLifting then return end
+		local to = Dark(r, g, b) and C.body or Gold(r, g, b) and C.text or nil
+		if not to then return end
 		s.optixLifting = true
-		s:SetTextColor(C.body[1], C.body[2], C.body[3], a or 1)
+		s:SetTextColor(to[1], to[2], to[3], a or 1)
 		s.optixLifting = false
 	end
 	hooksecurefunc(fs, "SetTextColor", lift)
@@ -276,11 +308,11 @@ local function SkinBar(s)
 	s.optixBar = true
 	for _, r in ipairs({ s:GetRegions() }) do
 		if IsTex(r) and r ~= s:GetStatusBarTexture() and not r.optix then Gone(r) end
-		if IsFS(r) then K.SetFont(r, "med", 11); r:SetTextColor(C.text[1], C.text[2], C.text[3]) end
+		if IsFS(r) then SetF(r, "med", 11); r:SetTextColor(C.text[1], C.text[2], C.text[3]) end
 	end
 	for _, c in ipairs({ s:GetChildren() }) do
 		if not (c.IsObjectType and c:IsObjectType("Button")) then StripAll(c) end
-		if c.GetRegions then for _, r in ipairs({ c:GetRegions() }) do if IsFS(r) then K.SetFont(r, "med", 11); r:SetTextColor(C.text[1], C.text[2], C.text[3]) end end end
+		if c.GetRegions then for _, r in ipairs({ c:GetRegions() }) do if IsFS(r) then SetF(r, "med", 11); r:SetTextColor(C.text[1], C.text[2], C.text[3]) end end end
 	end
 	local r, g, b = s:GetStatusBarColor()
 	s:SetStatusBarTexture("Interface\\Buttons\\WHITE8X8")
@@ -306,14 +338,29 @@ local function SkillBar(f)
 	if f.optixBar then return true end
 	if not (IsTex(f.Fill) and (IsTex(f.Border) or IsTex(f.Background))) then return false end
 	f.optixBar = true
-	Gone(f.Border); Gone(f.Background)
+	Gone(f.Border); Gone(f.Background); Gone(f.Flare)
+	local fill = f.Fill
+	local function flat(t)
+		if t.optixSetting then return end
+		t.optixSetting = true
+		t:SetTexture("Interface\\Buttons\\WHITE8X8")
+		t:SetVertexColor(A[1], A[2], A[3], 0.85)
+		t.optixSetting = false
+	end
+	flat(fill)
+	hooksecurefunc(fill, "SetAtlas", flat)
+	hooksecurefunc(fill, "SetTexture", flat)
 	local well = Mine(K:Round(f, "BACKGROUND", "Fill8", 1, 1, 1, 0.07, -7))
-	well:SetPoint("TOPLEFT", -2, 2)
-	well:SetPoint("BOTTOMRIGHT", 2, -2)
+	well:SetPoint("TOPLEFT", f, "TOPLEFT", -2, 2)
+	well:SetPoint("BOTTOMRIGHT", f, "BOTTOMRIGHT", 2, -2)
+	-- the fill sits exactly in the well
+	fill:ClearAllPoints()
+	fill:SetPoint("TOPLEFT", f, "TOPLEFT", 0, 0)
+	fill:SetPoint("BOTTOMRIGHT", f, "BOTTOMRIGHT", 0, 0)
 	local edge = Mine(K:Round(f, "OVERLAY", "Edge8", C.edge[1], C.edge[2], C.edge[3], 0.3, 7))
 	edge:SetAllPoints(well)
 	local function texts(fr)
-		for _, r in ipairs({ fr:GetRegions() }) do if IsFS(r) then K.SetFont(r, "med", 11); r:SetTextColor(C.text[1], C.text[2], C.text[3]) end end
+		for _, r in ipairs({ fr:GetRegions() }) do if IsFS(r) then SetF(r, "med", 11); r:SetTextColor(C.text[1], C.text[2], C.text[3]) end end
 	end
 	texts(f)
 	for _, c in ipairs({ f:GetChildren() }) do if c.GetRegions then texts(c) end end
@@ -355,7 +402,7 @@ local function SkinTab(t)
 	edge:SetAllPoints(bg)
 	t.optixBg, t.optixEdge = bg, edge
 	local fs = t.GetFontString and t:GetFontString() or (type(t.Text) == "table" and t.Text)
-	if fs and fs.SetFont then K.SetFont(fs, "med", 12) end
+	if fs and fs.SetFont then SetF(fs, "med", 12) end
 	t:HookScript("OnEnter", function(s) if not s.optixOn then s.optixBg:SetVertexColor(1, 1, 1, 0.08) end end)
 	t:HookScript("OnLeave", function(s) WS.PaintTab(s) end)
 end
@@ -400,7 +447,7 @@ local function PaintTabs(f)
 end
 
 -- the close button: the Optix one's look over the game's (clicks still go to the game's)
-local function Close(b)
+local function Close(b, w)
 	if not b or b.optixClose then return end
 	b.optixClose = true
 	StripAll(b)
@@ -408,8 +455,13 @@ local function Close(b)
 		local t = b[fn] and b[fn](b)
 		if t then Gone(t) end
 	end
-	local look = K:CloseButton(b, 22)
+	local look = K:CloseButton(b, 26)
 	look:SetPoint("CENTER")
+	b:SetSize(26, 26)
+	if w and not (b:IsProtected() and InCombatLockdown()) then
+		b:ClearAllPoints()
+		b:SetPoint("TOPRIGHT", w, "TOPRIGHT", -10, -10)
+	end
 	look:EnableMouse(false)
 	look:SetFrameLevel(b:GetFrameLevel() + 1)
 	for _, r in ipairs({ look:GetRegions() }) do r.optix = true end
@@ -484,7 +536,7 @@ local function SkinButton(b)
 	b.optixEdge = Mine(K:Round(b, "BORDER", "Edge8", A[1], A[2], A[3], 0.36, 7))
 	b.optixEdge:SetAllPoints(b.optixBg)
 	local fs = Label(b)
-	if fs then K.SetFont(fs, "med", 12) end
+	if fs then SetF(fs, "med", 12) end
 	b:HookScript("OnEnter", function(s) s.optixHot = true; PaintButton(s) end)
 	b:HookScript("OnLeave", function(s) s.optixHot = false; PaintButton(s) end)
 	b:HookScript("OnEnable", PaintButton)
@@ -758,6 +810,16 @@ local function Deep(f, depth)
 		local key
 		local par = f:GetParent()
 		if par then for k, v in pairs(par) do if v == f and type(k) == "string" then key = k break end end end
+		if IsTex(f.Icon) and Atlas(f.Icon) == "common-icon-chatlink" then
+			if not f.optixGlyph then
+				Glyph(f, nil, false, "Search.tga", C.muted)
+				f.optixGlyph:SetTexture(nil)
+				f.optixGlyph:SetAtlas("common-icon-chatlink")
+				f.optixGlyph:SetDesaturated(true)
+				f.optixGlyph:SetSize(14, 14)
+			end
+			return
+		end
 		if key == "UnlearnButton" then
 			Glyph(f, nil, false, "Close.tga", { 1, 0.5, 0.45 })
 			return
@@ -797,7 +859,7 @@ local function Deep(f, depth)
 	if MODEL[t] then StripAll(f) end
 	local fkey = KeyOf(f)
 	if (name and name:match("Profession%d$")) or (fkey and fkey:match("Profession%d$")) then Card(f) end
-	if SkillBar(f) then return end
+	SkillBar(f)
 	StripArt(f, true)
 	Decor(f)
 	Off(f.NineSlice)
@@ -833,10 +895,16 @@ local function Window(f)
 	local title = (type(f.TitleContainer) == "table" and f.TitleContainer.TitleText) or (type(f.TitleText) == "table" and f.TitleText)
 		or (name and (_G[name .. "TitleText"] or _G[name .. "Title"]))
 	if IsFS(title) then
-		K.SetFont(title, "head", 15)
+		SetF(title, "head", 15)
 		title:SetTextColor(C.text[1], C.text[2], C.text[3])
+		-- on one line with the close button
+		title:ClearAllPoints()
+		title:SetPoint("TOP", f, "TOP", 0, -17)
+		title:SetPoint("LEFT", f, "LEFT", 60, 0)
+		title:SetPoint("RIGHT", f, "RIGHT", -60, 0)
+		title:SetJustifyH("CENTER")
 	end
-	Close((type(f.CloseButton) == "table" and f.CloseButton) or (name and _G[name .. "CloseButton"]))
+	Close((type(f.CloseButton) == "table" and f.CloseButton) or (name and _G[name .. "CloseButton"]), f)
 	f.optixTabs = Tabs(f)
 	for _, t in ipairs(f.optixTabs) do SkinTab(t) end
 	if type(f.MaximizeMinimizeButton) == "table" then

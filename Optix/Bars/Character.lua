@@ -210,11 +210,11 @@ local function Close(b)
 		if t then t:SetAlpha(0) end
 	end
 	-- in the title row, like the title bar of every Optix window
-	b:SetSize(22, 22)
+	b:SetSize(26, 26)
 	b:ClearAllPoints()
-	b:SetPoint("RIGHT", CharacterFrame, "TOPRIGHT", -8, -12)
+	b:SetPoint("TOPRIGHT", CharacterFrame, "TOPRIGHT", -10, -10)
 	-- the Optix close button's look, on top; clicks still go to the game's button underneath
-	local look = K:CloseButton(b, 22)
+	local look = K:CloseButton(b, 26)
 	look:SetPoint("CENTER")
 	look:EnableMouse(false)
 	look:SetFrameLevel(b:GetFrameLevel() + 1)

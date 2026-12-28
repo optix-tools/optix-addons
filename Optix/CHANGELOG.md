@@ -6,7 +6,9 @@
   - Parchment, stone, and gilded borders give way to the night sky, with the Optix title and close button.
   - Spell, profession, and other icon buttons get rounded wells, and tabs become chips (the open one lit).
   - Skill and progress bars go flat, search boxes get a rounded well, and dark text written for parchment turns light.
-  - Each profession on the professions overview sits on its own card, so the sections read apart. Skill bars keep their profession color in a rounded well, and the unlearn button is a quiet Optix cross.
+  - Each profession on the professions overview sits on its own card, so the sections read apart. Skill bars are flat Optix bars that line up with their well, and the unlearn button is a quiet Optix cross.
+  - All the text in these windows uses the Optix fonts, and the game's gold text turns to the Optix text color.
+  - The close button is the clean Optix one, set in from the corner on the same line as the title, here and on the character window. The recipe link button is a quiet square too.
   - Windows are styled the moment they open, and again right after each click inside, so a new tab or page never shows the game's art first.
   - The game's standard buttons (Filter, Create, Accept), check boxes, and scroll bars take the Optix look, and the gold category bars in recipe lists become quiet bands with a blue edge. The selected row is lit blue.
   - Every one of these windows can be dragged by any empty spot, and it stays where you put it, even when the game opens another window beside it.
