@@ -223,6 +223,8 @@ local function Deep(f, depth)
 		-- buttons keep their own art: it's their icon (the sidebar tabs, the model's zoom and turn);
 		-- only the window's named decorations come off them
 		if (t == "Button" or t == "CheckButton") and not f.optixSkinned then
+			-- the game's standard buttons (Equip, Save, New Set): the same Optix button as every window
+			if t == "Button" and ns.Windows and ns.Windows.SkinButton then pcall(ns.Windows.SkinButton, f) end
 			Decor(f)
 			if f.GetChildren then
 				for _, c in ipairs({ f:GetChildren() }) do if Ours(c) then Deep(c, depth + 1) end end

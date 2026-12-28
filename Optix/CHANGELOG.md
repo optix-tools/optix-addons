@@ -19,6 +19,8 @@
   - On the professions overview, the cooking, fishing, and first aid spells sit right under their bars instead of at the foot of the card.
   - The character window's stats scroll bar, the arrow that shows and hides the stats, and the buttons beside each gear slot that open its gear choices (with the equipment manager) take the Optix look: a quiet rounded strip with a chevron pointing away from the slot. The gear choices they open sit on the Optix navy panel, each in a gear-slot well (the "put in bags" choice too), with the slot's highlight in Optix blue.
   - Spell borders, profession side tabs, and reagent slots stay styled when the game redraws them, and the selected tab or side tab is lit blue.
+  - The game's confirmation boxes (such as "Would you like to save the equipment set?") take the Optix panel, buttons, and fonts. Only their look changes, so the Escape key keeps working.
+  - The equipment manager's New Set, Equip, and Save buttons are Optix buttons.
   - The first time each window opens in a session, Optix notes its layout (written out on /reload), which helps finish the look of each window.
   - Windows that load when first opened are styled as they appear. Switch it off under Bars → General → Style the game's other windows (then /reload).
 

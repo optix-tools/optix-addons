@@ -886,6 +886,51 @@ function WS.Arrow(b)
 	b:HookScript("OnClick", function() C_Timer.After(0, flip) end)
 end
 WS.SkinScroll = SkinScroll
+WS.SkinButton = SkinButton
+WS.SkinEdit = SkinEdit
+
+-- the game's confirmation boxes ("Would you like to save the equipment set?"): the Optix panel,
+-- buttons and fonts. Only their look changes: the game's popups themselves (StaticPopupDialogs)
+-- are never touched, since an addon writing there breaks the Escape key.
+function WS.Popup(p)
+	if not p or p.optixPopup then return end
+	p.optixPopup = true
+	local name = p:GetName()
+	for _, k in ipairs({ "Border", "NineSlice", "BG", "Bg", "Background" }) do Gone(p[k]) end
+	if name then for _, k in ipairs({ "Border", "BG", "Bg" }) do Gone(_G[name .. k]) end end
+	for _, r in ipairs({ p:GetRegions() }) do
+		if IsTex(r) and not r.optix then
+			local w = Size(r)
+			if w >= 100 then Gone(r) end            -- the dialog's art, not its icons
+		elseif IsFS(r) then
+			Ink(r)
+		end
+	end
+	local before = {}
+	for _, r in ipairs({ p:GetRegions() }) do before[r] = true end
+	K:SkinPanel(p, { accent = A, radius = 12, glow = false })
+	for _, r in ipairs({ p:GetRegions() }) do if not before[r] then r.optix = true end end
+	local list = {}
+	for i = 1, 4 do
+		list[#list + 1] = p["button" .. i]
+		list[#list + 1] = name and _G[name .. "Button" .. i]
+		if type(p.ButtonContainer) == "table" then list[#list + 1] = p.ButtonContainer["Button" .. i] end
+	end
+	for i = 1, #list do
+		local b = list[i]
+		if type(b) == "table" and b.GetObjectType then SkinButton(b) end
+	end
+	local e = p.editBox or p.EditBox or (name and _G[name .. "EditBox"])
+	if type(e) == "table" and e.GetObjectType then SkinEdit(e) end
+	local fs = p.text or p.Text or (name and _G[name .. "Text"])
+	if IsFS(fs) then SetF(fs, "body", 13); fs:SetTextColor(C.text[1], C.text[2], C.text[3]) end
+end
+function WS.Popups()
+	for i = 1, 4 do
+		local p = _G["StaticPopup" .. i]
+		if p and p:IsShown() then pcall(WS.Popup, p) end
+	end
+end
 
 -- a side tab (the professions and the character window's mode tabs): the game's own look, the
 -- same on both windows, with an outline traced from the game's frame on the tabs that aren't open
@@ -1275,6 +1320,10 @@ local function Hook(name)
 end
 
 function WS.HookAll()
+	if StaticPopup_Show and not WS.popHook then
+		WS.popHook = true
+		hooksecurefunc("StaticPopup_Show", function() WS.Popups(); C_Timer.After(0, WS.Popups) end)
+	end
 	for _, w in ipairs(WINDOWS) do Hook(w[1]) end
 	if PanelTemplates_SetTab and not WS.tabHook then
 		WS.tabHook = true
