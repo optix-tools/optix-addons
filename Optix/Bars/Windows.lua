@@ -250,8 +250,10 @@ end
 -- an icon button (a spell, a profession, a reward): a dark rounded well under the icon
 local function IconOf(b)
 	local n = b.GetName and b:GetName()
-	for _, i in ipairs({ b.icon, b.Icon, b.IconTexture, n and _G[n .. "IconTexture"], n and _G[n .. "Icon"] }) do
-		if IsTex(i) then return i end
+	-- (a list that may hold nils: walked by count, since ipairs stops at the first nil)
+	local list = { b.icon, b.Icon, b.IconTexture, n and _G[n .. "IconTexture"], n and _G[n .. "Icon"] }
+	for i = 1, 5 do
+		if IsTex(list[i]) then return list[i] end
 	end
 end
 local function SkinIcon(b)
@@ -694,7 +696,9 @@ local function SkinScroll(f)
 		end
 	end
 	for k, d in pairs({ Back = "up", Forward = "down", ScrollUpButton = "up", ScrollDownButton = "down", UpButton = "up", DownButton = "down" }) do
-		for _, b in ipairs({ f[k], n and _G[n .. k] }) do
+		local list = { f[k], n and _G[n .. k] }
+		for i = 1, 2 do
+			local b = list[i]
 			if type(b) == "table" and b.GetRegions then Glyph(b, d) end
 		end
 	end
@@ -732,7 +736,9 @@ local function SkinRow(b)
 			t:SetVertexColor(A[1], A[2], A[3], 0.5)
 		end
 	end
-	for _, t in ipairs({ ht, b.HighlightOverlay, b.HighlightTexture }) do
+	local hl = { ht, b.HighlightOverlay, b.HighlightTexture }
+	for i = 1, 3 do
+		local t = hl[i]
 		if IsTex(t) and Wide(t) then
 			if t.SetDesaturated then t:SetDesaturated(true) end
 			t:SetVertexColor(A[1], A[2], A[3], 0.35)
