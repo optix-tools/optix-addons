@@ -23,3 +23,4 @@
 | Optix Questline | 1823979 |
 | Optix Angler | 1823968 |
 | Optix Gear Inspector | 1909639 |
+| Optix Chat | 1913034 |
