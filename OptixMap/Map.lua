@@ -1229,6 +1229,7 @@ rf:SetScript("OnEvent", HookWindows)
 if ShowUIPanel then hooksecurefunc("ShowUIPanel", Room) end
 if HideUIPanel then hooksecurefunc("HideUIPanel", Room) end
 f:HookScript("OnShow", Room)
+f:HookScript("OnShow", function() ns.openedAt = GetTime() end)
 
 ---------------------------------------------------------------------------
 -- Opening and closing
@@ -1287,6 +1288,12 @@ local function Hijack()
 				if not pcall(HideUIPanel, WorldMapFrame) then WorldMapFrame:Hide() end
 			end
 			pcall(WorldMapFrame.SetAlpha, WorldMapFrame, 1)
+			-- the quest log button or the map key a second time: a toggle, so it closes. (A quest
+			-- being opened from the tracker, a link or Questie keeps the map open on that quest.)
+			if not q and f:IsShown() and (GetTime() - (ns.openedAt or 0)) > 0.3 then
+				f:Hide()
+				return
+			end
 			f:Show()
 			if q and ns.Quests then
 				ns.Quests.ShowDetails(q)

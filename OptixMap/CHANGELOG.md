@@ -19,6 +19,9 @@
 - American spelling throughout: color, gray, centered.
 - "Mark on map" in a quest preview also points Optix Questline's arrow there, when it's installed.
 
+### Fixed
+- **The quest log button (and the map key) closes the map again.** Pressing it a second time used to reopen the map instead of closing it. Opening the map for a quest (from the tracker, a link, or Questie) still keeps it open on that quest.
+
 ## [1.1.0] - 2026-12-28
 
 ### Added
