@@ -13,7 +13,7 @@ A suite of addons for **World of Warcraft: Forever** that share one clean, night
 
 ## Install
 
-The easiest way is [CurseForge](https://www.curseforge.com/wow/addons/optix). To install from here, copy the addon folders you want into `World of Warcraft\_forever_\Interface\AddOns\`. Each folder (for example `OptixMap`) must sit directly in `AddOns`, with its `.toc` file inside it. Optix DPS class modules need `OptixDPS` too.
+The easiest way is [CurseForge](https://www.curseforge.com/wow/search?search=optix). To install from here, copy the addon folders you want into `World of Warcraft\_forever_\Interface\AddOns\`. Each folder (for example `OptixMap`) must sit directly in `AddOns`, with its `.toc` file inside it. Optix DPS class modules need `OptixDPS` too.
 
 ## Found a bug?
 
