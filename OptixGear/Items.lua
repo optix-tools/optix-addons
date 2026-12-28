@@ -46,7 +46,9 @@ local function ParseEffect(t, s)
 	local school
 	school, v = s:match("increases damage done by (%a+) spells and effects by up to (%d+)")
 	if school and SCHOOLS[school] then Add(t, SCHOOLS[school], N(v)) return true end
-	v = s:match("critical strike with spells by ([%d%.]+)%%")
+	v = s:match("critical strike chance with all spells and attacks by ([%d%.]+)%%")
+	if v then Add(t, "scrit", N(v)); Add(t, "crit", N(v)) return true end
+	v = s:match("critical strike with spells by ([%d%.]+)%%") or s:match("critical strike chance with spells by ([%d%.]+)%%")
 	if v then Add(t, "scrit", N(v)) return true end
 	v = s:match("chance to get a critical strike by ([%d%.]+)%%")
 	if v then Add(t, "crit", N(v)) return true end
@@ -105,6 +107,25 @@ local function ParseEnchant(t, s)
 	end
 end
 
+-- an on-use effect counts for what it gives on average: its stats times the share
+-- of the time it's up (20 sec out of every 90 is 22%). One that ends early ("or
+-- until you deal a critical effect") counts half of that.
+local function UseEffect(t, s)
+	local dur = tonumber(s:match("for (%d+) sec")) or ((tonumber(s:match("for (%d+) min")) or 0) * 60)
+	local cd = 0
+	local cds = s:match("%(([^%(%)]-)cooldown%)")
+	if cds then
+		cd = (tonumber(cds:match("(%d+) hour")) or 0) * 3600 + (tonumber(cds:match("(%d+) min")) or 0) * 60
+			+ (tonumber(cds:match("(%d+) sec")) or 0)
+	end
+	if dur <= 0 or cd <= 0 then return false end
+	local tmp = {}
+	if not ParseEffect(tmp, (s:gsub(" for %d+ %a+.*$", ""))) then return false end
+	local share = math.min(1, dur / cd) * (s:find("or until", 1, true) and 0.5 or 1)
+	for k, v in pairs(tmp) do Add(t, k, v * share) end
+	return true
+end
+
 local function Red(c)
 	return type(c) == "table" and c.r and c.r > 0.95 and (c.g or 1) < 0.2 and (c.b or 1) < 0.2
 end
@@ -130,6 +151,8 @@ function I.Parse(data, link)
 		-- line with line breaks), so every "Equip:" in a line is read, wherever it sits
 		if raw and i > 1 and not raw:lower():match("^equip: ") and raw:lower():find("equip: ", 2, true) then
 			for seg in (raw:lower() .. "\n"):gmatch("(.-)\n") do
+				local u = seg:match("^use: (.-)%s*equip: ")
+				if u then t.onuse = true; UseEffect(st, u) end
 				for eff in (seg .. " use: "):gmatch("equip: (.-)%s*use: ") do
 					for part in (eff .. " equip: "):gmatch("(.-)%s*equip: ") do
 						if part ~= "" then ParseEffect(st, part) end
@@ -158,8 +181,11 @@ function I.Parse(data, link)
 				t.unique = "item"
 			elseif s:match("^unique%-equipped") then
 				t.unique = s:match("^unique%-equipped: (.-) %(") or "item"
-			elseif s:match("^%(%d%) set") or s:match("^use: ") then
-				-- set bonuses and on-use effects aren't counted
+			elseif s:match("^use: ") then
+				t.onuse = true
+				UseEffect(st, s:sub(6))
+			elseif s:match("^%(%d%) set") then
+				-- set bonuses aren't counted
 			end
 		end
 	end
@@ -210,7 +236,7 @@ function I:Read(link, tipData)
 	if not p then return nil end
 	local item = {
 		link = link, id = id, loc = loc, sub = sub, icon = icon, quality = Quality(link),
-		stats = p.stats, dps = p.dps, dpsKind = DpsKind(loc, sub), unique = p.unique, enchant = p.enchant,
+		stats = p.stats, dps = p.dps, dpsKind = DpsKind(loc, sub), unique = p.unique, enchant = p.enchant, onuse = p.onuse,
 		slots = I.SLOTS[loc],
 	}
 	if not tipData then self.cache[link] = item end

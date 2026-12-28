@@ -86,6 +86,11 @@ function A:Run()
 	end
 	local rows, upgrades = {}, {}
 
+	-- items you've said not to suggest
+	local ignore = G.db.ignore or {}
+	for i = #bags, 1, -1 do
+		if bags[i].id and ignore[bags[i].id] then table.remove(bags, i) end
+	end
 	for _, it in ipairs(bags) do it.score = I.Score(it, w) end
 	for _, it in pairs(worn) do it.score = I.Score(it, w, it.where[2] == 17) end
 
@@ -117,12 +122,32 @@ function A:Run()
 	for _, pair in ipairs({ { 11, 12 }, { 13, 14 } }) do
 		local s1, s2 = pair[1], pair[2]
 		local pool = {}
+		-- a worn trinket with an on-use effect stays: when it's worth pressing is your call,
+		-- and its average value undersells it, so nothing is suggested in its place
+		local pinned = {}
+		for _, s in ipairs(pair) do
+			if worn[s] and s >= 13 and worn[s].onuse then pinned[s] = worn[s] end
+		end
 		if worn[s1] then pool[#pool + 1] = worn[s1] end
 		if worn[s2] then pool[#pool + 1] = worn[s2] end
 		for _, it in ipairs(bags) do
 			if it.slots[1] == s1 then pool[#pool + 1] = it end
 		end
-		local a, b = BestPair(pool, w)
+		local a, b
+		if pinned[s1] and pinned[s2] then
+			a, b = worn[s1], worn[s2]
+		elseif pinned[s1] or pinned[s2] then
+			local p = pinned[s1] or pinned[s2]
+			local rest = {}
+			for _, it in ipairs(pool) do
+				local clash = it.unique and p.unique and (p.unique ~= "item" and it.unique == p.unique or it.id == p.id)
+				if it ~= p and not clash then rest[#rest + 1] = it end
+			end
+			table.sort(rest, function(x, y) return x.score > y.score end)
+			a, b = p, rest[1]
+		else
+			a, b = BestPair(pool, w)
+		end
 		-- keep what's already worn where it is; put new pieces in the other slots
 		local keep, place = {}, {}
 		for _, it in ipairs({ a, b }) do

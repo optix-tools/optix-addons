@@ -473,9 +473,34 @@ function UI:CreateToast()
 		t:Hide()
 		if r then A:Locate(r); UI:EquipRow(r) end
 	end)
-	t.equip:SetPoint("RIGHT", -36, 0)
+	t.equip:SetPoint("RIGHT", -36, 8)
 	local x = K:CloseButton(t, 20)
 	x:SetPoint("TOPRIGHT", -6, -6)
+	-- "not for me": never suggest this item again (Settings brings them back)
+	local no = CreateFrame("Button", nil, t)
+	no:SetSize(66, 16)
+	no:SetPoint("TOP", t.equip, "BOTTOM", 0, -3)
+	no.text = K:Text(no, "body", 11, K.C.dim)
+	no.text:SetPoint("CENTER")
+	no.text:SetText("Not for me")
+	no:SetScript("OnEnter", function()
+		no.text:SetTextColor(1, 1, 1)
+		GameTooltip:SetOwner(no, "ANCHOR_BOTTOM")
+		GameTooltip:SetText("Don't suggest this item again", 1, 1, 1)
+		GameTooltip:AddLine("Bring it back under Settings, General.", 0.7, 0.75, 0.85, true)
+		GameTooltip:Show()
+	end)
+	no:SetScript("OnLeave", function() no.text:SetTextColor(K.C.dim[1], K.C.dim[2], K.C.dim[3]); GameTooltip:Hide() end)
+	no:SetScript("OnClick", function()
+		local r = t.row
+		t:Hide()
+		if r and r.best and r.best.id then
+			G.db.ignore = G.db.ignore or {}
+			G.db.ignore[r.best.id] = true
+			if G.Soon then G.Soon() end
+		end
+	end)
+	t.notForMe = no
 	t.icon:SetScript("OnEnter", nil)
 	t:EnableMouse(true)
 	t:SetScript("OnEnter", function(self) if self.row then ShowItemTip(self, self.row.best) end end)

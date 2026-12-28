@@ -27,6 +27,13 @@ local function BuildGeneral()
 		function(v) G.db.bank = v end, Again, "Noted each time you visit a banker"))
 	g, s = DB("showAll")
 	p:Add(K:Switch(F, "Show every slot, not just upgrades", g, s, function() if G.UI and G.UI.Render then G.UI:Render() end end))
+	local n = 0
+	for _ in pairs(G.db.ignore or {}) do n = n + 1 end
+	p:Add(K:Button(F, n > 0 and string.format("Suggest %d item%s again", n, n == 1 and "" or "s") or "No items set aside", function()
+		G.db.ignore = {}
+		Again()
+		K:Rebuild(KEY, "general")
+	end, nil, false, "Items you clicked \"Not for me\" on come back into the upgrade suggestions."))
 	p:Finish()
 	return p
 end
