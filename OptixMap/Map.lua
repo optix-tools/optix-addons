@@ -760,29 +760,43 @@ end)
 
 local drag, rdown
 
--- the zone and its 0..1 coordinates under the cursor (nil in a dungeon or the world view)
+-- the zone and its 0..1 coordinates under the cursor (nil in a dungeon or the world view).
+-- The game is asked first; where it won't say (WoW Forever leaves some spots out), the
+-- smallest zone whose rectangle holds the point is used.
 function ns.CursorSpot()
 	if view.dungeon or view.world or not view.cont then return nil end
 	local dx, dy = CursorOffset()
 	local n, w = WorldAt(dx, dy)
+	local function inside(r)
+		local u, v = G.ToMap(r, n, w)
+		if u >= 0 and u <= 1 and v >= 0 and v <= 1 then return u, v end
+	end
 	if view.city then
 		local r = G.Rect(view.city)
-		if r then
-			local u, v = G.ToMap(r, n, w)
-			if u >= 0 and u <= 1 and v >= 0 and v <= 1 then return view.city, u, v end
-		end
+		local u, v = r and inside(r)
+		if u then return view.city, u, v end
 	end
 	local info, u, v = G.ZoneAt(view.cont, n, w)
 	if info and u then return info.mapID, u, v end
+	local best, bu, bv, area
+	for _, z in ipairs(G.Zones(view.cont) or {}) do
+		local zu, zv = inside(z.r)
+		if zu then
+			local a = (z.r.N0 - z.r.N1) * (z.r.W0 - z.r.W1)
+			if not area or a < area then best, bu, bv, area = z.id, zu, zv, a end
+		end
+	end
+	if best then return best, bu, bv end
+	local pm = G.PlayerMap()
+	local pr = pm and G.Rect(pm)
+	local pu, pv = pr and pr.inst == view.inst and inside(pr)
+	if pu then return pm, pu, pv end
 end
 
 canvas:SetScript("OnMouseDown", function(_, button)
 	if button == "LeftButton" then
 		local dx, dy = CursorOffset()
 		drag = { dx = dx, dy = dy, n = view.n, w = view.w, moved = false }
-	elseif button == "RightButton" then
-		local dx, dy = CursorOffset()
-		rdown = { dx = dx, dy = dy }
 	end
 end)
 -- a click (not a drag) on a zone while zoomed out: zoom to that zone
@@ -821,17 +835,52 @@ canvas:SetScript("OnMouseUp", function(_, button)
 	if button == "LeftButton" then
 		if drag and not drag.moved then ClickZone() end
 		drag = nil
-	elseif button == "RightButton" then
-		-- shift-right-click steps out at once; a right-click opens the menu
-		local zoomOut = function() ZoomAt(1 / 1.8) end
-		if IsShiftKeyDown() or not (ns.Notes and ns.Notes.MapMenu) then zoomOut()
-		elseif rdown then
-			local dx, dy = CursorOffset()
-			if math.abs(dx - rdown.dx) + math.abs(dy - rdown.dy) < 6 then ns.Notes.MapMenu(zoomOut) end
-		end
-		rdown = nil
 	end
 end)
+
+-- Right-clicks: watched for the whole screen, so a frame lying over the map (a label, an
+-- outline, another addon's layer) can't swallow them. One over a pin, a button, or an open
+-- menu is left to that. Shift-right-click zooms straight out; a right-click opens the menu.
+local function OverMap()
+	if not (f:IsShown() and canvas:IsMouseOver()) then return false end
+	local foc = (GetMouseFoci and GetMouseFoci()[1]) or (GetMouseFocus and GetMouseFocus())
+	if foc and foc ~= canvas then
+		if foc.rclick or foc.click or foc.tip then return false end                 -- a pin
+		if foc.IsObjectType and (foc:IsObjectType("Button") or foc:IsObjectType("EditBox")) then return false end
+	end
+	return true
+end
+local function RightUp()
+	if not rdown then return end
+	local dx, dy = CursorOffset()
+	local still = math.abs(dx - rdown.dx) + math.abs(dy - rdown.dy) < 8
+	rdown = nil
+	if not still then return end
+	local zoomOut = function() ZoomAt(1 / 1.8) end
+	if IsShiftKeyDown() or not (ns.Notes and ns.Notes.MapMenu) then zoomOut() else ns.Notes.MapMenu(zoomOut) end
+end
+local mouse = CreateFrame("Frame")
+local global = pcall(mouse.RegisterEvent, mouse, "GLOBAL_MOUSE_DOWN") and pcall(mouse.RegisterEvent, mouse, "GLOBAL_MOUSE_UP")
+mouse:SetScript("OnEvent", function(_, event, button)
+	if button ~= "RightButton" then return end
+	if event == "GLOBAL_MOUSE_DOWN" then
+		if OverMap() then
+			local dx, dy = CursorOffset()
+			rdown = { dx = dx, dy = dy }
+		else
+			rdown = nil
+		end
+	else
+		RightUp()
+	end
+end)
+if not global then
+	-- (an older client without those events: the canvas's own clicks)
+	canvas:HookScript("OnMouseDown", function(_, button)
+		if button == "RightButton" then local dx, dy = CursorOffset(); rdown = { dx = dx, dy = dy } end
+	end)
+	canvas:HookScript("OnMouseUp", function(_, button) if button == "RightButton" then RightUp() end end)
+end
 
 ---------------------------------------------------------------------------
 -- The loop: runs only while the window is open

@@ -3,7 +3,7 @@
 ## [1.1.1] - 2026-12-28
 
 ### Added
-- **Right-click the map for a menu.**
+- **Right-click the map for a menu.** Right-clicks are caught anywhere over the map, even where a label or another layer lies on top, and the zone under the cursor is found from its outline wherever the game won't say.
   - Point Optix Questline's arrow at that spot (or mark it, without Questline), with its coordinates.
   - Add a note there.
   - Clear the marked spot.
