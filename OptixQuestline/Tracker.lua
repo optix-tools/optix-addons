@@ -21,7 +21,7 @@ local HEAD = 34
 local DEFAULTS = {
 	shown = true, locked = false, width = 270, maxHeight = 520, alpha = 0.9, scale = 1,
 	which = "all",            -- "all" quests in your log, or only "watched" ones
-	order = "log",            -- "log": by zone, as in your quest log; "near": closest first
+	order = "log",            -- "log": by zone, as in your quest log; "near": closest first; "ready": turn-ins first
 	distance = true,          -- how far away each quest's next step is
 	hideDone = false,         -- leave out objectives you've finished
 	hideQuestie = true,       -- turn off Questie's tracker
@@ -247,7 +247,20 @@ local function Build()
 	head:RegisterForDrag("LeftButton")
 	head:SetScript("OnDragStart", function() if not T.Settings().locked then f:StartMoving() end end)
 	head:SetScript("OnDragStop", function() f:StopMovingOrSizing(); SavePoint() end)
-	head:SetScript("OnClick", function() local o = T.Settings(); o.collapsed = not o.collapsed; T:Update() end)
+	head:RegisterForClicks("LeftButtonUp", "RightButtonUp")
+	head:SetScript("OnClick", function(_, button)
+		local o = T.Settings()
+		if button == "RightButton" then
+			K:OpenPopup(head, {
+				{ value = "log", text = "By zone" },
+				{ value = "ready", text = "Ready to turn in first" },
+				{ value = "near", text = "Closest first" },
+			}, o.order, function(v) o.order = v; T:Update() end)
+			return
+		end
+		o.collapsed = not o.collapsed
+		T:Update()
+	end)
 	local eb = K:Text(head, "med", 9, A)
 	eb:SetPoint("TOPLEFT", 14, -6)
 	eb:SetText("OPTIX")
@@ -261,7 +274,7 @@ local function Build()
 	head:SetScript("OnEnter", function()
 		GameTooltip:SetOwner(head, "ANCHOR_LEFT")
 		GameTooltip:SetText("Quests", 1, 1, 1)
-		GameTooltip:AddLine("Click to fold or unfold. Drag to move (unless locked).", 0.6, 0.65, 0.75, true)
+		GameTooltip:AddLine("Click to fold or unfold. Right-click to change the order. Drag to move (unless locked).", 0.6, 0.65, 0.75, true)
 		GameTooltip:Show()
 	end)
 	head:SetScript("OnLeave", function() GameTooltip:Hide() end)
@@ -317,7 +330,7 @@ function T:Update()
 	for _, q in ipairs(list) do
 		if opt.which ~= "watched" or q.watched then shown[#shown + 1] = q end
 	end
-	local from = (opt.distance or opt.order == "near") and R.PlayerPos and R.PlayerPos() or nil
+	local from = (opt.distance or opt.order ~= "log") and R.PlayerPos and R.PlayerPos() or nil
 	for _, q in ipairs(shown) do
 		if from then q.dist = Distance(q, from) end
 	end
@@ -403,8 +416,29 @@ function T:Update()
 		end)
 		for _, q in ipairs(shown) do Quest(q) end
 	else
+		-- "Ready first": everything you can hand in, closest first, above the zones
+		local rest = shown
+		if opt.order == "ready" then
+			local ready
+			ready, rest = {}, {}
+			for _, q in ipairs(shown) do
+				if q.done then ready[#ready + 1] = q else rest[#rest + 1] = q end
+			end
+			if #ready > 0 then
+				table.sort(ready, function(a, b)
+					if (a.dist ~= nil) ~= (b.dist ~= nil) then return a.dist ~= nil end
+					if a.dist and b.dist and a.dist ~= b.dist then return a.dist < b.dist end
+					return a.index < b.index
+				end)
+				local key = "Ready to turn in"
+				local folded = opt.zones[key]
+				local h = Put("zone", key, nil, { folded = folded, count = tostring(#ready) })
+				h.text:SetTextColor(0.45, 0.88, 0.55)
+				if not folded then for _, q in ipairs(ready) do Quest(q) end end
+			end
+		end
 		local zones, order = {}, {}
-		for _, q in ipairs(shown) do
+		for _, q in ipairs(rest) do
 			if not zones[q.zone] then zones[q.zone] = {}; order[#order + 1] = q.zone end
 			table.insert(zones[q.zone], q)
 		end
@@ -667,7 +701,7 @@ tick:SetScript("OnUpdate", function(_, el)
 	if acc < 1 then return end
 	acc = 0
 	local opt = T.Settings()
-	if f and f:IsShown() and not opt.collapsed and (opt.distance or opt.order == "near") then T:Update() end
+	if f and f:IsShown() and not opt.collapsed and (opt.distance or opt.order ~= "log") then T:Update() end
 end)
 
 local base = SlashCmdList.OPTIXQUESTLINE

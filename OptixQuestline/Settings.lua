@@ -79,8 +79,9 @@ local function BuildTracker()
 	p:Add(K:Choice(F, "Show", g, s, { { value = "all", text = "All quests" }, { value = "watched", text = "Tracked only" } }, TrRedraw,
 		"All quests in your log, or only the ones you track (shift-click in the quest log)."))
 	g, s = Tk("order")
-	p:Add(K:Choice(F, "Order", g, s, { { value = "log", text = "By zone" }, { value = "near", text = "Closest first" } }, TrRedraw,
-		"By zone, as in your quest log, or every quest by how close its next step is."))
+	p:Add(K:Dropdown(F, "Order", g, s, { { value = "log", text = "By zone" }, { value = "ready", text = "Ready to turn in first" },
+		{ value = "near", text = "Closest first" } }, TrRedraw, nil,
+		"By zone, as in your quest log; quests you can hand in first (closest first), then the rest by zone; or every quest by how close its next step is."))
 	g, s = Tk("distance")
 	p:Add(K:Switch(F, "Distance to each quest", g, s, TrRedraw, "How far away its next step is"))
 	g, s = Tk("hideDone")

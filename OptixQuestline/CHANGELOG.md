@@ -14,7 +14,7 @@ All notable changes to Optix Questline, a Questie companion for World of Warcraf
   - It turns off Questie's tracker (Questie keeps its map pins and everything else) and hides the game's own, so it's the only one on screen. Both are switches; turning Questie's back on brings it back after a /reload.
   - Its background is 90% solid, so it reads over anything behind it; the Background setting changes that.
   - Linking a quest in chat works even when the message box is closed: it opens on the chat you're in (your whisper, in Optix Chat) with the link in it.
-  - Settings under Questline → Quest tracker: all quests or tracked only, by zone or closest first, distances, hiding finished objectives, width, tallest height (it scrolls past that), scale, and background. /questline tracker shows or hides it, and it's in the Titan menu.
+  - Settings under Questline → Quest tracker: all quests or tracked only; by zone, ready to turn in first (every quest you can hand in at the top, closest first, then the rest by zone), or closest first (right-click the tracker's title to switch); distances, hiding finished objectives, width, tallest height (it scrolls past that), scale, and background. /questline tracker shows or hides it, and it's in the Titan menu.
 
 ## [2.1.0] - 2026-12-28
 
