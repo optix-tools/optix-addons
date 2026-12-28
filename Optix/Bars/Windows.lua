@@ -297,8 +297,9 @@ local function SkinIcon(b)
 	well:SetTexture(K.media .. "Fill8.tga")
 	if well.SetTextureSliceMargins then well:SetTextureSliceMargins(8, 8, 8, 8) end
 	well:SetVertexColor(1, 1, 1, 0.06)
-	well:SetPoint("TOPLEFT", icon, "TOPLEFT", -2, 2)
-	well:SetPoint("BOTTOMRIGHT", icon, "BOTTOMRIGHT", 2, -2)
+	local pad = b.optixTile and 3 or 2
+	well:SetPoint("TOPLEFT", icon, "TOPLEFT", -pad, pad)
+	well:SetPoint("BOTTOMRIGHT", icon, "BOTTOMRIGHT", pad, -pad)
 	local edge = Mine(b:CreateTexture(nil, "OVERLAY", nil, 6))
 	edge:SetTexture(K.media .. "Edge8.tga")
 	if edge.SetTextureSliceMargins then edge:SetTextureSliceMargins(8, 8, 8, 8) end
@@ -321,8 +322,11 @@ function WS.PaintIcon(b)
 	elseif b.optixHot then e:SetVertexColor(A[1], A[2], A[3], 0.7)
 	else e:SetVertexColor(C.edge[1], C.edge[2], C.edge[3], 0.5) end
 	if b.optixIconWell then
-		if sel then b.optixIconWell:SetVertexColor(A[1], A[2], A[3], 0.22) else b.optixIconWell:SetVertexColor(1, 1, 1, 0.06) end
+		if sel then b.optixIconWell:SetVertexColor(A[1], A[2], A[3], 0.22)
+		elseif b.optixTile then b.optixIconWell:SetVertexColor(0.024, 0.039, 0.094, 0.95)
+		else b.optixIconWell:SetVertexColor(1, 1, 1, 0.06) end
 	end
+	if b.optixTile and not sel and not b.optixHot then e:SetVertexColor(C.edge[1] + 0.15, C.edge[2] + 0.15, C.edge[3] + 0.15, 0.85) end
 end
 
 -- a progress bar (profession skill, reputation, experience): a flat Optix bar in a well
@@ -863,13 +867,26 @@ local function Deep(f, depth)
 		local key
 		local par = f:GetParent()
 		if par then for k, v in pairs(par) do if v == f and type(k) == "string" then key = k break end end end
-		if IsTex(f.Icon) and Atlas(f.Icon) == "common-icon-chatlink" then
-			if not f.optixGlyph then
-				Glyph(f, nil, false, "Search.tga", C.muted)
-				f.optixGlyph:SetTexture(nil)
-				f.optixGlyph:SetAtlas("common-icon-chatlink")
-				f.optixGlyph:SetDesaturated(true)
-				f.optixGlyph:SetSize(14, 14)
+		if key == "LinkButton" or (IsTex(f.Icon) and Atlas(f.Icon) == "common-icon-chatlink") then
+			-- "link this profession in chat": a small Optix chip that says Link
+			if not f.optixLink then
+				f.optixLink = true
+				for _, r in ipairs({ f:GetRegions() }) do if IsTex(r) and not r.optix then Gone(r) end end
+				for _, fn in ipairs({ "GetNormalTexture", "GetPushedTexture", "GetHighlightTexture" }) do
+					local x = f[fn] and f[fn](f)
+					if x then Gone(x) end
+				end
+				f:SetSize(40, 18)
+				local bg = Mine(K:Round(f, "BACKGROUND", "Fill8", 1, 1, 1, 0.05, -7))
+				bg:SetAllPoints()
+				local edge = Mine(K:Round(f, "BORDER", "Edge8", C.edge[1], C.edge[2], C.edge[3], 0.4, 7))
+				edge:SetAllPoints()
+				local txt = K:Text(f, "med", 11, C.muted)
+				txt.optix = true
+				txt:SetPoint("CENTER")
+				txt:SetText("Link")
+				f:HookScript("OnEnter", function() txt:SetTextColor(C.text[1], C.text[2], C.text[3]); edge:SetVertexColor(A[1], A[2], A[3], 0.7) end)
+				f:HookScript("OnLeave", function() txt:SetTextColor(C.muted[1], C.muted[2], C.muted[3]); edge:SetVertexColor(C.edge[1], C.edge[2], C.edge[3], 0.4) end)
 			end
 			return
 		end
@@ -930,7 +947,10 @@ local function Deep(f, depth)
 	if MODEL[t] then StripAll(f) end
 	local fkey = KeyOf(f)
 	if IsTex(f.Icon) and (IsTex(f.SelectedTexture) or (fkey and fkey:find("Tab$"))) and not f.optixIcon then
-		if IsTex(f.Mask) and f.Icon.RemoveMaskTexture then pcall(f.Icon.RemoveMaskTexture, f.Icon, f.Mask) end
+		-- the game cuts the icon to its tab shape with a mask: square, like the other Optix icons
+		if type(f.Mask) == "table" and f.Icon.RemoveMaskTexture then pcall(f.Icon.RemoveMaskTexture, f.Icon, f.Mask) end
+		if type(f.Mask) == "table" and f.Mask.Hide then f.Mask:Hide() end
+		f.optixTile = true
 		f.Icon:SetTexCoord(0.08, 0.92, 0.08, 0.92)
 		f.optixNoCheck = true
 		SkinIcon(f)
