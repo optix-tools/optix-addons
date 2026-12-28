@@ -140,11 +140,15 @@ local function Drag(f, w)
 	f:RegisterForDrag("LeftButton")
 	f:HookScript("OnDragStart", function() if MT.db and (not MT.db.locked or MT.unlocked) then w:StartMoving() end end)
 	f:HookScript("OnDragStop", function()
+		MT.dragEnd = GetTime()
 		w:StopMovingOrSizing()
 		local a, _, b, x, y = w:GetPoint()
 		MT.db.point = { a, b, x, y }
 	end)
 end
+
+-- a click that ends a drag isn't a click
+local function JustDragged() return MT.dragEnd and (GetTime() - MT.dragEnd) < 0.3 end
 
 local function Row(self, i)
 	local w = self.win
@@ -228,21 +232,26 @@ function MT:Build()
 	local chev = K:Icon(title, "Chevron.tga", 9, C.muted)
 	chev:SetPoint("LEFT", title.text, "RIGHT", 4, -1)
 	title:SetScript("OnClick", function(b)
+		if JustDragged() then return end
 		local items = {}
 		for _, k in ipairs(MT.KINDS) do if MT.KindOK(k) then items[#items + 1] = { value = k.key, text = k.title } end end
 		K:OpenPopup(b, items, db.kind, function(v) db.kind = v; MT:Update() end)
 	end)
+	Drag(title, w)
 	w.title = title
 	local close = K:CloseButton(head, 18, function() db.enabled = false; MT:Apply() end)
 	close:SetPoint("RIGHT", -5, 0)
-	local report = K:Chip(head, "Report", function() MT:ToggleReport() end, A, nil, 18)
+	local report = K:Chip(head, "Report", function() if not JustDragged() then MT:ToggleReport() end end, A, nil, 18)
 	report:SetPoint("RIGHT", close, "LEFT", -5, 0)
 	local fight = K:Chip(head, "This fight", function()
+		if JustDragged() then return end
 		db.fight = db.fight == "current" and "overall" or "current"
 		MT:Update()
 	end, A, nil, 18)
 	fight:SetPoint("RIGHT", report, "LEFT", -5, 0)
 
+	Drag(fight, w)
+	Drag(report, w)
 	w.fight = fight
 
 	-- body: the bars
