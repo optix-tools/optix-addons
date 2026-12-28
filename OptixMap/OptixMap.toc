@@ -2,7 +2,7 @@
 ## Title: |cff5cabffOptix|r Map
 ## Notes: A fast world map of the real terrain, with water, quests, dungeon maps, boss loot, flight paths, boats and gathering. /omap
 ## Author: Alex Levy
-## Version: 1.1.0
+## Version: 1.1.1
 ## IconTexture: Interface\AddOns\OptixMap\Media\Icon
 ## SavedVariables: OptixMapDB
 ## Category: Map

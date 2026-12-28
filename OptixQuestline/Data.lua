@@ -517,6 +517,13 @@ function D.Waypoint(id)
 		if ok then mapId = m end
 	end
 	if not mapId then return false, name end
+	-- the Optix arrow first
+	local ar = QL.Arrow
+	if ar and ar.Settings().shown and ar.Set(mapId, x / 100, y / 100, "Pick up: " .. D.Name(id) .. " (" .. (name or "?") .. ")", "questline") then
+		local om = rawget(_G, "OptixMap")
+		if om and om.Mark then pcall(om.Mark, mapId, x / 100, y / 100, "Pick up: " .. D.Name(id) .. " (" .. (name or "?") .. ")", true) end
+		return true, name
+	end
 	-- Optix Map: open it on the quest giver
 	local om = rawget(_G, "OptixMap")
 	local marked = om and om.Mark and select(2, pcall(om.Mark, mapId, x / 100, y / 100, "Pick up: " .. D.Name(id) .. " (" .. (name or "?") .. ")", true)) == true

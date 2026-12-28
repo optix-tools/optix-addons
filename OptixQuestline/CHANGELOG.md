@@ -2,6 +2,23 @@
 
 All notable changes to Optix Questline, a Questie companion for World of Warcraft: Forever.
 
+## [2.3.0] - 2026-12-28
+
+### Added
+- **The Optix arrow**, in place of TomTom's.
+  - It points the way to your waypoint, with its name, how far it is, and about how long until you're there.
+  - It's green when you're heading straight for it, then gold, then red when it's behind you. A tick shows when you arrive, and it moves on to the next closest waypoint.
+  - Clicking a quest in the tracker, a stop in your route, or a quest giver points it there, and marks the spot on Optix Map.
+- **/way, answered before TomTom**, with TomTom's syntax:
+  - `/way 45.2 33.1 Title`
+  - `/way Elwynn Forest 42 65 Title` (the start of a zone name is enough)
+  - `/way #1429 42 65`
+  - `/way list` and `/way clear`
+  - `/oway` does the same, whatever else is installed.
+- **Takes over TomTom's waypoints.** Waypoints other addons (Questie, say) send to TomTom point the Optix arrow instead, and TomTom's own arrow stays hidden. Both can be switched off, which hands /way back to TomTom.
+- Your waypoints are kept across reloads and logins, per character. Point at the arrow to see them all. Right-click it to clear one, point to the next closest, or lock it.
+- Settings under Questline → Arrow: show it, lock it, time until you're there, how close counts as there, scale, opacity, /way, and TomTom.
+
 ## [2.2.0] - 2026-12-28
 
 ### Added

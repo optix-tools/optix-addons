@@ -687,7 +687,8 @@ local dTrack = DButton("Track", 0, function() if details.id then Q.ToggleWatch(d
 local dShare = DButton("Share", 90, function() if details.id then Q.Share(details.id) end end)
 local dMark = DButton("Mark on map", 0, function()
 	local at = details.at
-	if at and OptixMap and OptixMap.Mark then OptixMap.Mark(at.map, at.x, at.y, details.markTitle, false) end
+	if at and rawget(_G, "OptixArrow") and OptixArrow.Set then OptixArrow.Set(at.map, at.x, at.y, details.markTitle, "map")
+	elseif at and OptixMap and OptixMap.Mark then OptixMap.Mark(at.map, at.x, at.y, details.markTitle, false) end
 end)
 dMark:SetWidth(110)
 dMark:Hide()

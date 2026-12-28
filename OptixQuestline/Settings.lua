@@ -107,12 +107,50 @@ local function BuildTracker()
 	return p
 end
 
+local function Ar() return QL.Arrow.Settings() end
+local function Ak(key) return function() return Ar()[key] end, function(v) Ar()[key] = v end end
+local function ArRedraw() if QL.Arrow then QL.Arrow.TakeTomTom(); QL.Arrow.Show() end end
+
+local function BuildArrow()
+	local p = K:NewPage("Arrow", "An arrow that points the way to your waypoint, with how far it is and how long until you're there.")
+	local F = p.frame
+	p:Header("Arrow")
+	local g, s = Ak("shown")
+	p:Add(K:Switch(F, "Show the arrow", g, s, ArRedraw, "When you have a waypoint"))
+	g, s = Ak("locked")
+	p:Add(K:Switch(F, "Lock it in place", g, s, ArRedraw, "Unlocked, drag it to move it."))
+	g, s = Ak("eta")
+	p:Add(K:Switch(F, "Time until you're there", g, s, ArRedraw, "Worked out from how fast you're closing in"))
+	g, s = Ak("arrive")
+	p:Add(K:Slider(F, "Close enough counts as there", g, s, 3, 40, 1, ArRedraw, function(v) return math.floor(v + 0.5) .. " yd" end))
+	g, s = Ak("scale")
+	p:Add(K:Slider(F, "Scale", g, s, 0.6, 1.8, 0.05, ArRedraw, function(v) return string.format("%d%%", math.floor(v * 100 + 0.5)) end))
+	g, s = Ak("alpha")
+	p:Add(K:Slider(F, "Opacity", g, s, 0.3, 1, 0.05, ArRedraw, function(v) return string.format("%d%%", math.floor(v * 100 + 0.5)) end))
+	p:Header("Waypoints from other addons")
+	g, s = Ak("takeWay")
+	p:Add(K:Switch(F, "Answer /way (before TomTom)", g, s, ArRedraw,
+		"Same as TomTom's: /way 45 50 Title, /way Elwynn Forest 42 65, /way #1429 42 65, /way list, /way clear. Off hands /way back to TomTom."))
+	g, s = Ak("takeTomTom")
+	p:Add(K:Switch(F, "Take over TomTom's waypoints", g, s, ArRedraw,
+		"Waypoints other addons (Questie, say) send to TomTom point the Optix arrow instead, and TomTom's arrow stays hidden."))
+	p:Add(K:Button(F, "Clear all waypoints", function() QL.Arrow.Clear() end, nil, false))
+	p:Add(K:Button(F, "Reset its position", function()
+		Ar().point = nil
+		if OptixArrowFrame then OptixArrowFrame:ClearAllPoints(); OptixArrowFrame:SetPoint("TOP", UIParent, "TOP", 0, -150) end
+	end, nil, false))
+	p:Note("Right-click the arrow to clear its waypoint, point to the next closest, or lock it. Click a quest in the tracker to point the arrow at it.")
+	p:Finish()
+	return p
+end
+
 K:Register(KEY, {
 	title = "Questline", order = 50, slashWord = "questline", accent = { 0.949, 0.714, 0.196 },
 	version = (C_AddOns and C_AddOns.GetAddOnMetadata or GetAddOnMetadata)(ADDON, "Version"),
 	pages = {
 		{ key = "route", label = "Route", build = BuildRoute },
 		{ key = "tracker", label = "Quest tracker", build = BuildTracker },
+		{ key = "arrow", label = "Arrow", build = BuildArrow },
 		{ key = "mini", label = "Mini guide", build = BuildMini },
 	},
 	actions = {
@@ -124,6 +162,7 @@ K:Register(KEY, {
 		{ text = function() return (QL.Mini and QL.Mini.Settings().shown) and "Hide the mini guide" or "Show the mini guide" end,
 			onClick = function() if QL.Mini then QL.Mini:Toggle() end end },
 		{ text = "What next? (your route)", onClick = function() QL:ShowNext() end },
+		{ text = "Clear all waypoints", onClick = function() if QL.Arrow then QL.Arrow.Clear() end end },
 	},
 	slash = function(rest) SlashCmdList.OPTIXQUESTLINE(rest) end,
 })

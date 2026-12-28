@@ -115,6 +115,8 @@ function RawWorld(uiMap, x, y)
 	return cont, wx, wy
 end
 
+R.RawWorld = RawWorld
+
 function D.Secret(v) return issecretvalue and issecretvalue(v) == true end
 
 function R.PlayerPos()
@@ -428,6 +430,13 @@ function R.Waypoint(job, open)
 	local s = job.spot
 	if not s then return false end
 	local title = R.ACTION[job.action] .. ": " .. D.Name(job.id)
+	-- the Optix arrow first (it also marks Optix Map)
+	local ar = QL.Arrow
+	if ar and ar.Settings().shown and ar.Set(s.map, s.mx / 100, s.my / 100, title, "questline") then
+		local om = rawget(_G, "OptixMap")
+		if open and om and om.Mark then pcall(om.Mark, s.map, s.mx / 100, s.my / 100, title, true) end
+		return true
+	end
 	local om = rawget(_G, "OptixMap")
 	local marked = om and om.Mark and select(2, pcall(om.Mark, s.map, s.mx / 100, s.my / 100, title, open)) == true
 	local tomtom = rawget(_G, "TomTom")

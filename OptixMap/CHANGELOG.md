@@ -1,5 +1,10 @@
 # Optix Map Changelog
 
+## [1.1.1] - 2026-12-28
+
+### Changed
+- "Mark on map" in a quest preview also points Optix Questline's arrow there, when it's installed.
+
 ## [1.1.0] - 2026-12-28
 
 ### Added
