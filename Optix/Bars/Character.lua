@@ -1,0 +1,236 @@
+-- Optix Bars: the character window (C) in the Optix night-sky look. It's still the game's own
+-- window with all its tabs and buttons, and other addons that attach to it keep working: only
+-- the art changes. The stone frame, portrait ring, parchment, and inset borders give way to the
+-- night sky; gear slots get rounded wells; section titles and the stats take Optix's fonts.
+-- Off under General in /optix bars (then /reload).
+local ADDON, root = ...
+local ns = root.Bars
+local CW = {}
+ns.Character = CW
+
+local K = OptixKit
+local C = K.C
+local A = C.blue
+
+local function Mine(t) t.optix = true return t end
+local function IsTex(r) return r and r.IsObjectType and r:IsObjectType("Texture") end
+
+-- textures that are art, not content: the background and border layers
+local ART = { BACKGROUND = true, BORDER = true }
+local function StripArt(f)
+	if not (f and f.GetRegions) then return end
+	for _, r in ipairs({ f:GetRegions() }) do
+		if IsTex(r) and not r.optix and ART[r:GetDrawLayer() or ""] then r:SetAlpha(0) end
+	end
+end
+local function StripAll(f)
+	if not (f and f.GetRegions) then return end
+	for _, r in ipairs({ f:GetRegions() }) do
+		if IsTex(r) and not r.optix then r:SetAlpha(0) end
+	end
+end
+local function Off(x) if type(x) == "table" and x.SetAlpha then x:SetAlpha(0) end end
+
+---------------------------------------------------------------------------
+-- Gear slots: a dark rounded well with a thin edge; the item's quality border stays
+---------------------------------------------------------------------------
+local SLOTS = { "Head", "Neck", "Shoulder", "Back", "Chest", "Shirt", "Tabard", "Wrist", "Hands", "Waist", "Legs", "Feet",
+	"Finger0", "Finger1", "Trinket0", "Trinket1", "MainHand", "SecondaryHand", "Ranged", "Ammo" }
+local isSlot = {}
+
+local function SkinSlot(b)
+	if not b or b.optixSkinned then return end
+	b.optixSkinned = true
+	isSlot[b] = true
+	local name = b:GetName()
+	Off(name and _G[name .. "Frame"])
+	Off(b.SlotFrame)
+	local nt = b.GetNormalTexture and b:GetNormalTexture()
+	if nt then nt:SetAlpha(0) end
+	local well = Mine(K:Round(b, "BACKGROUND", "Fill8", C.well[1], C.well[2], C.well[3], 0.85, -7))
+	well:SetPoint("TOPLEFT", -2, 2)
+	well:SetPoint("BOTTOMRIGHT", 2, -2)
+	local edge = Mine(K:Round(b, "OVERLAY", "Edge8", C.edge[1], C.edge[2], C.edge[3], 0.22, 6))
+	edge:SetPoint("TOPLEFT", -2, 2)
+	edge:SetPoint("BOTTOMRIGHT", 2, -2)
+	b:HookScript("OnEnter", function() edge:SetVertexColor(A[1], A[2], A[3], 0.7) end)
+	b:HookScript("OnLeave", function() edge:SetVertexColor(C.edge[1], C.edge[2], C.edge[3], 0.22) end)
+end
+
+---------------------------------------------------------------------------
+-- Tabs (Character, Reputation, Skills...): a rounded chip, lit when it's the open one
+---------------------------------------------------------------------------
+local function SkinTab(t)
+	if not t or t.optixSkinned then return end
+	t.optixSkinned = true
+	StripArt(t)
+	for _, k in ipairs({ "Left", "Middle", "Right", "LeftActive", "MiddleActive", "RightActive", "LeftHighlight", "MiddleHighlight",
+		"RightHighlight", "LeftDisabled", "MiddleDisabled", "RightDisabled", "TabBg" }) do Off(t[k]) end
+	local name = t:GetName()
+	if name then
+		for _, k in ipairs({ "Left", "Middle", "Right", "LeftDisabled", "MiddleDisabled", "RightDisabled" }) do Off(_G[name .. k]) end
+	end
+	local bg = Mine(K:Round(t, "BACKGROUND", "Fill8", 1, 1, 1, 0.04, -7))
+	bg:SetPoint("TOPLEFT", 3, -3)
+	bg:SetPoint("BOTTOMRIGHT", -3, 3)
+	local edge = Mine(K:Round(t, "BORDER", "Edge8", C.edge[1], C.edge[2], C.edge[3], 0.18, 7))
+	edge:SetAllPoints(bg)
+	t.optixBg, t.optixEdge = bg, edge
+	local fs = t.GetFontString and t:GetFontString() or (type(t.Text) == "table" and t.Text)
+	if fs and fs.SetFont then K.SetFont(fs, "med", 12) end
+end
+
+local function PaintTabs()
+	local sel = PanelTemplates_GetSelectedTab and CharacterFrame and PanelTemplates_GetSelectedTab(CharacterFrame)
+	for i = 1, 12 do
+		local t = _G["CharacterFrameTab" .. i]
+		if not t then break end
+		if t.optixBg then
+			local on = (sel == i)
+			t.optixBg:SetVertexColor(on and A[1] or 1, on and A[2] or 1, on and A[3] or 1, on and 0.28 or 0.04)
+			t.optixEdge:SetVertexColor(on and A[1] or C.edge[1], on and A[2] or C.edge[2], on and A[3] or C.edge[3], on and 0.6 or 0.18)
+		end
+	end
+end
+
+---------------------------------------------------------------------------
+-- The art everywhere else in the window: background and border layers off, deep down
+---------------------------------------------------------------------------
+-- (other addons' frames attached to the window are left alone: only the game's own,
+-- which are unnamed or named Character..., PaperDoll..., and so on)
+local OURS = { "^Character", "^PaperDoll", "^Reputation", "^Skill", "^Honor", "^Token", "^GearManager", "^Equipment", "^Titles?" }
+local function Ours(f)
+	local n = f.GetName and f:GetName()
+	if not n then return true end
+	for _, p in ipairs(OURS) do if n:match(p) then return true end end
+	return false
+end
+local MODEL = { Model = true, PlayerModel = true, DressUpModel = true, ModelScene = true, CinematicModel = true }
+
+local function Deep(f, depth)
+	if not f or depth > 7 or f.optixPanel then return end
+	if isSlot[f] then return end
+	local name = f.GetName and f:GetName()
+	if name and name:match("^Character.+Slot$") then SkinSlot(f) return end
+	if f.GetObjectType then
+		local t = f:GetObjectType()
+		if t == "Slider" or (name and name:find("ScrollBar")) or f.isScrollBar then return end
+		if MODEL[t] then StripAll(f) end      -- the class backdrop behind your character
+	end
+	StripArt(f)
+	Off(f.NineSlice)
+	-- section headers: Optix title text with a hairline
+	if type(f.Title) == "table" and f.Title.SetFont and type(f.Background) == "table" and not f.optixHead then
+		f.optixHead = true
+		Off(f.Background)
+		K.SetFont(f.Title, "head", 13)
+		f.Title:SetTextColor(C.text[1], C.text[2], C.text[3])
+		local line = Mine(f:CreateTexture(nil, "ARTWORK"))
+		line:SetHeight(1)
+		line:SetPoint("LEFT", f, "LEFT", 6, -10)
+		line:SetPoint("RIGHT", f, "RIGHT", -6, -10)
+		line:SetColorTexture(C.edge[1], C.edge[2], C.edge[3], 0.14)
+	end
+	-- stat rows: muted label, bright value
+	if type(f.Label) == "table" and type(f.Value) == "table" and f.Label.SetTextColor and not f.optixRow then
+		f.optixRow = true
+		Off(f.Background)
+		f.Label:SetTextColor(C.muted[1], C.muted[2], C.muted[3])
+		f.Value:SetTextColor(C.text[1], C.text[2], C.text[3])
+	end
+	if f.GetChildren then
+		for _, c in ipairs({ f:GetChildren() }) do
+			if Ours(c) then Deep(c, depth + 1) end
+		end
+	end
+end
+
+local function Close(b)
+	if not b or b.optixSkinned then return end
+	b.optixSkinned = true
+	StripAll(b)
+	for _, fn in ipairs({ "GetNormalTexture", "GetPushedTexture", "GetHighlightTexture", "GetDisabledTexture" }) do
+		local t = b[fn] and b[fn](b)
+		if t then t:SetAlpha(0) end
+	end
+	local bg = Mine(K:Round(b, "BACKGROUND", "Fill8", 1, 1, 1, 0.03, 7))
+	bg:SetPoint("CENTER")
+	bg:SetSize(24, 24)
+	local edge = Mine(K:Round(b, "BORDER", "Edge8", C.edge[1], C.edge[2], C.edge[3], 0.16, 7))
+	edge:SetAllPoints(bg)
+	local x = Mine(K:Icon(b, "Close.tga", 11, C.muted, "OVERLAY"))
+	x:SetPoint("CENTER")
+	b:HookScript("OnEnter", function() x:SetVertexColor(1, 0.55, 0.5) end)
+	b:HookScript("OnLeave", function() x:SetVertexColor(C.muted[1], C.muted[2], C.muted[3]) end)
+end
+
+---------------------------------------------------------------------------
+-- The window
+---------------------------------------------------------------------------
+local function Frame()
+	local f = CharacterFrame
+	if f.optixSkinned then return end
+	f.optixSkinned = true
+	StripAll(f)
+	for _, k in ipairs({ "NineSlice", "Bg", "Background", "TopTileStreaks", "PortraitContainer", "portrait", "PortraitFrame" }) do Off(f[k]) end
+	for _, n in ipairs({ "CharacterFramePortrait", "CharacterFrameBg", "CharacterFramePortraitFrame" }) do Off(_G[n]) end
+	if type(f.TitleContainer) == "table" then StripAll(f.TitleContainer) end
+	for _, k in ipairs({ "Inset", "InsetRight", "InsetLeft" }) do
+		local i = f[k]
+		if type(i) == "table" then StripAll(i); Off(i.NineSlice); Off(i.Bg) end
+	end
+	-- the night sky, drawn on the window itself (beneath all of its panes)
+	local before = {}
+	for _, r in ipairs({ f:GetRegions() }) do before[r] = true end
+	K:SkinPanel(f, { accent = A, radius = 16 })
+	for _, r in ipairs({ f:GetRegions() }) do if not before[r] then r.optix = true end end
+	-- title and level
+	local title = (type(f.TitleContainer) == "table" and f.TitleContainer.TitleText) or (type(f.TitleText) == "table" and f.TitleText) or _G.CharacterFrameTitleText
+	if title then
+		K.SetFont(title, "head", 15)
+		title:SetTextColor(C.text[1], C.text[2], C.text[3])
+	end
+	local lvl = _G.CharacterLevelText or (type(f.LevelText) == "table" and f.LevelText)
+	if lvl then K.SetFont(lvl, "med", 13) end
+	Close(_G.CharacterFrameCloseButton or (type(f.CloseButton) == "table" and f.CloseButton))
+	for _, n in ipairs(SLOTS) do SkinSlot(_G["Character" .. n .. "Slot"]) end
+	for i = 1, 12 do
+		local t = _G["CharacterFrameTab" .. i]
+		if not t then break end
+		SkinTab(t)
+	end
+	if PanelTemplates_SetTab then hooksecurefunc("PanelTemplates_SetTab", function(fr) if fr == CharacterFrame then PaintTabs() end end) end
+end
+
+function CW.Pass()
+	if not CharacterFrame or not CharacterFrame:IsShown() then return end
+	local ok, err = pcall(function()
+		Frame()
+		for _, c in ipairs({ CharacterFrame:GetChildren() }) do
+			if Ours(c) then Deep(c, 1) end
+		end
+		PaintTabs()
+	end)
+	if not ok and not CW.said then
+		CW.said = true
+		ns.Print("|cffff6060Character window styling stopped after an error|r (/optix bug to report it): " .. tostring(err))
+	end
+end
+
+local function Init()
+	if CW.done or not ns.db or not CharacterFrame then return end
+	CW.done = true
+	if ns.db.global.characterSkin == false or (C_AddOns and C_AddOns.IsAddOnLoaded or IsAddOnLoaded)("ElvUI") then return end
+	-- panes and stat rows are made as they're first shown, so each opening gets a pass
+	local function Soon() C_Timer.After(0, CW.Pass) end
+	CharacterFrame:HookScript("OnShow", Soon)
+	for _, fn in ipairs({ "PaperDollFrame_UpdateStats", "ToggleCharacter", "CharacterFrame_ShowSubFrame" }) do
+		if _G[fn] then hooksecurefunc(fn, Soon) end
+	end
+	if CharacterFrame:IsShown() then Soon() end
+end
+CW.Init = Init
+
+local ev = CreateFrame("Frame")
+ev:RegisterEvent("PLAYER_LOGIN")
+ev:SetScript("OnEvent", function() C_Timer.After(0.3, Init) end)

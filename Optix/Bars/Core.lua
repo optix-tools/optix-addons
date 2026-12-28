@@ -193,6 +193,7 @@ ns.defaults = {
 		scale = 1,
 		lockButtons = true,
 		dialogs = true,              -- quest and gossip windows in Optix style
+		characterSkin = true,        -- the character window (C) in Optix style
 		mountGear = true,            -- swap gear sets when you mount and get off
 		mountSet = "Riding",
 		groundSet = "Default",

@@ -198,6 +198,41 @@ SlashCmdList.OPTIX = function(msg)
 		Mem(10)
 	elseif msg == "debug" then
 		root.UF:DebugAuras()
+	elseif msg:match("^dump") then
+		-- a map of a window's frames and textures, saved for working on its look (/reload writes it out)
+		local name = msg:match("^dump%s+(%S+)") or "CharacterFrame"
+		local f
+		for k, v in pairs(_G) do
+			if type(k) == "string" and k:lower() == name:lower() and type(v) == "table" and v.GetObjectType then f = v break end
+		end
+		if not f then Print("no frame called " .. name) return end
+		local out, n = {}, 0
+		local function keyOf(parent, obj)
+			if not parent then return nil end
+			for k, v in pairs(parent) do if v == obj and type(k) == "string" then return k end end
+		end
+		local function walk(o, parent, depth, path)
+			if n > 4000 or depth > 8 then return end
+			n = n + 1
+			local ok, w, h = pcall(function() return o:GetWidth(), o:GetHeight() end)
+			local line = string.rep("  ", depth) .. (o:GetObjectType() or "?") .. " " .. (o:GetName() or ("." .. (keyOf(parent, o) or "?")))
+				.. string.format(" %dx%d", ok and math.floor((w or 0) + 0.5) or -1, ok and math.floor((h or 0) + 0.5) or -1)
+				.. (o:IsShown() and "" or " hidden")
+			if o.GetDrawLayer then line = line .. " [" .. tostring((o:GetDrawLayer())) .. "]" end
+			if o.GetAtlas and o:GetAtlas() then line = line .. " atlas=" .. tostring(o:GetAtlas())
+			elseif o.GetTexture and o:GetObjectType() == "Texture" then line = line .. " tex=" .. tostring(o:GetTexture()) end
+			if o.GetText and o:GetObjectType() == "FontString" then
+				local t = o:GetText()
+				if t and not (issecretvalue and issecretvalue(t)) then line = line .. ' "' .. t:sub(1, 40) .. '"' end
+			end
+			out[#out + 1] = line
+			if o.GetRegions then for _, r in ipairs({ o:GetRegions() }) do walk(r, o, depth + 1) end end
+			if o.GetChildren then for _, c in ipairs({ o:GetChildren() }) do walk(c, o, depth + 1) end end
+		end
+		walk(f, nil, 0)
+		OptixDevDump = OptixDevDump or {}
+		OptixDevDump[f:GetName() or name] = out
+		Print(#out .. " lines noted for " .. (f:GetName() or name) .. ". Type /reload to write them out.")
 	elseif msg == "help" then
 		K:Help()
 		Print("/optix  settings | bug (report a bug) | unlock | lock | kb (keybinds) | test (frame preview) | reset | debug | debug bags | debug enemies | debug dots | debug forecast | debug casts | debug click | learn | learn reset | mem (addon memory)")

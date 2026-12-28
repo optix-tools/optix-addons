@@ -75,6 +75,8 @@ function O:BuildGeneral()
 	p:Add(self:Check(F, "Lock buttons (hold the move key and drag to move spells)", "global.lockButtons", apply))
 	p:Add(self:Check(F, "Style the quest and gossip windows", "global.dialogs", function() O.reloadNeeded = true O:UpdateFooter() end,
 		"Talking to NPCs, taking and turning in quests: a dark panel with light text instead of parchment. Changing it needs a /reload."))
+	p:Add(self:Check(F, "Style the character window", "global.characterSkin", function() O.reloadNeeded = true O:UpdateFooter() end,
+		"The character window (C) in the Optix night-sky look: same tabs and buttons, and other addons' buttons on it keep working. Changing it needs a /reload."))
 	p:Add(self:Check(F, "Swap gear when I mount and get off", "global.mountGear", function() if ns.MountGear then ns.MountGear.Check() end end,
 		"Puts on one equipment set when you're mounted and another when you're back on foot, however you get off. In combat it waits until combat ends."))
 	p:NewRow()

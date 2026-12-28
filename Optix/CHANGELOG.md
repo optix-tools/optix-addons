@@ -3,6 +3,7 @@
 ### Added
 - **Report a bug from inside the game: `/optix bug`.** It's also at the bottom of the settings sidebar. The window gathers your game version, every Optix addon's version, and any recent errors from Optix addons, and makes a link you paste into your browser. The link opens a bug report on GitHub with all of it already filled in. Nothing is sent from the game, and you can see everything that goes into the report before you submit it.
 - **Optix tells you when it hits an error.** The first time an Optix addon has a Lua error or a blocked action, a line in chat says so and points to `/optix bug`. Optix only notes errors from Optix addons, never other addons, and it works alongside BugSack and the game's own error window.
+- **The character window in the Optix look.** The character window (C) takes the night sky: the stone frame, portrait ring, and parchment give way to the Optix panel, gear slots sit in rounded wells, section titles use the Optix title font, and stats read as soft labels with bright values. It's still the game's own window, so every tab and button works as before, and other addons' buttons on it (Pawn, for one) are left alone. Turn it off under Bars, General ("Style the character window"), then /reload.
 - **Report a bug** in the Titan Panel menu.
 - **Errors survive a /reload.** The last 10 are kept until you clear them in the report window.
 
