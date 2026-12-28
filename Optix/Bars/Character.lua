@@ -65,6 +65,11 @@ local function Decor(f)
 			elseif a and HEADER[a] and r:GetDrawLayer() ~= "HIGHLIGHT" then
 				r:SetAlpha(0)
 				HeaderBar(f)
+			elseif a == "UI-Character-Info-GearSlot-Arrow" and not r.optixTint then
+				-- the arrow by a slot that opens its gear choices: Optix gray-blue instead of gold
+				r.optixTint = true
+				if r.SetDesaturated then r:SetDesaturated(true) end
+				r:SetVertexColor(0.62, 0.74, 0.92, 0.9)
 			elseif a and DIVIDER[a] and not r.optixTint then
 				r.optixTint = true
 				if r.SetDesaturated then r:SetDesaturated(true) end
@@ -155,12 +160,29 @@ local MODEL = { Model = true, PlayerModel = true, DressUpModel = true, ModelScen
 
 local function Deep(f, depth)
 	if not f or depth > 7 or f.optixPanel then return end
-	if isSlot[f] then return end
+	if isSlot[f] then
+		-- the little arrow that opens a slot's gear choices sits in a child frame: Optix gray-blue
+		for _, c in ipairs({ f:GetChildren() }) do
+			if c.GetRegions then
+				for _, r in ipairs({ c:GetRegions() }) do
+					if IsTex(r) and not r.optixTint and Atlas(r) == "UI-Character-Info-GearSlot-Arrow" then
+						r.optixTint = true
+						if r.SetDesaturated then r:SetDesaturated(true) end
+						r:SetVertexColor(0.62, 0.74, 0.92, 0.9)
+					end
+				end
+			end
+		end
+		return
+	end
 	local name = f.GetName and f:GetName()
 	if name and name:match("^Character.+Slot$") then SkinSlot(f) return end
 	if f.GetObjectType then
 		local t = f:GetObjectType()
-		if t == "Slider" or (name and name:find("ScrollBar")) or f.isScrollBar then return end
+		if t == "Slider" or (name and name:find("ScrollBar")) or f.isScrollBar or (type(f.Track) == "table" and type(f.Back) == "table") then
+			if ns.Windows and ns.Windows.SkinScroll then pcall(ns.Windows.SkinScroll, f) end
+			return
+		end
 		-- buttons keep their own art: it's their icon (the sidebar tabs, the model's zoom and turn);
 		-- only the window's named decorations come off them
 		if (t == "Button" or t == "CheckButton") and not f.optixSkinned then
@@ -261,6 +283,17 @@ local function Frame()
 		local t = _G["CharacterFrameTab" .. i]
 		if not t then break end
 		SkinTab(t)
+	end
+	-- the mode tabs down the right side: the game's own look, outlined when not open (as on the professions window)
+	if ns.Windows and ns.Windows.SideTab then
+		for i = 1, 10 do
+			local t = _G["CharacterFrameModeTab" .. i]
+			if t then ns.Windows.SideTab(t) end
+		end
+	end
+	-- the arrow that shows and hides the stats pane
+	if ns.Windows and ns.Windows.Arrow and _G.CharacterFrameRightPaneToggleButton then
+		ns.Windows.Arrow(_G.CharacterFrameRightPaneToggleButton)
 	end
 	-- the stats / titles / equipment tabs at the top right: outlined icons, the open one lit
 	if ns.Windows and ns.Windows.SkinIcon then

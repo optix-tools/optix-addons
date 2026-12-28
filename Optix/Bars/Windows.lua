@@ -204,7 +204,7 @@ local CHROME_ATLAS = { "^UI%-Frame", "^_UI%-Frame", "^UI%-Character%-Info", "^co
 	"^spellbook%-", "^Spellbook%-", "^talents%-background", "^Talent%-", "^collections%-background", "^UI%-HUD%-", "^Options_",
 	"^ui%-frame", "^ClassTrainer", "^Tradeskill", "^QuestLog", "^parchment", "^Parchment", "^BookPage",
 	"^Talents%-inner", "^Talents%-Square%-Box", "^Talents%-Background", "^common%-button%-tertiary", "^newplayertutorial",
-	"^common%-sidetab%-selected", "^uiframe%-", "^_uiframe%-", "^common%-dropdown%-textholder", "^common%-dropdown%-bg" }
+"^uiframe%-", "^_uiframe%-", "^common%-dropdown%-textholder", "^common%-dropdown%-bg" }
 local CHROME_FILE = { "Parchment", "BookFrame", "Spellbook%-Page", "SpellBook%-SkillLineTab", "UI%-Quickslot", "UI%-EmptySlot",
 	"Spellbook%-Parts", "UI%-Character%-General", "UI%-Panel%-Button", "UI%-DialogBox", "PaperDollInfoFrame", "UI%-TalentFrame",
 	"UI%-TrainerFrame", "UI%-TradeSkill", "UI%-MerchantFrame", "UI%-FriendsFrame", "UI%-HonorFrame", "Inbox", "UI%-Macro",
@@ -306,8 +306,17 @@ local function SkinIcon(b)
 	local well = Mine(b:CreateTexture(nil, "BACKGROUND", nil, -7))
 	well:SetTexture(K.media .. "Fill8.tga")
 	if well.SetTextureSliceMargins then well:SetTextureSliceMargins(8, 8, 8, 8) end
-	well:SetPoint("TOPLEFT", icon, "TOPLEFT", -2, 2)
-	well:SetPoint("BOTTOMRIGHT", icon, "BOTTOMRIGHT", 2, -2)
+	if b.optixTabIcon and b.GetObjectType and b:GetObjectType() == "CheckButton" then
+		-- the game sizes these icons unevenly (the equipment tab's is bigger): all the same here
+		icon:ClearAllPoints()
+		icon:SetPoint("TOPLEFT", b, "TOPLEFT", 3, -3)
+		icon:SetPoint("BOTTOMRIGHT", b, "BOTTOMRIGHT", -3, 3)
+		well:SetPoint("TOPLEFT", b, "TOPLEFT", 1, -1)
+		well:SetPoint("BOTTOMRIGHT", b, "BOTTOMRIGHT", -1, 1)
+	else
+		well:SetPoint("TOPLEFT", icon, "TOPLEFT", -2, 2)
+		well:SetPoint("BOTTOMRIGHT", icon, "BOTTOMRIGHT", 2, -2)
+	end
 	local edge = Mine(b:CreateTexture(nil, "OVERLAY", nil, 6))
 	edge:SetTexture(K.media .. "Edge8.tga")
 	if edge.SetTextureSliceMargins then edge:SetTextureSliceMargins(8, 8, 8, 8) end
@@ -322,6 +331,7 @@ local function SkinIcon(b)
 end
 WS.icons = {}
 WS.SkinIcon = SkinIcon
+
 function WS.PaintIcon(b)
 	local e = b.optixIconEdge
 	if not e then return end
@@ -861,6 +871,45 @@ local function ArrowDir(b)
 	end
 end
 
+function WS.Arrow(b)
+	-- an arrow button that flips (show/hide a pane): an Optix chevron that follows the game's arrow
+	if not b or b.optixGlyph then return end
+	Glyph(b, ArrowDir(b) or "prev")
+	local function flip()
+		local d = ArrowDir(b)
+		if b.optixGlyph and d then
+			if d == "prev" then b.optixGlyph:SetTexCoord(1, 0, 0, 1) else b.optixGlyph:SetTexCoord(0, 1, 0, 1) end
+		end
+	end
+	for _, fn in ipairs({ "SetNormalTexture", "SetNormalAtlas" }) do if b[fn] then hooksecurefunc(b, fn, flip) end end
+	b:HookScript("OnClick", function() C_Timer.After(0, flip) end)
+end
+WS.SkinScroll = SkinScroll
+
+-- a side tab (the professions and the character window's mode tabs): the game's own look, the
+-- same on both windows, with an outline traced from the game's frame on the tabs that aren't open
+function WS.SideTab(f)
+	if not f or f.optixSide then return end
+	f.optixSide = true
+	for _, k in ipairs({ "Background", "Icon", "SelectedTexture", "TabGlow", "HighlightTexture" }) do
+		if IsTex(f[k]) then
+			f[k].optix = true
+			if k ~= "TabGlow" then f[k]:SetAlpha(1) end
+		end
+	end
+	local sel = f.SelectedTexture
+	local line = Mine(f:CreateTexture(nil, "OVERLAY", nil, -1))
+	line:SetAtlas("common-sidetab-selected")
+	line:SetAllPoints(sel)
+	if line.SetDesaturated then line:SetDesaturated(true) end
+	line:SetVertexColor(0.62, 0.74, 0.92, 0.45)
+	local function paint() line:SetShown(not sel:IsShown()) end
+	hooksecurefunc(sel, "Show", paint)
+	hooksecurefunc(sel, "Hide", paint)
+	hooksecurefunc(sel, "SetShown", paint)
+	paint()
+end
+
 local MODEL = { Model = true, PlayerModel = true, DressUpModel = true, ModelScene = true, CinematicModel = true, TabardModel = true }
 
 ---------------------------------------------------------------------------
@@ -977,24 +1026,29 @@ function Deep(f, depth)
 	end
 	if MODEL[t] then StripAll(f) end
 	local fkey = KeyOf(f)
-	if IsTex(f.Icon) and (IsTex(f.SelectedTexture) or (fkey and fkey:find("Tab$"))) and not f.optixIcon then
-		-- the game cuts the icon to its tab shape with a mask: square, like the other Optix icons
-		if type(f.Mask) == "table" and f.Icon.RemoveMaskTexture then pcall(f.Icon.RemoveMaskTexture, f.Icon, f.Mask) end
-		if type(f.Mask) == "table" and f.Mask.Hide then f.Mask:Hide() end
-		f.optixTile = true
-		-- rounded corners, the same as the tile's (the character tabs' icons have them in their art)
-		if f.CreateMaskTexture and f.Icon.AddMaskTexture and not f.optixRound then
-			local m = f:CreateMaskTexture(nil, "ARTWORK")
-			if m then m:SetTexture(K.media .. "Fill8.tga", "CLAMPTOBLACKADDITIVE", "CLAMPTOBLACKADDITIVE")
-			m:SetAllPoints(f.Icon)
-			f.Icon:AddMaskTexture(m)
-			f.optixRound = m end
-		end
-		f.Icon:SetTexCoord(0.08, 0.92, 0.08, 0.92)
-		f.optixNoCheck = true
-		SkinIcon(f)
+	if IsTex(f.Icon) and IsTex(f.SelectedTexture) and IsTex(f.Background) then
+		WS.SideTab(f)
+		return
 	end
 	if (name and name:match("Profession%d$")) or (fkey and fkey:match("Profession%d$")) then Card(f) end
+	-- the secondary professions: their spells right under the bar, not pinned to the card's foot
+	if fkey and fkey:match("^SecondaryProfession%d$") and type(f.StatusBar) == "table" and not InCombatLockdown() then
+		local list = {}
+		for _, k in ipairs({ "SpellButton1", "SpellButton2" }) do
+			local b = f[k]
+			if type(b) == "table" and b:IsShown() and b:GetTop() then list[#list + 1] = b end
+		end
+		table.sort(list, function(x, y) return x:GetTop() > y:GetTop() end)
+		local prev = f.StatusBar
+		for i, b in ipairs(list) do
+			if not (b:IsProtected() and InCombatLockdown()) then
+				b:ClearAllPoints()
+				if i == 1 then b:SetPoint("TOPLEFT", f.StatusBar, "BOTTOMLEFT", 0, -16)
+				else b:SetPoint("TOPLEFT", prev, "BOTTOMLEFT", 0, -8) end
+			end
+			prev = b
+		end
+	end
 	SkillBar(f)
 	StripArt(f, true)
 	Decor(f)

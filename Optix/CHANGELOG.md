@@ -15,7 +15,9 @@
   - The game's standard buttons (Filter, Create, Accept), check boxes, and scroll bars take the Optix look, and the gold category bars in recipe lists become quiet bands with a blue edge. The selected row is lit blue.
   - Every one of these windows can be dragged by any empty spot, and it stays where you put it, even when the game opens another window beside it.
   - Dropdown, page, scroll, and step arrows become small Optix chevrons. The spellbook's expand/shrink button is gone. Talent tabs become chips, and the gilded frames and dividers in the talents window give way to thin blue lines.
-  - Icon tabs (the profession side tabs, now with rounded corners instead of the game's cut shape, and the character window's stats and equipment tabs) always have an outline; the open one is lit blue.
+  - The side tabs on the professions and character windows keep the game's beveled look, with a matching outline on the tabs that aren't open. The character window's stats and equipment tabs are all the same size, outlined, with the open one lit blue.
+  - On the professions overview, the cooking, fishing, and first aid spells sit right under their bars instead of at the foot of the card.
+  - The character window's stats scroll bar, the arrow that shows and hides the stats, and the arrows by gear slots take the Optix look.
   - Spell borders, profession side tabs, and reagent slots stay styled when the game redraws them, and the selected tab or side tab is lit blue.
   - The first time each window opens in a session, Optix notes its layout (written out on /reload), which helps finish the look of each window.
   - Windows that load when first opened are styled as they appear. Switch it off under Bars → General → Style the game's other windows (then /reload).
