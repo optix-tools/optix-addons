@@ -1,6 +1,6 @@
 -- Optix Chat
 -- Restyles the game's own chat windows in the Optix night-sky look and makes
--- them easier to read: shorter channel names, timestamps, class colours,
+-- them easier to read: shorter channel names, timestamps, class colors,
 -- clickable web links, your name highlighted, and chat kept across reloads.
 -- It works on the real chat frames, so other chat features keep working.
 local ADDON, ns = ...
@@ -96,7 +96,7 @@ function CH.ApplyCVars()
 	local db = CH.db
 	-- ours replace the game's timestamps, so the game's go off while ours are on
 	SetCVarSaved("showTimestamps", db.stamps ~= "off" and "none" or nil, "showTimestamps")
-	-- "0" makes every chat type colour names by class
+	-- "0" makes every chat type color names by class
 	SetCVarSaved("chatClassColorOverride", db.classColors and "0" or nil, "classColor")
 end
 

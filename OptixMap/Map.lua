@@ -807,7 +807,7 @@ local function ClickZone()
 	end
 	local fit = Fit(zr)
 	-- go to the zone unless you're already well inside it: a big zone (the Barrens, Ashenvale)
-	-- can need little or no zoom from a region view, so it's centred on as well
+	-- can need little or no zoom from a region view, so it's centered on as well
 	local cn, cw = (zr.N0 + zr.N1) / 2, (zr.W0 + zr.W1) / 2
 	local off = math.max(math.abs(view.n - cn) / (zr.N0 - zr.N1), math.abs(view.w - cw) / (zr.W0 - zr.W1))
 	if view.ppy < fit * 0.9 or (view.ppy < fit * 1.6 and off > 0.1) then

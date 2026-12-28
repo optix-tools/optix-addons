@@ -18,7 +18,7 @@
 
 ### Changed
 - **The next-spell box** sits on the night-sky panel, with an orange edge.
-- **One settings window for every Optix addon.** A new night-sky window, in the style of the Optix logos: a sidebar with every Optix addon you have and its sections, and the settings on the right in cards. Checkboxes are now switches, short lists are a row of choices, and sliders and colours are easier to read. Each addon keeps its own accent colour.
+- **One settings window for every Optix addon.** A new night-sky window, in the style of the Optix logos: a sidebar with every Optix addon you have and its sections, and the settings on the right in cards. Checkboxes are now switches, short lists are a row of choices, and sliders and colors are easier to read. Each addon keeps its own accent color.
 - **Search every setting.** Type in the search box at the top of the window to find any setting in any Optix addon; click a result to jump to it.
 - **/optix opens it all.** /optix opens the settings for every Optix addon, and /optix followed by an addon's name goes straight to it: /optix uf, /optix bars, /optix dps, /optix gear, /optix map, /optix questline, /optix angler. Each addon's own command still works.
 - **Settings are split into Suggestions, Rotation, Talents, and Rhythm lane.** Your class's own choices are on the Rotation page, under your priority list, and each rule shows what it does under its name.

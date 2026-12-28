@@ -41,7 +41,7 @@
 
 ### Changed
 - **The close button on the Questline and Gear Inspector windows closes the window** (it was hiding only the header).
-- **Addons with their own window say so.** The settings for Map, Questline, and Gear Inspector have a bold button in the addon's colour at the top of every page ("Open the map", "Open Questline", "Open Gear Inspector"), and the same button sits under the addon's sections in the sidebar.
+- **Addons with their own window say so.** The settings for Map, Questline, and Gear Inspector have a bold button in the addon's color at the top of every page ("Open the map", "Open Questline", "Open Gear Inspector"), and the same button sits under the addon's sections in the sidebar.
 - **The Gear Inspector window and the upgrade note wear the night sky:** the Optix header with Cinzel title, rounded buttons and source chips, and a slightly wider window so item names fit.
 
 ### Fixed
@@ -49,7 +49,7 @@
 
 ### Added
 - **Gear in your bank counts too.** "In your bags" is now "Bags & bank": each time you visit a banker, Gear Inspector notes the gear in your bank (the game only shows it while the bank is open) and weighs it with what you carry. Anything better there shows "in your bank": while the bank is open you can put it on straight from the window; otherwise the button says "In bank" so you know to fetch it. Turn it off in /optix gear: Include gear in my bank.
-- **One settings window for every Optix addon.** A new night-sky window, in the style of the Optix logos: a sidebar with every Optix addon you have and its sections, and the settings on the right in cards. Checkboxes are now switches, short lists are a row of choices, and sliders and colours are easier to read. Each addon keeps its own accent colour.
+- **One settings window for every Optix addon.** A new night-sky window, in the style of the Optix logos: a sidebar with every Optix addon you have and its sections, and the settings on the right in cards. Checkboxes are now switches, short lists are a row of choices, and sliders and colors are easier to read. Each addon keeps its own accent color.
 - **Search every setting.** Type in the search box at the top of the window to find any setting in any Optix addon; click a result to jump to it.
 - **/optix opens it all.** /optix opens the settings for every Optix addon, and /optix followed by an addon's name goes straight to it: /optix uf, /optix bars, /optix dps, /optix gear, /optix map, /optix questline, /optix angler. Each addon's own command still works.
 - **Gear Inspector settings.** The play style it scores for, upgrade notes, tooltip lines, the Best in slot sources, how far ahead to look, choices per slot, and bringing back items you left out.

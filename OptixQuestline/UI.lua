@@ -650,7 +650,7 @@ function QL:RenderChains(f, zone)
 	end
 	if #chains == 0 and #singles == 0 then Note(f, "No quests for you in this zone.") end
 	Y = Y + 6
-	Note(f, "Blue: available now.  Yellow: in your log.  Green: done.  Grey: higher level.  Red: missing an earlier quest.  * given in another zone.")
+	Note(f, "Blue: available now.  Yellow: in your log.  Green: done.  Gray: higher level.  Red: missing an earlier quest.  * given in another zone.")
 end
 
 
@@ -885,7 +885,7 @@ function QL:BuildControls(f)
 	c.toggles = {
 		CheckBox(c, "Skip elite (+) quests", "skipElite"),
 		CheckBox(c, "Skip dungeon quests", "skipDungeon"),
-		CheckBox(c, "Hide grey quests", "hideGrey"),
+		CheckBox(c, "Hide gray quests", "hideGrey"),
 	}
 	c.toggles[1]:SetPoint("LEFT", plus, "RIGHT", 18, 0)
 	c.toggles[2]:SetPoint("LEFT", c.toggles[1], "RIGHT", 14, 0)
@@ -1033,7 +1033,7 @@ function QL:RenderNext(f)
 	if sk.elite > 0 then hidden[#hidden + 1] = sk.elite .. " elite" end
 	if sk.level > 0 then hidden[#hidden + 1] = sk.level .. " above your max level" end
 	if sk.dungeon > 0 then hidden[#hidden + 1] = sk.dungeon .. " dungeon" end
-	if sk.grey > 0 then hidden[#hidden + 1] = sk.grey .. " grey" end
+	if sk.grey > 0 then hidden[#hidden + 1] = sk.grey .. " gray" end
 	if sk.snoozed > 0 then hidden[#hidden + 1] = sk.snoozed .. " skipped for now (/questline unskip)" end
 	Y = Y + 6
 	if #hidden > 0 then Note(f, "Hidden by your filters: " .. table.concat(hidden, ", ") .. ".") end

@@ -1,4 +1,4 @@
--- Optix Map: your party (or raid) on the map, a dot in each one's class colour with their name.
+-- Optix Map: your party (or raid) on the map, a dot in each one's class color with their name.
 -- Positions come from the game the same way yours does: each member's zone and spot on it.
 local _, ns = ...
 local G = ns.Geo

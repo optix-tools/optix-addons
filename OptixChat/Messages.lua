@@ -55,7 +55,7 @@ local function Channels(s)
 end
 
 ---------------------------------------------------------------------------
--- The plain text of a line, outside links, colours, and icons
+-- The plain text of a line, outside links, colors, and icons
 ---------------------------------------------------------------------------
 local CLOSE = { T = "|t", A = "|a", K = "|k" }
 local function MapPlain(s, fn)

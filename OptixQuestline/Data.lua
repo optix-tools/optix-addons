@@ -54,25 +54,26 @@ function D:Ready()
 end
 
 local function Q(id, field)
+	if not (M.DB and M.DB.QueryQuestSingle) then return nil end    -- (Questie isn't ready yet)
 	local ok, v = pcall(M.DB.QueryQuestSingle, id, field)
 	if ok then return v end
 end
 D.Q = Q
 
 local function NPC(id, field)
-	if not M.DB.QueryNPCSingle then return nil end
+	if not (M.DB and M.DB.QueryNPCSingle) then return nil end
 	local ok, v = pcall(M.DB.QueryNPCSingle, id, field)
 	if ok then return v end
 end
 
 local function OBJ(id, field)
-	if not M.DB.QueryObjectSingle then return nil end
+	if not (M.DB and M.DB.QueryObjectSingle) then return nil end
 	local ok, v = pcall(M.DB.QueryObjectSingle, id, field)
 	if ok then return v end
 end
 
 local function ITEM(id, field)
-	if not M.DB.QueryItemSingle then return nil end
+	if not (M.DB and M.DB.QueryItemSingle) then return nil end
 	local ok, v = pcall(M.DB.QueryItemSingle, id, field)
 	if ok then return v end
 end

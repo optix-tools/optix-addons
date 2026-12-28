@@ -8,19 +8,20 @@
   - Add a note there.
   - Clear the marked spot.
   - Zoom out. Shift-right-click still zooms out straight away.
-- **Map notes.** A note is a coloured dot with its title, in one of five colours, with an optional line of text. Notes are kept for every character.
+- **Map notes.** A note is a colored dot with its title, in one of five colors, with an optional line of text. Notes are kept for every character.
   - Point at a note to read it.
   - Click it to point the arrow there.
   - Right-click it to edit or delete it.
   - Switch them off under On the map → Your notes.
 
 ### Changed
+- American spelling throughout: color, gray, centered.
 - "Mark on map" in a quest preview also points Optix Questline's arrow there, when it's installed.
 
 ## [1.1.0] - 2026-12-28
 
 ### Added
-- **The quest list beside the map matches Optix Questline's new quest tracker.** Zones have small fold arrows with their quest count on the right. Each quest shows its level tag in its difficulty colour ([60D] and [60R] when Questline is installed), its objectives indented underneath (finished ones in green), and "Ready to turn in" in green. The game's checkbox is now a small round tracking toggle, and the scroll bar is the slim Optix one.
+- **The quest list beside the map matches Optix Questline's new quest tracker.** Zones have small fold arrows with their quest count on the right. Each quest shows its level tag in its difficulty color ([60D] and [60R] when Questline is installed), its objectives indented underneath (finished ones in green), and "Ready to turn in" in green. The game's checkbox is now a small round tracking toggle, and the scroll bar is the slim Optix one.
 - **Right-click a quest in the list** to track or stop tracking it, show its details, share it with your group, link it in chat, or abandon it (the game asks you to confirm). Shift-click now links it in chat.
 - Linking a quest in chat works even when the message box is closed: it opens on the chat you're in (your whisper, in Optix Chat) with the link in it.
 - **Report a bug from inside the game: `/optix bug`.** It's also at the bottom of the settings sidebar. The window gathers your game version, every Optix addon's version, and any recent errors from Optix addons, and makes a link you paste into your browser. The link opens a bug report on GitHub with all of it already filled in. Nothing is sent from the game, and you can see everything that goes into the report before you submit it.
@@ -37,9 +38,9 @@
 ## [1.0.0] - 2026-12-27
 
 ### Changed
-- **Addons with their own window say so.** The settings for Map, Questline, and Gear Inspector have a bold button in the addon's colour at the top of every page ("Open the map", "Open Questline", "Open Gear Inspector"), and the same button sits under the addon's sections in the sidebar.
+- **Addons with their own window say so.** The settings for Map, Questline, and Gear Inspector have a bold button in the addon's color at the top of every page ("Open the map", "Open Questline", "Open Gear Inspector"), and the same button sits under the addon's sections in the sidebar.
 - **The map window wears the night sky too:** the Optix header with Cinzel title, rounded buttons, and the same look for the quest log beside the map, the boss list, the floor bar, and boss cards.
-- **One settings window for every Optix addon.** A new night-sky window, in the style of the Optix logos: a sidebar with every Optix addon you have and its sections, and the settings on the right in cards. Checkboxes are now switches, short lists are a row of choices, and sliders and colours are easier to read. Each addon keeps its own accent colour.
+- **One settings window for every Optix addon.** A new night-sky window, in the style of the Optix logos: a sidebar with every Optix addon you have and its sections, and the settings on the right in cards. Checkboxes are now switches, short lists are a row of choices, and sliders and colors are easier to read. Each addon keeps its own accent color.
 - **Search every setting.** Type in the search box at the top of the window to find any setting in any Optix addon; click a result to jump to it.
 - **/optix opens it all.** /optix opens the settings for every Optix addon, and /optix followed by an addon's name goes straight to it: /optix uf, /optix bars, /optix dps, /optix gear, /optix map, /optix questline, /optix angler. Each addon's own command still works.
 - **Map settings are split into General, On the map, Quests, and Paths and gathering.** Herbs, ore and fishing pools are a row of three choices instead of a button you click through. The gear on the map still opens them, and so does /omap options.
@@ -125,14 +126,14 @@
 
 ### Added
 - **Marked spots:** clicking a quest in Optix Questline's Next list (or its "Set waypoint") opens Optix Map on where to go (the quest giver to pick it up, where to do it, or where to turn it in), close up, with a blue map pin and the step's name. The pin stays until you right-click it, mark another, or type `/omap unmark`. Other addons can use it too: `OptixMap.Mark(uiMapID, x, y, title, open)`.
-- **The safest path there:** a dashed line on the map (and dotted on the minimap) from you to the marked spot, keeping to roads where it can (from where the game paints its road textures) and steering around hostile mobs (with a wider berth the higher they are above your level, and none for grey ones), cliffs and mountains, and deep water or lava. Mobs come from Questie's data and the ground from the game's own terrain heights. It's found again whenever you wander off it; hover the pin for its length. Turn it (or the minimap part) off in Options.
+- **The safest path there:** a dashed line on the map (and dotted on the minimap) from you to the marked spot, keeping to roads where it can (from where the game paints its road textures) and steering around hostile mobs (with a wider berth the higher they are above your level, and none for gray ones), cliffs and mountains, and deep water or lava. Mobs come from Questie's data and the ground from the game's own terrain heights. It's found again whenever you wander off it; hover the pin for its length. Turn it (or the minimap part) off in Options.
 
 ## [0.1.2] - 2026-12-15
 
 ### Added
-- **Dungeon and raid entrances:** a purple swirl at every dungeon's door and an orange one at every raid's, WoW Forever's new instances included (Dalaran, The Drowned City, Blackmaw Hold, Hyjal Summit and more). Hover for the name and level range (coloured for your level; shared doors like Blackrock Mountain list everything behind them). Click to open its map.
+- **Dungeon and raid entrances:** a purple swirl at every dungeon's door and an orange one at every raid's, WoW Forever's new instances included (Dalaran, The Drowned City, Blackmaw Hold, Hyjal Summit and more). Hover for the name and level range (colored for your level; shared doors like Blackrock Mountain list everything behind them). Click to open its map.
 - **Maps for WoW Forever's new instances** (Blackmaw Hold, The Drowned City, Dalaran, the Hall of Thanes, Ruins of Lordaeron, Shaper's Terrace, Krol'dok Stronghold, Excavation Site: Wetlands): the floor maps players drew for OpenMap, shown from OpenMap's folder when it's installed (enabled or not), credited to their artist, with each instance's bosses listed.
-- **Your party on the map:** a dot in each member's class colour with their name, moving as they move (raids too, as smaller dots). Hover for their level, class and zone; dead or offline members are faded.
+- **Your party on the map:** a dot in each member's class color with their name, moving as they move (raids too, as smaller dots). Hover for their level, class and zone; dead or offline members are faded.
 
 ## [0.1.1] - 2026-12-15
 
@@ -148,9 +149,9 @@ First release: a fast world map for WoW Forever that shows the real world.
 
 ### The world
 - **Real terrain close up:** roads, rivers, cliffs, buildings and towns from the game's own map images. Zoomed out, Blizzard's painted continent takes over.
-- **Real water:** sea, lakes and rivers coloured by their true depth from the game's own map files, with turquoise shallows, deep open ocean, foam along the shore, and lava, fel, slime and swamps in their own colours. Docks, piers and moored ships show through.
+- **Real water:** sea, lakes and rivers colored by their true depth from the game's own map files, with turquoise shallows, deep open ocean, foam along the shore, and lava, fel, slime and swamps in their own colors. Docks, piers and moored ships show through.
 - **Opens on you,** close up, at a zoom you choose in Options. The crosshair button (top right) brings you back and follows you again.
-- **Click a zone to zoom to it,** with Blizzard's zone highlight; zone names with level ranges coloured for your level.
+- **Click a zone to zoom to it,** with Blizzard's zone highlight; zone names with level ranges colored for your level.
 - Your zone and coordinates in the title bar, and the zone and coordinates under the cursor.
 
 ### Quests

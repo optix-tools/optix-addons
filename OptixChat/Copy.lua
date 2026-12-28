@@ -7,7 +7,7 @@ local C = K.C
 local P = {}
 CH.Copy = P
 
--- a chat line as plain text: links keep their words, colours and icons go
+-- a chat line as plain text: links keep their words, colors and icons go
 function P.Plain(s)
 	s = s:gsub("|H.-|h(.-)|h", "%1")
 	s = s:gsub("|c%x%x%x%x%x%x%x%x", ""):gsub("|cn[^:]*:", ""):gsub("|r", "")

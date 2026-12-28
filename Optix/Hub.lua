@@ -17,7 +17,7 @@ local FONT = "Fonts\\ARIALN.TTF"
 -- If that version is still installed, its saved settings were loaded this
 -- session; copy them over, disable it, skip spawning this session, and on
 -- /reload Optix runs with your settings. (Only our own Lumen is touched: it
--- is recognised by its saved settings, not just its name.)
+-- is recognized by its saved settings, not just its name.)
 ---------------------------------------------------------------------------
 local IsLoaded = (C_AddOns and C_AddOns.IsAddOnLoaded) or IsAddOnLoaded
 local Disable = (C_AddOns and C_AddOns.DisableAddOn) or DisableAddOn

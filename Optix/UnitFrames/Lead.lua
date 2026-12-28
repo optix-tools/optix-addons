@@ -189,10 +189,10 @@ function Lead.Pull(cancel)
 	if C_PartyInfo and C_PartyInfo.DoCountdown then
 		-- the game's own countdown: everyone in the group sees the big numbers
 		pcall(C_PartyInfo.DoCountdown, cancel and 0 or Cfg().pull)
-		if cancel then Lead.Warn("Pull cancelled") end
+		if cancel then Lead.Warn("Pull canceled") end
 		return
 	end
-	if cancel then Lead.Warn("Pull cancelled") return end
+	if cancel then Lead.Warn("Pull canceled") return end
 	local n = Cfg().pull
 	Lead.Warn("Pull in " .. n)
 	for s = math.min(5, n - 1), 1, -1 do

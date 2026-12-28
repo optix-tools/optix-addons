@@ -57,7 +57,7 @@ local function BuildMessages()
 	p:Add(K:Dropdown(F, "Timestamps", function() return CH.db.stamps end, function(v) CH.db.stamps = v end,
 		{ { value = "24", text = "14:05" }, { value = "24s", text = "14:05:09" }, { value = "12", text = "2:05 pm" },
 		  { value = "off", text = "None" } }, function() CH.Refresh() end))
-	p:Add(Sw(F, "Class colours for names", "classColors", "Every kind of chat shows names in their class colour."))
+	p:Add(Sw(F, "Class colors for names", "classColors", "Every kind of chat shows names in their class color."))
 	p:Add(Sw(F, "No brackets around names", "noBrackets", "Randy: hi instead of [Randy]: hi."))
 	p:Add(Sw(F, "Clickable web links", "links", "Web addresses turn blue; click one to get it ready to copy."))
 	p:Header("Alerts")

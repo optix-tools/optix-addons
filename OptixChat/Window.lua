@@ -341,7 +341,7 @@ end
 local rows, heads = {}, {}
 
 local function Avatar(row, text, key)
-	-- a soft coloured circle with the first letter, like Teams' initials
+	-- a soft colored circle with the first letter, like Teams' initials
 	local h = 0
 	for i = 1, #key do h = (h * 31 + key:byte(i)) % 997 end
 	local hues = { { 0.49, 0.72, 1 }, { 0.73, 0.61, 1 }, { 0.5, 0.84, 0.69 }, { 1, 0.71, 0.36 }, { 1, 0.55, 0.6 }, { 0.95, 0.85, 0.45 } }

@@ -1,7 +1,7 @@
 -- Optix Map: your notes, and the right-click menu.
 -- Right-click the map (without dragging) for a menu: point the arrow at that spot
 -- (Optix Questline's arrow, or a marked spot without it), add a note there, or
--- zoom out. Notes are coloured dots with their title, kept for every character;
+-- zoom out. Notes are colored dots with their title, kept for every character;
 -- point at one to read it, click it for the arrow, right-click to edit or delete.
 local _, ns = ...
 local G = ns.Geo
@@ -65,10 +65,10 @@ local function Editor()
 	ed.text:SetScript("OnEnterPressed", function() N.Save() end)
 	ed.title:SetScript("OnEscapePressed", function() ed:Hide() end)
 	ed.text:SetScript("OnEscapePressed", function() ed:Hide() end)
-	-- colour dots
+	-- color dots
 	local lab = K:Text(ed, "body", 12, C.muted)
 	lab:SetPoint("TOPLEFT", ed.text, "BOTTOMLEFT", 2, -16)
-	lab:SetText("Colour")
+	lab:SetText("Color")
 	ed.dots = {}
 	for i, key in ipairs(ORDER) do
 		local b = CreateFrame("Button", nil, ed)

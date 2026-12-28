@@ -552,7 +552,7 @@ function K:Dropdown(parent, label, get, set, items, onChange, kind, tip)
 	return f
 end
 
--- colour swatch; get returns a table {r,g,b}; presets (optional) show as dots
+-- color swatch; get returns a table {r,g,b}; presets (optional) show as dots
 function K:Color(parent, label, get, onChange, tip)
 	local f = CreateFrame("Button", nil, parent)
 	f:SetSize(COL_W, 24)
@@ -763,7 +763,7 @@ end
 
 local function EndRow(card)
 	if card.col > 0 then
-		-- centre shorter controls against the tallest one in the row
+		-- center shorter controls against the tallest one in the row
 		for _, c in ipairs(card.row or {}) do
 			local h = c[1]:GetHeight() or 0
 			if h < card.rowH - 2 then

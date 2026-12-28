@@ -33,7 +33,7 @@ local function BuildRoute()
 	g, s = R("skipDungeon")
 	p:Add(K:Switch(F, "Dungeon and raid quests", g, s, Redraw))
 	g, s = R("hideGrey")
-	p:Add(K:Switch(F, "Grey quests", g, s, Redraw, "Too low to be worth much XP"))
+	p:Add(K:Switch(F, "Gray quests", g, s, Redraw, "Too low to be worth much XP"))
 	p:Add(K:Button(F, "Bring skipped quests back", function() SlashCmdList.OPTIXQUESTLINE("unskip") end, nil, false,
 		"Quests you right-clicked and skipped come back into your route."))
 	p:Finish()

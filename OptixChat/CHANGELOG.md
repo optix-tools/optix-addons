@@ -1,5 +1,9 @@
 # Optix Chat
 
+## [0.2.2] - 2026-12-28
+
+- American spelling throughout ("Class colors for names").
+
 ## [0.2.1] - 2026-12-28
 
 - Linking a quest from Optix Questline's tracker or Optix Map opens the message box on the conversation you're in with the link already in it.
@@ -29,7 +33,7 @@ The first build. Optix Chat restyles the game's own chat windows, so docking, mo
 - **Look:** a dark rounded panel behind each chat window, chip tabs with the selected one lit, and a rounded edit box, which can sit above the tabs. Background strength, the Outfit font, and hiding the chat buttons are in the settings.
 - **Channel names:** short ([Guild], [Trade]), letters ([G], [2]), or the game's full names.
 - **Timestamps** in front of every line (14:05, 14:05:09, or 2:05 pm); the game's own timestamps are turned off while these are on, and come back if you turn them off.
-- **Names:** class colours in every kind of chat, and no brackets around names.
+- **Names:** class colors in every kind of chat, and no brackets around names.
 - **Web links** turn blue and are clickable; a click opens a box with the link selected, ready for Ctrl+C.
 - **Your name highlighted** in chat, plus any words you add, with an optional sound when someone says them.
 - **Copy:** a Copy chip when you point at a chat window (or /ochat copy) shows its lines as plain text.

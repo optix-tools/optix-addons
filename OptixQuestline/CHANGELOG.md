@@ -4,6 +4,12 @@ All notable changes to Optix Questline, a Questie companion for World of Warcraf
 
 ## [2.3.0] - 2026-12-28
 
+### Fixed
+- The quest tracker no longer hits an error right after logging in, before Questie's quest database is ready.
+
+### Changed
+- American spelling throughout ("Gray quests").
+
 ### Added
 - **The Optix arrow**, in place of TomTom's.
   - It points the way to your waypoint, with its name, how far it is, and about how long until you're there.
@@ -24,7 +30,7 @@ All notable changes to Optix Questline, a Questie companion for World of Warcraf
 ### Added
 - **An Optix quest tracker**, on the right side of the screen under the minimap, to use in place of Questie's.
   - Your quests are grouped under their zones, as in your quest log. Click a zone to fold it.
-  - Each quest shows its level and dungeon or raid tag ([60D], [60R]) in its difficulty colour, its objectives (finished ones in green), and how far away its next step is.
+  - Each quest shows its level and dungeon or raid tag ([60D], [60R]) in its difficulty color, its objectives (finished ones in green), and how far away its next step is.
   - A finished quest shows "Ready to turn in to" and who to take it to.
   - The header shows how many quests you have (29/40). Click it to fold the whole tracker; drag it to move it.
   - Click a quest for a waypoint to its next step (or its turn-in), shift-click to link it, right-click to track or stop tracking it, show its details (in Optix Map when it's installed), show its chain in Questline, share it with your group, link it, or abandon it (the game asks you to confirm).
@@ -51,11 +57,11 @@ All notable changes to Optix Questline, a Questie companion for World of Warcraf
 
 ### Changed
 - **The close button on the Questline and Gear Inspector windows closes the window** (it was hiding only the header).
-- **Addons with their own window say so.** The settings for Map, Questline, and Gear Inspector have a bold button in the addon's colour at the top of every page ("Open the map", "Open Questline", "Open Gear Inspector"), and the same button sits under the addon's sections in the sidebar.
+- **Addons with their own window say so.** The settings for Map, Questline, and Gear Inspector have a bold button in the addon's color at the top of every page ("Open the map", "Open Questline", "Open Gear Inspector"), and the same button sits under the addon's sections in the sidebar.
 - **The Questline window and the mini guide wear the night sky,** in Questline's gold: the Optix header, rounded buttons and tabs, slim scroll bars, and the right-click menu to match.
 
 ### Added
-- **One settings window for every Optix addon.** A new night-sky window, in the style of the Optix logos: a sidebar with every Optix addon you have and its sections, and the settings on the right in cards. Checkboxes are now switches, short lists are a row of choices, and sliders and colours are easier to read. Each addon keeps its own accent colour.
+- **One settings window for every Optix addon.** A new night-sky window, in the style of the Optix logos: a sidebar with every Optix addon you have and its sections, and the settings on the right in cards. Checkboxes are now switches, short lists are a row of choices, and sliders and colors are easier to read. Each addon keeps its own accent color.
 - **Search every setting.** Type in the search box at the top of the window to find any setting in any Optix addon; click a result to jump to it.
 - **/optix opens it all.** /optix opens the settings for every Optix addon, and /optix followed by an addon's name goes straight to it: /optix uf, /optix bars, /optix dps, /optix gear, /optix map, /optix questline, /optix angler. Each addon's own command still works.
 - **Questline settings.** Route (sort, where, highest level, route length, and what to leave out) and Mini guide (show, lock, stops shown, quests along the way, waypoint, scale, opacity) in one place, along with a button that brings skipped quests back.
@@ -102,7 +108,7 @@ All notable changes to Optix Questline, a Questie companion for World of Warcraf
   - Shows each stop's action, level (with "+" for elites), quest, and distance; the next stop is highlighted. It updates as you move and as you pick up, finish, and turn in quests.
   - Click a stop to set a waypoint; right-click it to open Questline. Hover for objectives, XP, and coordinates.
   - Drag the title to move it. Right-click the title to change the sort, and scroll over it to show more or fewer stops (1 to 10, default 5).
-  - Uses the same filters as What next? (max level, elites, dungeons, grey quests, and area).
+  - Uses the same filters as What next? (max level, elites, dungeons, gray quests, and area).
   - Remembers its position, and whether it was open, between sessions.
   - `/questline mini arrow` keeps a waypoint on your next stop automatically (off by default).
   - More commands: `/questline mini 3` (number of stops), `mini lock` / `mini unlock`, `mini scale 1.2`, and `mini reset` (position).
@@ -114,7 +120,7 @@ All notable changes to Optix Questline, a Questie companion for World of Warcraf
   - **Best route** starts at your position and chooses the stop that earns the most XP for the distance, following each quest from pick up through turn-in. It refreshes as you move.
   - **Sort** by Best route, Most XP, Closest, or Lowest level.
   - **Max level:** choose how far above your level to go (0 to 10 levels; default 2).
-  - **Skip elite (+) quests,** on by default, so you won't be sent to a 39+ quest at level 39 without a group. Also skip dungeon quests and hide grey quests.
+  - **Skip elite (+) quests,** on by default, so you won't be sent to a 39+ quest at level 39 without a group. Also skip dungeon quests and hide gray quests.
   - **Where:** this zone only, or anywhere you can walk on your continent.
   - Hover a stop to see its objectives and map coordinates; click it to set a waypoint to the quest giver, the mobs or objects you need, or the turn-in.
   - Shows how much XP the route earns, about how far you'll travel, how much XP you need to level, and how many quests your filters hid.

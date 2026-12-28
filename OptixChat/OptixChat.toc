@@ -2,7 +2,7 @@
 ## Title: |cff5cabffOptix|r Chat
 ## Notes: Chat laid out like Microsoft Teams, in the Optix night-sky look: channels and whispers in a sidebar, Loot and Combat channels, unread counts, timestamps, clickable links, and chat kept across reloads. /ochat
 ## Author: Alex Levy
-## Version: 0.2.1
+## Version: 0.2.2
 ## IconTexture: Interface\AddOns\OptixChat\Media\Icon
 ## SavedVariables: OptixChatDB
 ## SavedVariablesPerCharacter: OptixChatHistory

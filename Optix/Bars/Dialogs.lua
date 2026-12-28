@@ -40,7 +40,7 @@ end
 -- Buttons: flat dark squares with a light label and an accent on hover
 ---------------------------------------------------------------------------
 -- primary: the way forward (Accept, Continue, Complete), filled with the Optix blue.
--- secondary: the way out (Decline, Cancel, Goodbye), a lighter grey with a visible edge.
+-- secondary: the way out (Decline, Cancel, Goodbye), a lighter gray with a visible edge.
 local LOOK = {
 	primary = { bg = { 0.16, 0.38, 0.68 }, hover = { 0.24, 0.50, 0.86 }, edge = { 0.45, 0.72, 1.0 } },
 	secondary = { bg = { 0.20, 0.21, 0.245 }, hover = { 0.28, 0.295, 0.34 }, edge = { 0.40, 0.42, 0.48 } },

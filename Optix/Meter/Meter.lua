@@ -1,6 +1,6 @@
 -- Optix Meter: a damage meter in the Optix night-sky look.
 -- WoW Forever keeps the numbers itself (damage, healing, and so on, per fight and overall), and
--- every meter just draws them; this one draws them the Optix way: class-coloured bars, rank,
+-- every meter just draws them; this one draws them the Optix way: class-colored bars, rank,
 -- name, amount, per second, and share, in a small window you can move and size. Click the title
 -- for what it shows, the chip beside it for this fight or overall, and Report to send it to chat.
 --

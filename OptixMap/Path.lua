@@ -163,7 +163,7 @@ local function LoadZone(ui)
 	return out
 end
 
--- the highest level that shows grey to you (those don't attack)
+-- the highest level that shows gray to you (those don't attack)
 local function GreyLevel(L)
 	if L <= 5 then return 0 end
 	if L <= 39 then return L - floor(L / 10) - 5 end

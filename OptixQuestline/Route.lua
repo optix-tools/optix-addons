@@ -40,7 +40,7 @@ end
 
 local function IsInstanceQuest(id)
 	for _, fn in ipairs({ "IsDungeonQuest", "IsRaidQuest" }) do
-		if M.DB[fn] then
+		if M.DB and M.DB[fn] then
 			local ok, v = pcall(M.DB[fn], id)
 			if ok and v then return true end
 		end
@@ -159,6 +159,7 @@ local function NearestSpawn(spawns, from)
 end
 
 local function Spawns(kind, id)
+	if not M.DB then return nil end
 	local fn = kind == "npc" and M.DB.QueryNPCSingle or M.DB.QueryObjectSingle
 	if not fn then return nil end
 	local ok, v = pcall(fn, id, "spawns")
@@ -200,7 +201,7 @@ function R.ObjectiveSpot(id, from)
 	-- objects to use
 	for _, c in ipairs(o[2] or {}) do p = NearestOf({ c[1] }, "obj", from, p) end
 	-- items to collect: whoever drops them
-	if M.DB.QueryItemSingle then
+	if M.DB and M.DB.QueryItemSingle then
 		for _, c in ipairs(o[3] or {}) do
 			local okN, npcs = pcall(M.DB.QueryItemSingle, c[1], "npcDrops")
 			local okO, objs = pcall(M.DB.QueryItemSingle, c[1], "objectDrops")
@@ -252,7 +253,7 @@ function R.RoamCount(id)
 	local o = Q(id, "objectives")
 	if type(o) == "table" then
 		for _, c in ipairs(o[1] or {}) do add({ c[1] }) end
-		if M.DB.QueryItemSingle then
+		if M.DB and M.DB.QueryItemSingle then
 			for _, c in ipairs(o[3] or {}) do
 				local ok, npcs = pcall(M.DB.QueryItemSingle, c[1], "npcDrops")
 				if ok and type(npcs) == "table" then add(npcs) end
