@@ -7,7 +7,8 @@
   - Spell, profession, and other icon buttons get rounded wells, and tabs become chips (the open one lit).
   - Skill and progress bars go flat, search boxes get a rounded well, and dark text written for parchment turns light.
   - Each profession on the professions overview sits on its own card, so the sections read apart. Profession skill bars are real Optix bars built like the unit frames' bars (a dark border, a dark track, and the smooth fill), with the skill text centered on them. Unlearn is a quiet word in the card's corner that turns red when you point at it.
-  - All the text in these windows uses the Optix fonts, and the game's gold text turns to the Optix text color.
+  - All the text in these windows uses the Optix fonts, and the game's gold text turns to the Optix text color. Numbers on icons (talent ranks, counts) keep their outline.
+  - A window's search box and its filter arrow sit together under the close button, lined up with it.
   - The close button is the clean Optix one, set in from the corner on the same line as the title, here and on the character window. The button that links a profession in chat is a small Optix "Link" chip.
   - Windows are styled the moment they open, and again right after each click inside, so a new tab or page never shows the game's art first.
   - The game's standard buttons (Filter, Create, Accept), check boxes, and scroll bars take the Optix look, and the gold category bars in recipe lists become quiet bands with a blue edge. The selected row is lit blue.

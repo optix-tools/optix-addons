@@ -104,17 +104,17 @@ end
 -- Text: the Optix fonts throughout; dark ink written for parchment and the game's
 -- gold turn to the Optix text colors
 ---------------------------------------------------------------------------
-local function SetF(fs, kind, size)
-	fs.optixFont = { kind, size }
+local function SetF(fs, kind, size, flags)
+	fs.optixFont = { kind, size, flags }
 	fs.optixSetting = true
-	K.SetFont(fs, kind, size)
+	K.SetFont(fs, kind, size, flags)
 	fs.optixSetting = false
 	if not fs.optixFontHook then
 		fs.optixFontHook = true
 		local function again(self)
 			if self.optixSetting or not self.optixFont then return end
 			self.optixSetting = true
-			K.SetFont(self, self.optixFont[1], self.optixFont[2])
+			K.SetFont(self, self.optixFont[1], self.optixFont[2], self.optixFont[3])
 			self.optixSetting = false
 		end
 		hooksecurefunc(fs, "SetFontObject", again)
@@ -123,10 +123,13 @@ local function SetF(fs, kind, size)
 end
 local function AutoFont(fs)
 	if fs.optixFont or fs.optix then return end
-	local ok, file, size = pcall(fs.GetFont, fs)
+	local ok, file, size, flags = pcall(fs.GetFont, fs)
 	size = ok and tonumber(size) or 12
+	flags = ok and type(flags) == "string" and flags or ""
 	local px = math.floor(size + 0.5)
-	if px >= 17 then SetF(fs, "med", 17)
+	-- numbers on icons (talent ranks, stack counts) keep their outline and get the bolder face
+	if flags:find("OUTLINE") then SetF(fs, "semi", math.max(10, px), flags)
+	elseif px >= 17 then SetF(fs, "med", 17)
 	elseif px >= 14 then SetF(fs, "med", px)
 	else SetF(fs, "body", math.max(10, px)) end
 end
@@ -223,8 +226,9 @@ local function Line(r)
 	line:SetColorTexture(A[1], A[2], A[3], 0.28)
 	if w >= h then
 		line:SetHeight(1)
-		line:SetPoint("LEFT", r, "LEFT", 0, 0)
-		line:SetPoint("RIGHT", r, "RIGHT", 0, 0)
+		local at = h > 12 and "BOTTOM" or ""
+		line:SetPoint(at .. "LEFT", r, at .. "LEFT", 0, h > 12 and math.floor(h * 0.3) or 0)
+		line:SetPoint(at .. "RIGHT", r, at .. "RIGHT", 0, h > 12 and math.floor(h * 0.3) or 0)
 	else
 		line:SetWidth(1)
 		line:SetPoint("TOP", r, "TOP", 0, 0)
@@ -794,6 +798,7 @@ local function Glyph(b, dir, keepText, file0, col)
 		bg:SetSize(sz, sz)
 		bg:SetPoint("CENTER")
 	end
+	b.optixGlyphBg = bg
 	b.optixGlyphEdge = Mine(K:Round(b, "BORDER", "Edge8", C.edge[1], C.edge[2], C.edge[3], 0.3, 7))
 	b.optixGlyphEdge:SetAllPoints(bg)
 	local file = file0 or ((dir == "down" or dir == "up") and "Chevron.tga" or "ChevronRight.tga")
@@ -859,7 +864,12 @@ local function Deep(f, depth)
 		return
 	end
 	if t == "StatusBar" then SkinBar(f) return end
-	if t == "EditBox" then SkinEdit(f) return end
+	if t == "EditBox" then
+		SkinEdit(f)
+		local n = (name or "") .. (KeyOf(f) or "")
+		if WS.cur and n:find("Search") then WS.cur.optixSearch = WS.cur.optixSearch or {}; WS.cur.optixSearch[f] = true end
+		return
+	end
 	if name and name:find("CloseButton$") then Close(f) return end
 	if t == "Button" or t == "CheckButton" then
 		-- buttons keep their own art (it's their icon, or their look): an icon gets a well,
@@ -925,6 +935,7 @@ local function Deep(f, depth)
 		if not f.optixTab and AnyAtlas(f, "dropdown") then
 			local w = Size(f)
 			Glyph(f, "down", w >= 50)
+			if w < 50 and WS.cur then WS.cur.optixDrops = WS.cur.optixDrops or {}; WS.cur.optixDrops[f] = true end
 			for _, r in ipairs({ f:GetRegions() }) do if IsFS(r) then Ink(r) end end
 		elseif dir and not Label(f) then
 			Glyph(f, dir)
@@ -1081,6 +1092,36 @@ local function OpenTab(f)
 	return ""
 end
 
+local function Header(f)
+	if InCombatLockdown() then return end
+	local top, right = f:GetTop(), f:GetRight()
+	if not top then return end
+	for e in pairs(f.optixSearch or {}) do
+		if e:IsVisible() and not e.optixAligned and e:GetTop() and top - e:GetTop() < 110 then
+			local ey = select(2, e:GetCenter())
+			for d in pairs(f.optixDrops or {}) do
+				local dy = d:IsVisible() and select(2, d:GetCenter())
+				if dy and math.abs(dy - ey) < 20 and d:GetLeft() >= e:GetRight() - 12 and d:GetLeft() - e:GetRight() < 40
+					and not (d:IsProtected() or e:IsProtected()) then
+					e.optixAligned = true
+					local y = (f.optixHeadY or -44)
+					d:SetSize(26, 26)
+					d:ClearAllPoints()
+					d:SetPoint("TOPRIGHT", f, "TOPRIGHT", -10, y)
+					e:ClearAllPoints()
+					e:SetHeight(22)
+					e:SetPoint("RIGHT", d, "LEFT", -8, 0)
+					e:SetWidth(math.max(140, (e:GetWidth() or 160)))
+					for _, t in ipairs({ d.optixGlyphBg, d.optixGlyphEdge }) do
+						t:ClearAllPoints()
+						t:SetAllPoints(d)
+					end
+				end
+			end
+		end
+	end
+end
+
 function WS.Pass(f)
 	if not (f and f:IsShown()) then return end
 	f.optixPasses = (f.optixPasses or 0) + 1
@@ -1098,6 +1139,7 @@ function WS.Pass(f)
 		PaintTabs(f)
 	end)
 	WS.cur = nil
+	pcall(Header, f)
 	for _, b in ipairs(WS.icons) do if b:IsVisible() then WS.PaintIcon(b) end end
 	-- the layout after styling, for each tab once it has settled
 	local tab = OpenTab(f)
