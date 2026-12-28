@@ -88,10 +88,47 @@ local SLOTS = { "Head", "Neck", "Shoulder", "Back", "Chest", "Shirt", "Tabard", 
 	"Finger0", "Finger1", "Trinket0", "Trinket1", "MainHand", "SecondaryHand", "Ranged", "Ammo" }
 local isSlot = {}
 
+-- the button beside a slot that opens its gear choices (with the equipment manager): a quiet
+-- rounded strip with an Optix chevron pointing away from the slot, like the other Optix arrows
+local function Popout(slot)
+	local name = slot:GetName()
+	local b = slot.popoutButton or (name and _G[name .. "PopoutButton"])
+	if not b or b.optixPopout then return end
+	b.optixPopout = true
+	local function hide(t)
+		if not t then return end
+		t:SetAlpha(0)
+		hooksecurefunc(t, "SetAlpha", function(self, a) if a ~= 0 and not self.optixZero then self.optixZero = true; self:SetAlpha(0); self.optixZero = false end end)
+	end
+	for _, r in ipairs({ b:GetRegions() }) do if IsTex(r) and not r.optix then hide(r) end end
+	for _, fn in ipairs({ "GetNormalTexture", "GetPushedTexture", "GetHighlightTexture" }) do hide(b[fn] and b[fn](b)) end
+	local bg = Mine(K:Round(b, "BACKGROUND", "Fill8", 1, 1, 1, 0.05, -7))
+	bg:SetPoint("TOPLEFT", 2, -2)
+	bg:SetPoint("BOTTOMRIGHT", -2, 2)
+	local edge = Mine(K:Round(b, "BORDER", "Edge8", C.edge[1], C.edge[2], C.edge[3], 0.3, 7))
+	edge:SetAllPoints(bg)
+	local w, h = b:GetSize()
+	local up = (w or 0) > (h or 0)
+	local g = Mine(K:Icon(b, up and "Chevron.tga" or "ChevronRight.tga", 10, C.muted, "OVERLAY"))
+	g:SetPoint("CENTER")
+	local function aim()
+		local bx, by = b:GetCenter()
+		local sx, sy = slot:GetCenter()
+		if up then g:SetTexCoord(0, 1, 1, 0)                                -- below the weapons: points up
+		elseif bx and sx and bx < sx then g:SetTexCoord(1, 0, 0, 1)         -- left of its slot: points left
+		else g:SetTexCoord(0, 1, 0, 1) end                                  -- right of its slot: points right
+	end
+	aim()
+	b:HookScript("OnShow", aim)
+	b:HookScript("OnEnter", function() g:SetVertexColor(C.text[1], C.text[2], C.text[3]); edge:SetVertexColor(A[1], A[2], A[3], 0.7) end)
+	b:HookScript("OnLeave", function() g:SetVertexColor(C.muted[1], C.muted[2], C.muted[3]); edge:SetVertexColor(C.edge[1], C.edge[2], C.edge[3], 0.3) end)
+end
+
 local function SkinSlot(b)
 	if not b or b.optixSkinned then return end
 	b.optixSkinned = true
 	isSlot[b] = true
+	Popout(b)
 	local name = b:GetName()
 	Off(name and _G[name .. "Frame"])
 	Off(b.SlotFrame)
