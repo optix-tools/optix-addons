@@ -2,6 +2,18 @@
 
 All notable changes to Optix Questline, a Questie companion for World of Warcraft: Forever.
 
+## [2.2.0] - 2026-12-28
+
+### Added
+- **An Optix quest tracker**, on the right side of the screen under the minimap, to use in place of Questie's.
+  - Your quests are grouped under their zones, as in your quest log. Click a zone to fold it.
+  - Each quest shows its level and dungeon or raid tag ([60D], [60R]) in its difficulty colour, its objectives (finished ones in green), and how far away its next step is.
+  - A finished quest shows "Ready to turn in to" and who to take it to.
+  - The header shows how many quests you have (29/40). Click it to fold the whole tracker; drag it to move it.
+  - Click a quest for a waypoint to its next step (or its turn-in), shift-click to link it, right-click for more: waypoint, open in the quest log, show its chain in Questline, or link it.
+  - It turns off Questie's tracker (Questie keeps its map pins and everything else) and hides the game's own, so it's the only one on screen. Both are switches; turning Questie's back on brings it back after a /reload.
+  - Settings under Questline → Quest tracker: all quests or tracked only, by zone or closest first, distances, hiding finished objectives, width, tallest height (it scrolls past that), scale, and background. /questline tracker shows or hides it, and it's in the Titan menu.
+
 ## [2.1.0] - 2026-12-28
 
 ### Added

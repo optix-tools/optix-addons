@@ -63,17 +63,63 @@ local function BuildMini()
 	return p
 end
 
+local function Tr() return QL.Tracker.Settings() end
+local function Tk(key) return function() return Tr()[key] end, function(v) Tr()[key] = v end end
+local function TrRedraw() if QL.Tracker then QL.Tracker.ApplyOthers(); QL.Tracker:Update() end end
+
+local function BuildTracker()
+	local p = K:NewPage("Quest tracker", "Your quests on the right side of the screen, in place of Questie's tracker.")
+	local F = p.frame
+	p:Header("Tracker")
+	p:Add(K:Switch(F, "Show the quest tracker", function() return Tr().shown end,
+		function(v) QL.Tracker:Toggle(v and true or false) end))
+	local g, s = Tk("locked")
+	p:Add(K:Switch(F, "Lock it in place", g, s, TrRedraw, "Unlocked, drag its title to move it."))
+	g, s = Tk("which")
+	p:Add(K:Choice(F, "Show", g, s, { { value = "all", text = "All quests" }, { value = "watched", text = "Tracked only" } }, TrRedraw,
+		"All quests in your log, or only the ones you track (shift-click in the quest log)."))
+	g, s = Tk("order")
+	p:Add(K:Choice(F, "Order", g, s, { { value = "log", text = "By zone" }, { value = "near", text = "Closest first" } }, TrRedraw,
+		"By zone, as in your quest log, or every quest by how close its next step is."))
+	g, s = Tk("distance")
+	p:Add(K:Switch(F, "Distance to each quest", g, s, TrRedraw, "How far away its next step is"))
+	g, s = Tk("hideDone")
+	p:Add(K:Switch(F, "Hide finished objectives", g, s, TrRedraw))
+	p:Add(K:Button(F, "Reset its position", function() QL.Tracker.ResetPosition() end, nil, false, "Back to the top right, under the minimap."))
+	p:Header("Other trackers")
+	g, s = Tk("hideQuestie")
+	p:Add(K:Switch(F, "Turn off Questie's tracker", g, s, TrRedraw,
+		"Questie keeps its map pins and everything else. Turning this back off brings its tracker back after a /reload."))
+	g, s = Tk("hideGame")
+	p:Add(K:Switch(F, "Hide the game's quest tracker", g, s, TrRedraw))
+	p:Header("Look")
+	g, s = Tk("width")
+	p:Add(K:Slider(F, "Width", g, s, 200, 400, 10, TrRedraw))
+	g, s = Tk("maxHeight")
+	p:Add(K:Slider(F, "Tallest it gets", g, s, 200, 900, 20, TrRedraw, function(v) return math.floor(v + 0.5) .. " px" end))
+	g, s = Tk("scale")
+	p:Add(K:Slider(F, "Scale", g, s, 0.6, 1.6, 0.05, TrRedraw, function(v) return string.format("%d%%", math.floor(v * 100 + 0.5)) end))
+	g, s = Tk("alpha")
+	p:Add(K:Slider(F, "Background", g, s, 0, 1, 0.05, TrRedraw, function(v) return string.format("%d%%", math.floor(v * 100 + 0.5)) end))
+	p:Note("Click a quest for a waypoint to its next step, shift-click to link it, right-click for more. Click a zone to fold it. /questline tracker shows or hides it.")
+	p:Finish()
+	return p
+end
+
 K:Register(KEY, {
 	title = "Questline", order = 50, slashWord = "questline", accent = { 0.949, 0.714, 0.196 },
 	version = (C_AddOns and C_AddOns.GetAddOnMetadata or GetAddOnMetadata)(ADDON, "Version"),
 	pages = {
 		{ key = "route", label = "Route", build = BuildRoute },
+		{ key = "tracker", label = "Quest tracker", build = BuildTracker },
 		{ key = "mini", label = "Mini guide", build = BuildMini },
 	},
 	actions = {
 		{ text = "Open Questline", open = true, onClick = function() QL:Toggle() end, tip = "Your route, quest chains, and where to level: Questline has its own window." },
 	},
 	titan = {
+		{ text = function() return (QL.Tracker and QL.Tracker.Settings().shown) and "Hide the quest tracker" or "Show the quest tracker" end,
+			onClick = function() if QL.Tracker then QL.Tracker:Toggle() end end },
 		{ text = function() return (QL.Mini and QL.Mini.Settings().shown) and "Hide the mini guide" or "Show the mini guide" end,
 			onClick = function() if QL.Mini then QL.Mini:Toggle() end end },
 		{ text = "What next? (your route)", onClick = function() QL:ShowNext() end },
