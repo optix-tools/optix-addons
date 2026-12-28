@@ -122,10 +122,19 @@ end
 ---------------------------------------------------------------------------
 -- the art layers of a frame: background and border always; big artwork too (parchment,
 -- book pages, class backdrops), never talent branches and arrows or anything small
-local KEEP = { "Branch", "Arrow", "Icon", "icon", "Highlight", "Glow", "Flash", "Shine", "Cooldown", "Check" }
+local KEEP = { "Branch", "Arrow", "Icon", "icon", "Highlight", "Glow", "Flash", "Shine", "Cooldown", "Check", "Fill", "Flare", "Portrait" }
+local function KeyOf(r)
+	if r.optixKey == nil then
+		r.optixKey = false
+		local p = r.GetParent and r:GetParent()
+		if p then for k, v in pairs(p) do if v == r and type(k) == "string" then r.optixKey = k break end end end
+	end
+	return r.optixKey or nil
+end
 local function Keep(r)
-	local n = r.GetName and r:GetName()
-	if n then for _, k in ipairs(KEEP) do if n:find(k, 1, true) then return true end end end
+	for _, n in ipairs({ r.GetName and r:GetName() or "", KeyOf(r) or "" }) do
+		for _, k in ipairs(KEEP) do if n:find(k, 1, true) then return true end end
+	end
 	return false
 end
 local function StripArt(f, big)
@@ -133,7 +142,9 @@ local function StripArt(f, big)
 	for _, r in ipairs({ f:GetRegions() }) do
 		if IsTex(r) and not r.optix and not Keep(r) then
 			local layer = r:GetDrawLayer()
-			if layer == "BACKGROUND" or layer == "BORDER" then
+			local w, h = Size(r)
+			local iconish = w >= 14 and w <= 72 and math.abs(w - h) <= 4
+			if layer == "BACKGROUND" or (layer == "BORDER" and not iconish) then
 				Gone(r)
 			elseif big and layer == "ARTWORK" then
 				local w, h = Size(r)
@@ -287,6 +298,26 @@ local function SkinBar(s)
 	well:SetPoint("BOTTOMRIGHT", 2, -2)
 	local edge = Mine(K:Round(s, "OVERLAY", "Edge8", C.edge[1], C.edge[2], C.edge[3], 0.3, 7))
 	edge:SetAllPoints(well)
+end
+
+-- a profession skill bar (a frame with Fill, Background and Border art): the fill keeps its
+-- profession color; its gilded frame gives way to a rounded well
+local function SkillBar(f)
+	if f.optixBar then return true end
+	if not (IsTex(f.Fill) and (IsTex(f.Border) or IsTex(f.Background))) then return false end
+	f.optixBar = true
+	Gone(f.Border); Gone(f.Background)
+	local well = Mine(K:Round(f, "BACKGROUND", "Fill8", 1, 1, 1, 0.07, -7))
+	well:SetPoint("TOPLEFT", -2, 2)
+	well:SetPoint("BOTTOMRIGHT", 2, -2)
+	local edge = Mine(K:Round(f, "OVERLAY", "Edge8", C.edge[1], C.edge[2], C.edge[3], 0.3, 7))
+	edge:SetAllPoints(well)
+	local function texts(fr)
+		for _, r in ipairs({ fr:GetRegions() }) do if IsFS(r) then K.SetFont(r, "med", 11); r:SetTextColor(C.text[1], C.text[2], C.text[3]) end end
+	end
+	texts(f)
+	for _, c in ipairs({ f:GetChildren() }) do if c.GetRegions then texts(c) end end
+	return true
 end
 
 -- a search or text box
@@ -614,9 +645,9 @@ end
 local function Card(f)
 	if f.optixCard then return end
 	f.optixCard = true
-	local c = Mine(K:Round(f, "BACKGROUND", "Fill12", 1, 1, 1, 0.035, -8))
-	c:SetPoint("TOPLEFT", -10, 8)
-	c:SetPoint("BOTTOMRIGHT", 10, -8)
+	local c = Mine(K:Round(f, "BACKGROUND", "Fill12", 1, 1, 1, 0.04, -8))
+	c:SetPoint("TOPLEFT", 6, -2)
+	c:SetPoint("BOTTOMRIGHT", -6, 2)
 	local e = Mine(K:Round(f, "BORDER", "Edge12", C.edge[1], C.edge[2], C.edge[3], 0.22, -8))
 	e:SetAllPoints(c)
 end
@@ -634,11 +665,11 @@ end
 local function PaintGlyph(b)
 	if not b.optixGlyph then return end
 	local on = b:IsEnabled()
-	local c = (on and b.optixHot) and C.text or C.muted
+	local c = (on and b.optixHot) and C.text or b.optixGlyphCol or C.muted
 	b.optixGlyph:SetVertexColor(c[1], c[2], c[3], on and 1 or 0.35)
 	b.optixGlyphEdge:SetVertexColor(b.optixHot and on and A[1] or C.edge[1], b.optixHot and on and A[2] or C.edge[2], b.optixHot and on and A[3] or C.edge[3], b.optixHot and on and 0.7 or 0.3)
 end
-local function Glyph(b, dir, keepText)
+local function Glyph(b, dir, keepText, file0, col)
 	if b.optixGlyph then return end
 	for _, r in ipairs({ b:GetRegions() }) do if IsTex(r) and not r.optix then Gone(r) end end
 	for _, fn in ipairs({ "GetNormalTexture", "GetPushedTexture", "GetDisabledTexture", "GetHighlightTexture" }) do
@@ -656,8 +687,9 @@ local function Glyph(b, dir, keepText)
 	end
 	b.optixGlyphEdge = Mine(K:Round(b, "BORDER", "Edge8", C.edge[1], C.edge[2], C.edge[3], 0.3, 7))
 	b.optixGlyphEdge:SetAllPoints(bg)
-	local file = (dir == "down" or dir == "up") and "Chevron.tga" or "ChevronRight.tga"
-	local g = Mine(K:Icon(b, file, 12, C.muted, "OVERLAY"))
+	local file = file0 or ((dir == "down" or dir == "up") and "Chevron.tga" or "ChevronRight.tga")
+	local g = Mine(K:Icon(b, file, file0 and 10 or 12, C.muted, "OVERLAY"))
+	b.optixGlyphCol = col
 	if keepText then g:SetPoint("RIGHT", bg, "RIGHT", -7, 0) else g:SetPoint("CENTER") end
 	if dir == "up" then g:SetTexCoord(0, 1, 1, 0) elseif dir == "prev" then g:SetTexCoord(1, 0, 0, 1) end
 	b.optixGlyph = g
@@ -726,6 +758,10 @@ local function Deep(f, depth)
 		local key
 		local par = f:GetParent()
 		if par then for k, v in pairs(par) do if v == f and type(k) == "string" then key = k break end end end
+		if key == "UnlearnButton" then
+			Glyph(f, nil, false, "Close.tga", { 1, 0.5, 0.45 })
+			return
+		end
 		if key == "MaximizeButton" or key == "MinimizeButton" then
 			-- the spellbook's expand/shrink: not needed
 			Gone(f); f:EnableMouse(false)
@@ -759,7 +795,9 @@ local function Deep(f, depth)
 		return
 	end
 	if MODEL[t] then StripAll(f) end
-	if name and name:match("Profession%d$") then Card(f) end
+	local fkey = KeyOf(f)
+	if (name and name:match("Profession%d$")) or (fkey and fkey:match("Profession%d$")) then Card(f) end
+	if SkillBar(f) then return end
 	StripArt(f, true)
 	Decor(f)
 	Off(f.NineSlice)
@@ -908,13 +946,24 @@ local function Hook(name)
 	local f = _G[name]
 	if hooked[name] or type(f) ~= "table" or not f.HookScript then return end
 	hooked[name] = true
-	local function Soon() C_Timer.After(0, function() WS.Pass(f) end) end
+	-- styled at once, then quickly again while its pages and lists fill in, then each second
+	local t, quick = 0, 0
+	local function Soon()
+		quick = 8
+		WS.Pass(f)
+		C_Timer.After(0, function() WS.Pass(f) end)
+	end
 	f:HookScript("OnShow", Soon)
-	-- lists and pages are filled as they're shown, so an open window gets a pass each second
-	local t = 0
+	-- a click inside (a tab, a side tab, a recipe) changes the page: quick passes again
+	WS.quick = WS.quick or {}
+	WS.quick[f] = function() quick = 8; t = 0.15 end
 	f:HookScript("OnUpdate", function(_, el)
 		t = t + el
-		if t > 1 then t = 0; WS.Pass(f) end
+		if t > (quick > 0 and 0.15 or 1) then
+			t = 0
+			if quick > 0 then quick = quick - 1 end
+			WS.Pass(f)
+		end
 	end)
 	if f:IsShown() then Soon() end
 end
@@ -939,7 +988,10 @@ WS.Init = Init
 local ev = CreateFrame("Frame")
 ev:RegisterEvent("PLAYER_LOGIN")
 ev:RegisterEvent("ADDON_LOADED")
+ev:RegisterEvent("GLOBAL_MOUSE_UP")
 ev:SetScript("OnEvent", function(_, event, arg)
-	if event == "PLAYER_LOGIN" then C_Timer.After(0.4, Init)
+	if event == "GLOBAL_MOUSE_UP" then
+		for f, go in pairs(WS.quick or {}) do if f:IsShown() then go() end end
+	elseif event == "PLAYER_LOGIN" then C_Timer.After(0.4, Init)
 	elseif WS.on then C_Timer.After(0, WS.HookAll) end     -- a window that loads when it's first opened
 end)
