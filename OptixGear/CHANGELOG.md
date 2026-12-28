@@ -11,6 +11,7 @@
 - **Only gear your class can wear is suggested:** your armor type, with mail or plate from level 40, and your weapon types.
 - **Best in slot looks at gear up to 20 levels below yours, plus however far ahead you've set.** Anything older couldn't be the best anyway.
 - Includes 1.0.2's fix, which reads each item's real stats from the game.
+- **Report a bug from inside the game: `/optix bug`.** It gathers your versions and any recent Optix errors into a filled-in GitHub bug report. Nothing is sent from the game.
 
 
 ## [1.0.2] - 2026-12-28

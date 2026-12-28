@@ -2,8 +2,8 @@
 ## Title: |cff5cabffOptix|r
 ## Notes: Clean, modern unit frames and action bars for WoW Forever. /optix to configure.
 ## Author: Alex Levy
-## Version: 3.0.1
-## SavedVariables: OptixUFDB, OptixBarsDB
+## Version: 3.1.0
+## SavedVariables: OptixUFDB, OptixBarsDB, OptixBugLog
 ## OptionalDeps: LibSharedMedia-3.0, Clique, Titan
 ## AddonCompartmentFunc: Optix_OnCompartmentClick
 ## IconTexture: Interface\Icons\Spell_Holy_MagicalSentry

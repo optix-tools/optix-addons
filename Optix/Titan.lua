@@ -80,6 +80,7 @@ local function Fill(menu)
 	end)
 	menu:CreateDivider()
 	menu:CreateButton("Memory use (10 seconds)", function() Slash("OPTIX", "mem") end)
+	menu:CreateButton("Report a bug", function() K:BugReport() end)
 end
 
 local function ShowMenu(owner)

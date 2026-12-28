@@ -200,7 +200,7 @@ SlashCmdList.OPTIX = function(msg)
 		root.UF:DebugAuras()
 	elseif msg == "help" then
 		K:Help()
-		Print("/optix  settings | unlock | lock | kb (keybinds) | test (frame preview) | reset | debug | debug bags | debug enemies | debug dots | debug forecast | debug casts | debug click | learn | learn reset | mem (addon memory)")
+		Print("/optix  settings | bug (report a bug) | unlock | lock | kb (keybinds) | test (frame preview) | reset | debug | debug bags | debug enemies | debug dots | debug forecast | debug casts | debug click | learn | learn reset | mem (addon memory)")
 	elseif not K:Route(msg) then
 		Print("unknown command. |cff5cabff/optix help|r lists them.")
 	end

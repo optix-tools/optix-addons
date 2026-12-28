@@ -18,7 +18,7 @@
 -- page:Add(K:Switch(page.frame, ...)) etc. Controls flow two to a row inside
 -- the card; one marked .full takes the whole row.
 local ADDON = ...
-local VER = 1
+local VER = 2
 local K = _G.OptixKit
 if K and (K.ver or 0) >= VER then return end
 K = K or {}
@@ -1320,6 +1320,22 @@ function K:BuildNav()
 		end
 	end
 	if self.guide and (not self.active or self.collapsed) then self.guide:Hide() end
+	-- report a bug, under the addons
+	if not self.bugLink then
+		local b = CreateFrame("Button", nil, self.nav)
+		b:SetSize(SIDE_W - 21, 28)
+		b.text = self:Text(b, "body", 12, C.dim)
+		b.text:SetPoint("LEFT", 12, 0)
+		b.text:SetText("Report a bug")
+		b:SetScript("OnEnter", function() b.text:SetTextColor(C.text[1], C.text[2], C.text[3]) end)
+		b:SetScript("OnLeave", function() b.text:SetTextColor(C.dim[1], C.dim[2], C.dim[3]) end)
+		b:SetScript("OnClick", function() K:BugReport() end)
+		self.bugLink = b
+	end
+	y = y - 10
+	self.bugLink:ClearAllPoints()
+	self.bugLink:SetPoint("TOPLEFT", 10, y)
+	y = y - 30
 	self.nav:SetHeight(-y + 14)
 end
 
@@ -1797,6 +1813,286 @@ function K:Chip(parent, text, onClick, accent, width, height)
 end
 
 ---------------------------------------------------------------------------
+-- Bug reports: /optix bug
+-- Optix notes any Lua error or blocked action that comes from an Optix addon
+-- (nothing from other addons), and the report window gathers them with your
+-- addon versions into text you can copy and paste into a GitHub issue.
+-- Nothing ever leaves the game unless you copy it yourself.
+---------------------------------------------------------------------------
+K.REPO = "https://github.com/optix-tools/optix-addons"
+K.errors = K.errors or {}
+local MAXERR = 25
+
+local function secret(v) return issecretvalue and issecretvalue(v) end
+local function FromOptix(s)
+	if type(s) ~= "string" or secret(s) then return nil end
+	return s:match("AddOns[\\/](Optix[%w_]*)[\\/]")
+end
+local function Clock() return date and date("%H:%M:%S") or "" end
+
+-- one entry per distinct error, counted
+function K:NoteError(addon, msg, stack, kind)
+	local E = self.errors
+	for _, e in ipairs(E) do
+		if e.msg == msg then
+			e.count = e.count + 1
+			e.last = Clock()
+			return
+		end
+	end
+	table.insert(E, 1, { addon = addon, msg = msg, stack = stack, kind = kind, count = 1, first = Clock(), last = Clock() })
+	while #E > MAXERR do table.remove(E) end
+	if not self.errorSaid then
+		self.errorSaid = true
+		print("|cff5cabffOptix|r: something went wrong in " .. (addon or "Optix") ..
+			". Type |cff5cabff/optix bug|r to see it and send a report.")
+	end
+end
+
+if not K.errHooked and seterrorhandler and geterrorhandler then
+	K.errHooked = true
+	local prev = geterrorhandler()
+	seterrorhandler(function(msg, ...)
+		pcall(function()
+			local stack = debugstack and debugstack(3) or ""
+			-- the file named in the message decides; only when it names none, the call stack
+			local named = type(msg) == "string" and not secret(msg) and msg:match("AddOns[\\/]([%w_]+)[\\/]")
+			local addon
+			if named then addon = named:match("^Optix") and named else addon = FromOptix(stack) end
+			if addon then
+				local lines, n = {}, 0
+				for line in tostring(stack):gmatch("[^\n]+") do
+					if not line:find("^%s*%[C%]") then
+						n = n + 1
+						lines[n] = line:gsub("^%s+", ""):gsub("Interface[\\/]AddOns[\\/]", "")
+						if n >= 8 then break end
+					end
+				end
+				K:NoteError(addon, tostring(msg):gsub("Interface[\\/]AddOns[\\/]", ""), table.concat(lines, "\n"), "error")
+			end
+		end)
+		if prev then return prev(msg, ...) end
+	end)
+	local ev = CreateFrame("Frame")
+	for _, e in ipairs({ "ADDON_ACTION_BLOCKED", "ADDON_ACTION_FORBIDDEN", "ADDON_LOADED", "PLAYER_LOGOUT" }) do pcall(ev.RegisterEvent, ev, e) end
+	ev:SetScript("OnEvent", function(_, event, a1, a2)
+		if event == "ADDON_ACTION_BLOCKED" or event == "ADDON_ACTION_FORBIDDEN" then
+			if type(a1) == "string" and not secret(a1) and a1:match("^Optix") then
+				K:NoteError(a1, (event == "ADDON_ACTION_FORBIDDEN" and "Forbidden action: " or "Blocked action: ") .. tostring(a2), nil, "blocked")
+			end
+		elseif event == "ADDON_LOADED" and a1 == "Optix" then
+			-- what went wrong last session, kept by Optix (so a /reload doesn't lose it)
+			local saved = _G.OptixBugLog
+			if type(saved) == "table" then
+				for i = #saved, 1, -1 do
+					local e = saved[i]
+					if type(e) == "table" and e.msg then
+						e.previous = true
+						table.insert(K.errors, e)
+					end
+				end
+				while #K.errors > MAXERR do table.remove(K.errors) end
+			end
+		elseif event == "PLAYER_LOGOUT" then
+			if C_AddOns and C_AddOns.IsAddOnLoaded and C_AddOns.IsAddOnLoaded("Optix") then
+				local keep = {}
+				for i = 1, math.min(10, #K.errors) do keep[i] = K.errors[i] end
+				_G.OptixBugLog = keep
+			end
+		end
+	end)
+end
+
+local function AddOnList()
+	local optix, other = {}, {}
+	local num = (C_AddOns and C_AddOns.GetNumAddOns or GetNumAddOns)()
+	local info = C_AddOns and C_AddOns.GetAddOnInfo or GetAddOnInfo
+	local loaded = C_AddOns and C_AddOns.IsAddOnLoaded or IsAddOnLoaded
+	local meta = C_AddOns and C_AddOns.GetAddOnMetadata or GetAddOnMetadata
+	for i = 1, num do
+		local name = info(i)
+		if name and loaded(name) then
+			if name:match("^Optix") then
+				optix[#optix + 1] = name .. " " .. tostring(meta(name, "Version") or "?")
+			else
+				other[#other + 1] = name
+			end
+		end
+	end
+	table.sort(optix)
+	table.sort(other)
+	return optix, other
+end
+
+function K:ReportText()
+	local ver, build, _, iface = GetBuildInfo()
+	local _, class = UnitClass("player")
+	local optix, other = AddOnList()
+	local out = {
+		"Game: " .. tostring(ver) .. " (" .. tostring(build) .. "), Interface " .. tostring(iface) .. ", " .. tostring(GetLocale and GetLocale() or ""),
+		"Character: level " .. tostring(UnitLevel("player")) .. " " .. tostring(class),
+		"Optix: " .. (#optix > 0 and table.concat(optix, ", ") or "none"),
+		"Other addons (" .. #other .. "): " .. (#other > 0 and table.concat(other, ", ", 1, math.min(#other, 60)) or "none"),
+		"",
+	}
+	if #self.errors == 0 then
+		out[#out + 1] = "No Optix errors this session."
+	else
+		out[#out + 1] = "Errors (" .. #self.errors .. "):"
+		for _, e in ipairs(self.errors) do
+			out[#out + 1] = string.format("[%s%s] %s%s", e.previous and "last session " or "", e.last or e.first or "",
+				e.count > 1 and ("x" .. e.count .. " ") or "", e.msg)
+			if e.stack and e.stack ~= "" then
+				for line in e.stack:gmatch("[^\n]+") do out[#out + 1] = "    " .. line end
+			end
+		end
+	end
+	return table.concat(out, "\n")
+end
+
+local function Enc(s)
+	return (s:gsub("\r", ""):gsub("[^%w%-%._~]", function(c) return string.format("%%%02X", c:byte()) end))
+end
+
+-- the link to a new, filled-in issue (the report only fits when it's short)
+function K:ReportLink(what, report)
+	local base = self.REPO .. "/issues/new?template=bug_report.yml"
+	local url = base
+	if what and what ~= "" then url = url .. "&what=" .. Enc(what) end
+	local full = url .. "&report=" .. Enc(report)
+	if #full <= 6000 then return full, true end
+	return url, false
+end
+
+local function ScrollBox(self, parent, height, size)
+	local sf = CreateFrame("ScrollFrame", nil, parent)
+	sf:SetHeight(height)
+	local bg = self:Round(sf, "BACKGROUND", "Fill8", C.well[1], C.well[2], C.well[3], 0.75)
+	bg:SetPoint("TOPLEFT", -6, 6)
+	bg:SetPoint("BOTTOMRIGHT", 6, -6)
+	local edge = self:Round(sf, "BORDER", "Edge8", C.edge[1], C.edge[2], C.edge[3], 0.2)
+	edge:SetAllPoints(bg)
+	local e = CreateFrame("EditBox", nil, sf)
+	e:SetMultiLine(true)
+	e:SetAutoFocus(false)
+	if not e:SetFont(K.FONT.body, size or 12, "") then e:SetFont(FALLBACK, size or 12, "") end
+	e:SetTextColor(C.text[1], C.text[2], C.text[3])
+	e:SetScript("OnEscapePressed", e.ClearFocus)
+	sf:SetScrollChild(e)
+	sf:HookScript("OnSizeChanged", function(s, w) e:SetWidth(w) end)
+	sf:EnableMouseWheel(true)
+	sf:SetScript("OnMouseWheel", function(s, d)
+		s:SetVerticalScroll(max(0, min(s:GetVerticalScrollRange(), s:GetVerticalScroll() - d * 40)))
+	end)
+	e:SetScript("OnCursorChanged", function(_, _, y, _, h)
+		local top, hgt = sf:GetVerticalScroll(), sf:GetHeight()
+		y = -y
+		if y < top then sf:SetVerticalScroll(y) elseif y + h > top + hgt then sf:SetVerticalScroll(y + h - hgt) end
+	end)
+	local hit = CreateFrame("Button", nil, sf)
+	hit:SetAllPoints(sf)
+	hit:SetFrameLevel(e:GetFrameLevel() - 1)
+	hit:SetScript("OnClick", function() e:SetFocus() end)
+	sf.edit = e
+	return sf
+end
+
+function K:BugReport()
+	if InCombatLockdown and InCombatLockdown() then
+		print("|cff5cabffOptix|r: the bug report opens after combat.")
+		local f = CreateFrame("Frame")
+		f:RegisterEvent("PLAYER_REGEN_ENABLED")
+		f:SetScript("OnEvent", function(s) s:UnregisterAllEvents(); K:BugReport() end)
+		return
+	end
+	local f = self.bugWin
+	if not f then
+		f = CreateFrame("Frame", "OptixBugReport", UIParent)
+		f:SetSize(660, 600)
+		f:SetPoint("CENTER", 0, 20)
+		f:SetFrameStrata("DIALOG")
+		f:SetToplevel(true)
+		f:EnableMouse(true)
+		f:SetMovable(true)
+		f:SetClampedToScreen(true)
+		tinsert(UISpecialFrames, "OptixBugReport")
+		self:SkinWindow(f, { title = "Report a bug", eyebrow = "OPTIX" })
+		self.bugWin = f
+		local L = 24
+		local W = 660 - L * 2
+		local intro = self:Text(f, "body", 13, C.muted)
+		intro:SetPoint("TOPLEFT", L, -74)
+		intro:SetWidth(W)
+		intro:SetJustifyH("LEFT")
+		intro:SetText("Say what happened, copy the link into your browser, and submit. Optix fills in your versions and any recent Optix errors. Nothing is sent from the game; you see everything that goes in the report.")
+
+		local l1 = self:Text(f, "semi", 13, C.text)
+		l1:SetPoint("TOPLEFT", intro, "BOTTOMLEFT", 0, -16)
+		l1:SetText("1. What happened?")
+		local what = ScrollBox(self, f, 54, 13)
+		what:SetPoint("TOPLEFT", l1, "BOTTOMLEFT", 6, -12)
+		what:SetWidth(W - 12)
+		what.edit:SetWidth(W - 12)
+		local ph = self:Text(what, "body", 13, C.dim)
+		ph:SetPoint("TOPLEFT", 0, 0)
+		ph:SetText("What you were doing, what you expected, and what you saw instead")
+		what.edit:SetScript("OnTextChanged", function(s) ph:SetShown(s:GetText() == ""); if f.Update then f.Update() end end)
+		f.what = what.edit
+
+		local l2 = self:Text(f, "semi", 13, C.text)
+		l2:SetPoint("TOPLEFT", what, "BOTTOMLEFT", -6, -18)
+		l2:SetText("2. Copy this link and paste it into your browser")
+		local link = self:Input(f, 100)
+		link:SetPoint("TOPLEFT", l2, "BOTTOMLEFT", 0, -8)
+		link:SetWidth(W)
+		link:SetScript("OnEditFocusGained", function(s) s:HighlightText() end)
+		link:SetScript("OnMouseUp", function(s) s:SetFocus(); s:HighlightText() end)
+		link:SetScript("OnTextChanged", function(s, user) if user and f.url then s:SetText(f.url); s:HighlightText() end end)
+		f.link = link
+		local hint = self:Text(f, "body", 12, C.dim)
+		hint:SetPoint("TOPLEFT", link, "BOTTOMLEFT", 2, -6)
+		hint:SetWidth(W - 4)
+		hint:SetJustifyH("LEFT")
+		f.hint = hint
+
+		local l3 = self:Text(f, "semi", 13, C.text)
+		l3:SetPoint("TOPLEFT", hint, "BOTTOMLEFT", -2, -16)
+		l3:SetText("The report")
+		local rep = ScrollBox(self, f, 200, 11)
+		rep:SetPoint("TOPLEFT", l3, "BOTTOMLEFT", 6, -12)
+		rep:SetWidth(W - 12)
+		rep.edit:SetWidth(W - 12)
+		rep.edit:SetTextColor(C.body[1], C.body[2], C.body[3])
+		rep.edit:SetScript("OnTextChanged", function(s, user) if user and f.report then s:SetText(f.report) end end)
+		rep.edit:SetScript("OnEditFocusGained", function(s) s:HighlightText() end)
+		f.rep = rep.edit
+
+		local sel = self:Button(f, "Select the report", function() f.rep:SetFocus(); f.rep:HighlightText() end, 170)
+		sel:SetPoint("TOPLEFT", rep, "BOTTOMLEFT", -6, -16)
+		local clr = self:Button(f, "Clear errors", function() wipe(K.errors); _G.OptixBugLog = nil; f.Update() end, 130)
+		clr:SetPoint("LEFT", sel, "RIGHT", 10, 0)
+		local gh = self:Text(f, "body", 12, C.dim)
+		gh:SetPoint("LEFT", clr, "RIGHT", 16, 0)
+		gh:SetText("Ctrl+C copies what's selected")
+
+		function f.Update()
+			f.report = K:ReportText()
+			f.rep:SetText(f.report)
+			local url, fits = K:ReportLink(f.what:GetText(), f.report)
+			f.url = url
+			f.link:SetText(url)
+			f.link:SetCursorPosition(0)
+			f.hint:SetText(fits and "Click the link and press Ctrl+C. It opens a bug report on GitHub with all of this filled in."
+				or "Click the link and press Ctrl+C. The report is too long to fit in a link: once the page opens, select the report below, copy it, and paste it into the form.")
+		end
+		f:SetScript("OnShow", function() f.Update() end)
+	end
+	f:Show()
+	f.Update()
+	if self.Retext then C_Timer.After(0.1, function() K:Retext(f) end) end
+end
+
+---------------------------------------------------------------------------
 -- /optix <addon>: the hub. Optix itself routes its own /optix through
 -- OptixKit:Slash(); without Optix installed, the kit answers /optix.
 ---------------------------------------------------------------------------
@@ -1808,6 +2104,7 @@ function K:Route(msg)
 	msg = strtrim((msg or ""):lower())
 	local word, rest = msg:match("^(%S+)%s*(.*)$")
 	if not word then self:Toggle(); return true end
+	if word == "bug" or word == "bugs" or word == "report" then self:BugReport(); return true end
 	local key = self.aliases[word] or (self.modules[word] and word)
 	if not key then return false end
 	local m = self.modules[key]
@@ -1823,7 +2120,7 @@ function K:Help()
 	local names = {}
 	for _, m in ipairs(self:Sorted()) do names[#names + 1] = m.slashWord or m.key end
 	print("|cff5cabffOptix|r: |cff5cabff/optix|r opens every Optix addon's settings. Straight to one: |cff5cabff/optix " ..
-		table.concat(names, "|r, |cff5cabff/optix ") .. "|r")
+		table.concat(names, "|r, |cff5cabff/optix ") .. "|r. Found a bug? |cff5cabff/optix bug|r")
 end
 
 if not K.slashSet then

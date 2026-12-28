@@ -2,6 +2,12 @@
 
 All notable changes to Optix Angler, a fishing helper for World of Warcraft: Forever.
 
+## [2.1.0] - 2026-12-28
+
+### Added
+- **Report a bug from inside the game: `/optix bug`.** It's also at the bottom of the settings sidebar. The window gathers your game version, every Optix addon's version, and any recent errors from Optix addons, and makes a link you paste into your browser. The link opens a bug report on GitHub with all of it already filled in. Nothing is sent from the game, and you can see everything that goes into the report before you submit it.
+- **Optix tells you when it hits an error.** The first time an Optix addon has a Lua error or a blocked action, a line in chat says so and points to `/optix bug`. Optix only notes errors from Optix addons, never other addons, and it works alongside BugSack and the game's own error window.
+
 ## [2.0.1] - 2026-12-28
 
 ### Fixed
