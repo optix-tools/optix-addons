@@ -228,12 +228,10 @@ K:Register(KEY, {
 		{ key = "rhythm", label = "Rhythm lane", build = BuildRhythm },
 	},
 	actions = {
-		{ text = "Report the meter", onClick = function() if DPS.Meter then DPS.Meter:Toggle() end end },
 		{ text = function() return DPS.db and DPS.db.boxLocked and "Unlock box" or "Lock box" end,
 			onClick = function() DPS.db.boxLocked = not DPS.db.boxLocked; Apply() end },
 	},
 	titan = {
-		{ text = "Report the meter to chat", onClick = function() if DPS.Meter then DPS.Meter:Toggle() end end },
 		{ text = function() return DPS.db and DPS.db.enabled and "Turn suggestions off" or "Turn suggestions on" end,
 			onClick = function() SlashCmdList.OPTIXDPS("toggle") end },
 		{ text = function() return DPS.db and DPS.db.beat and "Hide the rhythm lane" or "Show the rhythm lane" end,
@@ -242,7 +240,6 @@ K:Register(KEY, {
 	slash = function(rest) SlashCmdList.OPTIXDPS(rest) end,
 })
 K:Alias("rotation", KEY)
-if K.Command then K:Command("meter", function(rest) if DPS.Meter then DPS.Meter.Slash(rest) end end) end
 
 local MAP = { rotation = "rotation", talents = "talents", settings = "suggestions" }
 function O:Show(tab) K:Open(KEY, MAP[tab or ""] or tab) end

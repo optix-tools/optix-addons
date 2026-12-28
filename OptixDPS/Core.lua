@@ -235,10 +235,12 @@ SlashCmdList.OPTIXDPS = function(msg)
 	elseif msg == "debug talents" then
 		if DPS.Talents then DPS.Talents:Debug() end
 	elseif msg:match("^report") or msg:match("^meter") then
-		if DPS.Meter then DPS.Meter.Slash(msg:gsub("^%a+%s*", "")) end
+		-- (the meter and its reports are in Optix itself)
+		local MT = _G.Optix and _G.Optix.Meter
+		if MT and MT.ReportSlash then MT.ReportSlash((msg:gsub("^%a+%s*", ""))) else DPS:Print("the meter report is part of Optix: install Optix to use it.") end
 	elseif msg == "why" or msg == "debug" then
 		if DPS.Engine then DPS.Engine:Explain() end
 	else
-		DPS:Print("/optixdps  settings  |  report [damage|dps|healing] [party|raid|guild|say]  the meter to chat  |  lock, unlock, reset  the next-spell box  |  toggle  suggestions on/off  |  rhythm  the rhythm lane on/off  |  talents  your build  |  why  explain the current suggestion")
+		DPS:Print("/optixdps  settings  |  lock, unlock, reset  the next-spell box  |  toggle  suggestions on/off  |  rhythm  the rhythm lane on/off  |  talents  your build  |  why  explain the current suggestion")
 	end
 end

@@ -3,7 +3,7 @@
 ## Notes: Clean, modern unit frames and action bars for WoW Forever. /optix to configure.
 ## Author: Alex Levy
 ## Version: 3.1.0
-## SavedVariables: OptixUFDB, OptixBarsDB, OptixBugLog, OptixDevDump
+## SavedVariables: OptixUFDB, OptixBarsDB, OptixBugLog, OptixDevDump, OptixMeterDB
 ## OptionalDeps: LibSharedMedia-3.0, Clique, Titan
 ## AddonCompartmentFunc: Optix_OnCompartmentClick
 ## IconTexture: Interface\Icons\Spell_Holy_MagicalSentry
@@ -34,5 +34,9 @@ Bars\Character.lua
 Bars\MountGear.lua
 Bars\Leave.lua
 Bars\Options.lua
+
+Meter\Meter.lua
+Meter\Report.lua
+Meter\Options.lua
 
 Titan.lua
