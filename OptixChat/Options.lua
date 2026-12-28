@@ -15,7 +15,7 @@ local function PCT(v) return string.format("%d%%", math.floor(v * 100 + 0.5)) en
 local function BuildLook()
 	local p = K:NewPage("Window", "Chat laid out like Teams: channels and whispers down the side, the conversation on the right.")
 	local F = p.frame
-	p:Header("Layout")
+	p:Header("Chat window")
 	p:Add(K:Choice(F, "Layout", function() return CH.db.mode end, function(v) CH.db.mode = v end,
 		{ { value = "window", text = "Optix window" }, { value = "classic", text = "Game's windows" } },
 		function() CH.Print("the new layout takes effect after a /reload.") end,
