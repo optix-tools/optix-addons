@@ -445,15 +445,31 @@ local function QuestLink(id, index, title, level)
 	return link
 end
 
+local function ActiveBox()
+	local eb = (ChatEdit_GetActiveWindow and ChatEdit_GetActiveWindow()) or rawget(_G, "ACTIVE_CHAT_EDIT_BOX")
+	if eb and eb.IsShown and eb:IsShown() and eb.Insert then return eb end
+end
+
 local function InsertLink(link)
 	if not link then return false end
-	if ChatEdit_InsertLink and ChatEdit_InsertLink(link) then return true end
-	-- the message box is closed: open it (in Optix Chat, on the conversation you're in) and try again
+	local eb = ActiveBox()
+	if eb then eb:Insert(link) return true end
+	-- the message box is closed: open it (in Optix Chat, on the conversation you're in), then
+	-- put the link in once it's open
 	local oc = rawget(_G, "OptixChat")
 	if oc and oc.Win and oc.Win.OpenCompose and oc.db and oc.db.mode == "window" then oc.Win.OpenCompose()
 	elseif ChatFrame_OpenChat then ChatFrame_OpenChat("")
 	elseif ChatFrameUtil and ChatFrameUtil.OpenChat then ChatFrameUtil.OpenChat("") end
-	return ChatEdit_InsertLink and ChatEdit_InsertLink(link) or false
+	local function put()
+		local box = ActiveBox() or (ChatEdit_ChooseBoxForSend and ChatEdit_ChooseBoxForSend())
+		if box and box.Insert then
+			box:Insert(link)
+			if box.SetFocus then box:SetFocus() end
+			return true
+		end
+	end
+	if not put() then C_Timer.After(0, put) end
+	return true
 end
 
 local function OpenLog(q)
