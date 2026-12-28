@@ -6,16 +6,16 @@
   - Parchment, stone, and gilded borders give way to the night sky, with the Optix title and close button.
   - Spell, profession, and other icon buttons get rounded wells, and tabs become chips (the open one lit).
   - Skill and progress bars go flat, search boxes get a rounded well, and dark text written for parchment turns light.
-  - Each profession on the professions overview sits on its own card, so the sections read apart. Profession skill bars are real Optix bars built like the unit frames' bars (a dark border, a dark track, and the smooth fill), with the skill text centered on them. Unlearn is a quiet word in the card's corner that turns red when you point at it.
+  - Each profession on the professions overview sits on its own card, so the sections read apart. Profession skill bars are real Optix bars built like the unit frames' bars (a dark border, a dark track, and the smooth fill), with the skill text centered on them in a larger size. Unlearn is a quiet word in the card's corner that turns red when you point at it.
   - All the text in these windows uses the Optix fonts, and the game's gold text turns to the Optix text color. Numbers on icons (talent ranks, counts) keep their outline.
   - A window's search box and its filter arrow sit together under the close button, lined up with it.
-  - The close button is the clean Optix one, set in from the corner on the same line as the title, here and on the character window. The button that links a profession in chat is a small Optix "Link" chip.
+  - The close button is the clean Optix one, set in from the corner on the same line as the title, here and on the character window. The button that links a profession in chat is an Optix "Link" button, the height of the skill bar, right beside it.
   - Each piece of a window is styled on its own, so a problem with one piece can't leave the rest of the window in the game's look.
   - Windows are styled the moment they open, and again right after each click inside, so a new tab or page never shows the game's art first.
   - The game's standard buttons (Filter, Create, Accept), check boxes, and scroll bars take the Optix look, and the gold category bars in recipe lists become quiet bands with a blue edge. The selected row is lit blue.
   - Every one of these windows can be dragged by any empty spot, and it stays where you put it, even when the game opens another window beside it.
   - Dropdown, page, scroll, and step arrows become small Optix chevrons. The spellbook's expand/shrink button is gone. Talent tabs become chips, and the gilded frames and dividers in the talents window give way to thin blue lines.
-  - The side tabs on the professions and character windows keep the game's beveled look, with a matching outline on the tabs that aren't open. The character window's stats and equipment tabs are all the same size, outlined, with the open one lit blue.
+  - The side tabs on the professions and character windows keep the game's beveled look (on the professions window, with a black frame instead of bronze), with a matching outline on the tabs that aren't open. The character window's stats and equipment tabs are all the same size, outlined, with the open one lit blue.
   - On the professions overview, the cooking, fishing, and first aid spells sit right under their bars instead of at the foot of the card.
   - The character window's stats scroll bar, the arrow that shows and hides the stats, and the buttons beside each gear slot that open its gear choices (with the equipment manager) take the Optix look: a quiet rounded strip with a chevron pointing away from the slot.
   - Spell borders, profession side tabs, and reagent slots stay styled when the game redraws them, and the selected tab or side tab is lit blue.

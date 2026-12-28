@@ -403,8 +403,9 @@ local function SkillBar(f)
 	h.optix = true
 	h:SetPoint("LEFT", f, "LEFT", 0, 0)
 	h:SetPoint("RIGHT", f, "RIGHT", 0, 0)
-	h:SetHeight(16)
+	h:SetHeight(22)
 	h:SetFrameLevel(f:GetFrameLevel() + 3)
+	f.optixHolder = h
 	local border = h:CreateTexture(nil, "BACKGROUND", nil, -8)
 	border:SetColorTexture(0, 0, 0, 0.9)
 	border:SetAllPoints()
@@ -420,7 +421,7 @@ local function SkillBar(f)
 	bg:SetTexture(SMOOTH)
 	bg:SetVertexColor(WS.BAR[1] * 0.2, WS.BAR[2] * 0.2, WS.BAR[3] * 0.2, 1)
 	bg:SetAllPoints()
-	local txt = K:Text(bar, "med", 11, C.text, "OVERLAY")
+	local txt = K:Text(bar, "med", 13, C.text, "OVERLAY")
 	txt:SetPoint("CENTER", bar, "CENTER", 0, 0)
 	txt:SetJustifyH("CENTER")
 	txt:SetJustifyV("MIDDLE")
@@ -888,9 +889,14 @@ WS.SkinScroll = SkinScroll
 
 -- a side tab (the professions and the character window's mode tabs): the game's own look, the
 -- same on both windows, with an outline traced from the game's frame on the tabs that aren't open
-function WS.SideTab(f)
+function WS.SideTab(f, black)
 	if not f or f.optixSide then return end
 	f.optixSide = true
+	if black and IsTex(f.Background) then
+		-- the game's frame, its bronze turned black
+		if f.Background.SetDesaturated then f.Background:SetDesaturated(true) end
+		f.Background:SetVertexColor(0.09, 0.09, 0.11)
+	end
 	for _, k in ipairs({ "Background", "Icon", "SelectedTexture", "TabGlow", "HighlightTexture" }) do
 		if IsTex(f[k]) then
 			f[k].optix = true
@@ -947,7 +953,8 @@ function Deep(f, depth)
 		local par = f:GetParent()
 		if par then for k, v in pairs(par) do if v == f and type(k) == "string" then key = k break end end end
 		if key == "LinkButton" or (IsTex(f.Icon) and Atlas(f.Icon) == "common-icon-chatlink") then
-			-- "link this profession in chat": a small Optix chip that says Link
+			-- "link this profession in chat": an Optix button (the look of Create and Filter), the
+			-- bar's height, just right of the bar
 			if not f.optixLink then
 				f.optixLink = true
 				for _, r in ipairs({ f:GetRegions() }) do if IsTex(r) and not r.optix then Gone(r) end end
@@ -955,17 +962,27 @@ function Deep(f, depth)
 					local x = f[fn] and f[fn](f)
 					if x then Gone(x) end
 				end
-				f:SetSize(40, 18)
-				local bg = Mine(K:Round(f, "BACKGROUND", "Fill8", 1, 1, 1, 0.05, -7))
+				local bg = Mine(K:Round(f, "BACKGROUND", "Fill8", A[1], A[2], A[3], 0.2, -7))
 				bg:SetAllPoints()
-				local edge = Mine(K:Round(f, "BORDER", "Edge8", C.edge[1], C.edge[2], C.edge[3], 0.4, 7))
+				local edge = Mine(K:Round(f, "BORDER", "Edge8", A[1], A[2], A[3], 0.36, 7))
 				edge:SetAllPoints()
-				local txt = K:Text(f, "med", 11, C.muted)
+				local txt = K:Text(f, "med", 12, C.text)
 				txt.optix = true
 				txt:SetPoint("CENTER")
 				txt:SetText("Link")
-				f:HookScript("OnEnter", function() txt:SetTextColor(C.text[1], C.text[2], C.text[3]); edge:SetVertexColor(A[1], A[2], A[3], 0.7) end)
-				f:HookScript("OnLeave", function() txt:SetTextColor(C.muted[1], C.muted[2], C.muted[3]); edge:SetVertexColor(C.edge[1], C.edge[2], C.edge[3], 0.4) end)
+				f:HookScript("OnEnter", function() bg:SetVertexColor(A[1], A[2], A[3], 0.34); edge:SetVertexColor(A[1], A[2], A[3], 0.7) end)
+				f:HookScript("OnLeave", function() bg:SetVertexColor(A[1], A[2], A[3], 0.2); edge:SetVertexColor(A[1], A[2], A[3], 0.36) end)
+			end
+			-- next to the skill bar beside it
+			if not InCombatLockdown() and par then
+				for _, c in ipairs({ par:GetChildren() }) do
+					if c.optixHolder and c.optixHolder:IsShown() then
+						f:SetSize(56, 22)
+						f:ClearAllPoints()
+						f:SetPoint("LEFT", c.optixHolder, "RIGHT", 8, 0)
+						break
+					end
+				end
 			end
 			return
 		end
@@ -1027,7 +1044,7 @@ function Deep(f, depth)
 	if MODEL[t] then StripAll(f) end
 	local fkey = KeyOf(f)
 	if IsTex(f.Icon) and IsTex(f.SelectedTexture) and IsTex(f.Background) then
-		WS.SideTab(f)
+		WS.SideTab(f, true)
 		return
 	end
 	if (name and name:match("Profession%d$")) or (fkey and fkey:match("Profession%d$")) then Card(f) end
