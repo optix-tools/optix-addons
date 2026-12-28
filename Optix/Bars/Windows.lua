@@ -267,7 +267,7 @@ local function SkinIcon(b)
 	local n = b.GetName and b:GetName()
 	Off(n and _G[n .. "SlotFrame"]); Off(b.SlotFrame); Off(b.SlotBorder); Off(b.BorderFrame)
 	for _, k in ipairs({ "Border", "SquareBackground", "SquareBackgroundActive", "SquareBackgroundActiveGlow", "SlotBackground",
-		"IconBorder", "BorderShadow", "IconHighlight", "BorderSheen" }) do
+		"IconBorder", "BorderShadow", "IconHighlight", "BorderSheen", "HighlightTexture", "TabGlow", "Background" }) do
 		local t = b[k]
 		if IsTex(t) and t ~= icon then
 			local at = Atlas(t)
@@ -360,44 +360,63 @@ local function SkinBar(s)
 end
 
 WS.BAR = { 0.30, 0.58, 0.95 }
--- a profession skill bar (a frame with Fill, Background and Border art): the fill keeps its
--- profession color; its gilded frame gives way to a rounded well
+-- a profession skill bar (a frame with Fill, Background and Border art). The game's fill is
+-- an animated flipbook, so it gives way to an Optix bar built like the unit frames' bars:
+-- a dark border, a dark track and the smooth fill, with the text centered on it
 local function SkillBar(f)
 	if f.optixBar then return true end
 	if not (IsTex(f.Fill) and (IsTex(f.Border) or IsTex(f.Background))) then return false end
 	f.optixBar = true
-	Gone(f.Border); Gone(f.Background); Gone(f.Flare)
-	local fill = f.Fill
-	local function flat(t)
-		if t.optixSetting then return end
-		t.optixSetting = true
-		t:SetTexture(SMOOTH)
-		t:SetTexCoord(0, 1, 0, 1)
-		t:SetVertexColor(WS.BAR[1], WS.BAR[2], WS.BAR[3], 1)
-		t.optixSetting = false
+	Gone(f.Border); Gone(f.Background); Gone(f.Flare); Gone(f.Fill)
+	local src = type(f.Rank) == "table" and f.Rank.Text or nil
+	if not IsFS(src) then
+		for _, c in ipairs({ f:GetChildren() }) do
+			for _, r in ipairs({ c:GetRegions() }) do if IsFS(r) then src = r end end
+		end
 	end
-	flat(fill)
-	hooksecurefunc(fill, "SetAtlas", flat)
-	hooksecurefunc(fill, "SetTexture", flat)
-	f:SetHeight(16)
-	local well = Mine(K:Round(f, "BACKGROUND", "Fill8", 0, 0, 0, 0.55, -8))
-	well:SetPoint("TOPLEFT", f, "TOPLEFT", -2, 2)
-	well:SetPoint("BOTTOMRIGHT", f, "BOTTOMRIGHT", 2, -2)
-	local track = Mine(f:CreateTexture(nil, "BACKGROUND", nil, -6))
-	track:SetTexture(SMOOTH)
-	track:SetVertexColor(WS.BAR[1] * 0.22, WS.BAR[2] * 0.22, WS.BAR[3] * 0.22, 1)
-	track:SetAllPoints(f)
-	-- the fill sits exactly on the track
-	fill:ClearAllPoints()
-	fill:SetPoint("TOPLEFT", f, "TOPLEFT", 0, 0)
-	fill:SetPoint("BOTTOMRIGHT", f, "BOTTOMRIGHT", 0, 0)
-	local edge = Mine(K:Round(f, "OVERLAY", "Edge8", C.edge[1], C.edge[2], C.edge[3], 0.3, 7))
-	edge:SetAllPoints(well)
-	local function texts(fr)
-		for _, r in ipairs({ fr:GetRegions() }) do if IsFS(r) then SetF(r, "med", 11); r:SetTextColor(C.text[1], C.text[2], C.text[3]) end end
+	local h = CreateFrame("Frame", nil, f)
+	h.optix = true
+	h:SetPoint("LEFT", f, "LEFT", 0, 0)
+	h:SetPoint("RIGHT", f, "RIGHT", 0, 0)
+	h:SetHeight(16)
+	h:SetFrameLevel(f:GetFrameLevel() + 3)
+	local border = h:CreateTexture(nil, "BACKGROUND", nil, -8)
+	border:SetColorTexture(0, 0, 0, 0.9)
+	border:SetAllPoints()
+	local bar = CreateFrame("StatusBar", nil, h)
+	bar.optix = true
+	bar:SetPoint("TOPLEFT", 1, -1)
+	bar:SetPoint("BOTTOMRIGHT", -1, 1)
+	bar:SetStatusBarTexture(SMOOTH)
+	bar:SetStatusBarColor(WS.BAR[1], WS.BAR[2], WS.BAR[3])
+	bar:SetMinMaxValues(0, 1)
+	bar:SetValue(0)
+	local bg = bar:CreateTexture(nil, "BACKGROUND")
+	bg:SetTexture(SMOOTH)
+	bg:SetVertexColor(WS.BAR[1] * 0.2, WS.BAR[2] * 0.2, WS.BAR[3] * 0.2, 1)
+	bg:SetAllPoints()
+	local txt = K:Text(bar, "med", 11, C.text, "OVERLAY")
+	txt:SetPoint("CENTER", bar, "CENTER", 0, 0)
+	txt:SetJustifyH("CENTER")
+	txt:SetJustifyV("MIDDLE")
+	txt:SetShadowOffset(1, -1)
+	txt:SetShadowColor(0, 0, 0, 0.9)
+	local function read()
+		local t = src and src:GetText()
+		if not t or (issecretvalue and issecretvalue(t)) then return end
+		txt:SetText(t)
+		local v, m = t:match("(%d+)%s*/%s*(%d+)")
+		v, m = tonumber(v), tonumber(m)
+		if v and m and m > 0 then bar:SetMinMaxValues(0, m); bar:SetValue(v) end
 	end
-	texts(f)
-	for _, c in ipairs({ f:GetChildren() }) do if c.GetRegions then texts(c) end end
+	if src then
+		Gone(src)
+		hooksecurefunc(src, "SetText", read)
+		if src.SetFormattedText then hooksecurefunc(src, "SetFormattedText", read) end
+	end
+	f:HookScript("OnShow", read)
+	read()
+	f.optixSkill = read
 	return true
 end
 
@@ -910,6 +929,12 @@ local function Deep(f, depth)
 	end
 	if MODEL[t] then StripAll(f) end
 	local fkey = KeyOf(f)
+	if IsTex(f.Icon) and (IsTex(f.SelectedTexture) or (fkey and fkey:find("Tab$"))) and not f.optixIcon then
+		if IsTex(f.Mask) and f.Icon.RemoveMaskTexture then pcall(f.Icon.RemoveMaskTexture, f.Icon, f.Mask) end
+		f.Icon:SetTexCoord(0.08, 0.92, 0.08, 0.92)
+		f.optixNoCheck = true
+		SkinIcon(f)
+	end
 	if (name and name:match("Profession%d$")) or (fkey and fkey:match("Profession%d$")) then Card(f) end
 	SkillBar(f)
 	StripArt(f, true)
