@@ -158,11 +158,15 @@ function AR.RemoveAt(map, x, y)
 	end
 end
 
-function AR.Remove(p)
+-- arrived = true moves the arrow on to the next closest waypoint; clearing one yourself doesn't
+function AR.Remove(p, arrived)
 	TomTomRemove(p)
 	local list = Points()
 	for i = #list, 1, -1 do if list[i] == p then table.remove(list, i) end end
-	if AR.cur == p then AR.cur = nil; AR.PickNext() end
+	if AR.cur == p then
+		AR.cur = nil
+		if arrived then AR.PickNext() else AR.Show() end
+	end
 end
 
 function AR.Clear()
@@ -356,7 +360,7 @@ function AR.Update()
 		if GetTime() - arrivedAt > 2.5 then
 			arrivedAt = nil
 			wipe(samples)
-			AR.Remove(p)
+			AR.Remove(p, true)
 			return
 		end
 	else
@@ -497,6 +501,8 @@ local function TakeTomTom()
 		hooked = true
 		hooksecurefunc(tt, "AddWaypoint", function(_, map, x, y, opts)
 			if not AR.Settings().takeTomTom or AR.adding then return end
+			-- (TomTom restoring the waypoints it saved, at login: not something you just asked for)
+			if type(opts) == "table" and opts.silent and opts.from == "Anon" then return end
 			if type(map) == "number" and type(x) == "number" and type(y) == "number" then
 				AR.Set(map, x, y, type(opts) == "table" and opts.title or nil, "tomtom")
 			end
@@ -517,6 +523,16 @@ E:RegisterEvent("ADDON_LOADED")
 E:RegisterEvent("ZONE_CHANGED_NEW_AREA")
 E:SetScript("OnEvent", function(_, event, arg)
 	if event == "PLAYER_LOGIN" then
+		local opt = AR.Settings()
+		if not opt.tomtomCleaned then
+			opt.tomtomCleaned = true
+			local list, gone = Points(), {}
+			for i = #list, 1, -1 do
+				if list[i].source == "tomtom" then gone[#gone + 1] = list[i]; table.remove(list, i) end
+			end
+			-- (TomTom may not have its saved waypoints back yet: cleared there a little later too)
+			C_Timer.After(6, function() for _, p in ipairs(gone) do TomTomRemove(p) end end)
+		end
 		Build()
 		TakeWay()
 		TakeTomTom()

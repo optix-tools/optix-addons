@@ -22,7 +22,7 @@ All notable changes to Optix Questline, a Questie companion for World of Warcraf
   - `/way list` and `/way clear`
   - `/oway` does the same, whatever else is installed.
 - **Takes over TomTom's waypoints.** Waypoints other addons (Questie, say) send to TomTom point the Optix arrow instead, and TomTom's own arrow stays hidden. Both can be switched off, which hands /way back to TomTom.
-- Clearing a waypoint clears TomTom's copy too, so TomTom doesn't put it back at the next login.
+- Clearing a waypoint clears TomTom's copy too, so TomTom doesn't put it back at the next login. Clearing one yourself hides the arrow instead of moving it to another saved waypoint; arriving still moves it on to the next closest. Waypoints TomTom restores at login aren't taken as new ones.
 - Your waypoints are kept across reloads and logins, per character. Point at the arrow to see them all. Right-click it to clear one, point to the next closest, or lock it.
 - Settings under Questline → Arrow: show it, lock it, time until you're there, how close counts as there, scale, opacity, /way, and TomTom.
 
