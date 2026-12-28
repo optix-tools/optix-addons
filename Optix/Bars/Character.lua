@@ -365,6 +365,45 @@ function CW.Pass()
 	end
 end
 
+-- the gear choices that open beside a slot (EquipmentFlyoutFrame, outside the window): the Optix
+-- navy panel behind them, each choice in a gear-slot well, and the highlight on the slot in Optix blue
+local function Flyout()
+	local f = _G.EquipmentFlyoutFrame
+	if not f then return end
+	local bf = f.buttonFrame or _G.EquipmentFlyoutFrameButtons
+	if bf and not bf.optixPanel then
+		bf.optixPanel = true
+		StripAll(bf)
+		local before = {}
+		for _, r in ipairs({ bf:GetRegions() }) do before[r] = true end
+		K:SkinPanel(bf, { accent = A, radius = 8, stars = false, glow = false })
+		for _, r in ipairs({ bf:GetRegions() }) do if not before[r] then r.optix = true end end
+	end
+	if bf and bf.GetRegions then
+		-- the game draws its frame pieces as it sizes the panel: keep them off
+		for _, r in ipairs({ bf:GetRegions() }) do if IsTex(r) and not r.optix then r:SetAlpha(0) end end
+	end
+	for _, r in ipairs({ f:GetRegions() }) do
+		if IsTex(r) and not r.optix and not r.optixTint then
+			r.optixTint = true
+			if r.SetDesaturated then r:SetDesaturated(true) end
+			r:SetVertexColor(A[1], A[2], A[3], 0.9)
+		end
+	end
+	local hl = f.Highlight or _G.EquipmentFlyoutFrameHighlight
+	if hl and hl.GetObjectType and hl:GetObjectType() == "Texture" and not hl.optixTint then
+		hl.optixTint = true
+		if hl.SetDesaturated then hl:SetDesaturated(true) end
+		hl:SetVertexColor(A[1], A[2], A[3], 0.9)
+	end
+	for i = 1, 40 do
+		local b = _G["EquipmentFlyoutFrameButton" .. i]
+		if not b then break end
+		SkinSlot(b)
+	end
+end
+CW.Flyout = Flyout
+
 local function Init()
 	if CW.done or not ns.db or not CharacterFrame then return end
 	CW.done = true
@@ -381,6 +420,12 @@ local function Init()
 		if _G[fn] then hooksecurefunc(fn, Soon) end
 	end
 	if CharacterFrame:IsShown() then Soon() end
+	-- the gear choices beside a slot
+	local function Fly() pcall(Flyout) end
+	for _, fn in ipairs({ "EquipmentFlyout_Show", "EquipmentFlyout_DisplayButton", "EquipmentFlyout_UpdateItems" }) do
+		if _G[fn] then hooksecurefunc(fn, function() Fly(); C_Timer.After(0, Fly) end) end
+	end
+	if _G.EquipmentFlyoutFrame then _G.EquipmentFlyoutFrame:HookScript("OnShow", function() C_Timer.After(0, Fly) end) end
 end
 CW.Init = Init
 
