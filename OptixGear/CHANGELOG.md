@@ -3,7 +3,6 @@
 ## [1.1.0] - 2026-12-28
 
 ### Added
-- Fixed the Abyss Shard (and others like it) being suggested in place of a better trinket you wear. Right after login the game can send a half-loaded tooltip with no stats, and that piece was scored as worth nothing for the rest of the session. A read now only counts once it shows the item's slot, and nothing is suggested while something you wear is still loading.
 - **Gear Inspector has its own item database.** Best in slot no longer needs GearQuest Forever. The list of gear comes from WoW Forever's own game tables: 5,000 wearable items up to level 60, plus 1,241 crafted items with their profession and skill. Each item's stats are read from the game's tooltip and kept, so they're ready the next time you log in.
 - **It notes where gear comes from as you play.** Visiting a vendor notes what they sell and what it costs. Taking a quest notes its gear rewards, and looting notes what each creature or chest dropped, along with a drop chance once you've looted it a few times. These notes count as sources straight away. Before each release they're merged into the database the addon ships with. You can turn it off under Best in slot in the settings, which also shows how much has been noted.
 - **Both sources are used while the database fills in.** When GearQuest Forever or Forever Leveling BiS is installed, Optix asks them about anything it doesn't know yet. Every source line says where it came from: "seen" (your own notes), "GearQuest", or "Forever BiS". Bind-on-equip gear with no other source shows as Auction House or world drop.
@@ -16,6 +15,7 @@
 - Includes 1.0.2's fix, which reads each item's real stats from the game.
 
 ### Fixed
+- The Abyss Shard (and others like it) being suggested in place of a better trinket you wear. Right after login the game can send a half-loaded tooltip with no stats, and that piece was scored as worth nothing for the rest of the session. A read now only counts once it shows the item's slot, and nothing is suggested while something you wear is still loading.
 - **Closing an Optix window with Escape no longer gets an addon blamed.** Optix windows closed on Escape through the game's own list of windows, and on WoW Forever that made the game refuse to stop your casting and pop up "has been blocked from an action only available to the Blizzard UI". Each window now takes the Escape key itself. (In combat, Escape is left to the game.)
 - **A trinket with an on-use effect you're wearing is never pushed aside by a weaker passive one.** Weakness Analyzer only has a "Use:" effect, which Gear Inspector didn't count, so it scored nothing and Abyss Shard's +15 Stamina kept popping up as an upgrade. On-use effects now count for their average value (what they give, times the share of the time they're up), and a worn on-use trinket stays put, since when it's worth pressing is your call.
 - **Crit wording like "with all spells and attacks" is read.**
