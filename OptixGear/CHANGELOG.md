@@ -18,6 +18,7 @@
 - **Closing an Optix window with Escape no longer gets an addon blamed.** Optix windows closed on Escape through the game's own list of windows, and on WoW Forever that made the game refuse to stop your casting and pop up "has been blocked from an action only available to the Blizzard UI". Each window now takes the Escape key itself. (In combat, Escape is left to the game.)
 - **A trinket with an on-use effect you're wearing is never pushed aside by a weaker passive one.** Weakness Analyzer only has a "Use:" effect, which Gear Inspector didn't count, so it scored nothing and Abyss Shard's +15 Stamina kept popping up as an upgrade. On-use effects now count for their average value (what they give, times the share of the time they're up), and a worn on-use trinket stays put, since when it's worth pressing is your call.
 - **Crit wording like "with all spells and attacks" is read.**
+- **Gear read right after login is read again once the game has it.** The game can answer with a near-empty tooltip for an item it hasn't loaded yet; that read was kept for the whole session, so a worn trinket (Royal Seal of Eldre'Thalas, for one) could score 0 and anything looked like an upgrade over it.
 
 ## [1.0.2] - 2026-12-28
 

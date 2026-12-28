@@ -102,6 +102,16 @@ function G:Refresh(quiet)
 	if quiet and self.UI then self.UI:MarkSeen() end
 end
 
+-- an item the game hadn't sent yet has arrived: score everything again
+local arrive = CreateFrame("Frame")
+pcall(arrive.RegisterEvent, arrive, "GET_ITEM_INFO_RECEIVED")
+arrive:SetScript("OnEvent", function()
+	if G.Items and G.Items.waiting and G.ready and G.Soon then
+		G.Items.waiting = false
+		G.Soon()
+	end
+end)
+
 SLASH_OPTIXGEAR1 = "/optixgear"
 SLASH_OPTIXGEAR2 = "/ogear"
 SlashCmdList.OPTIXGEAR = function(msg)

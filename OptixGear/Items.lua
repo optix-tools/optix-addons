@@ -239,7 +239,20 @@ function I:Read(link, tipData)
 		stats = p.stats, dps = p.dps, dpsKind = DpsKind(loc, sub), unique = p.unique, enchant = p.enchant, onuse = p.onuse,
 		slots = I.SLOTS[loc],
 	}
-	if not tipData then self.cache[link] = item end
+	-- right after login the game may not have the item yet, and its tooltip comes back as little
+	-- more than a name: that read isn't kept, the game is asked for the item, and it's read again
+	-- when the item arrives (GET_ITEM_INFO_RECEIVED)
+	local complete = type(data) == "table" and type(data.lines) == "table" and #data.lines >= 3
+	if complete and C_Item and C_Item.IsItemDataCachedByID and id then
+		local ok, cached = pcall(C_Item.IsItemDataCachedByID, id)
+		if ok and cached == false then complete = false end
+	end
+	if not complete then
+		if id and C_Item and C_Item.RequestLoadItemDataByID then pcall(C_Item.RequestLoadItemDataByID, id) end
+		self.waiting = true
+	elseif not tipData then
+		self.cache[link] = item
+	end
 	return item, p.red
 end
 
