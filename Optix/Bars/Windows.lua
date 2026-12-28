@@ -951,6 +951,14 @@ local function Deep(f, depth)
 		if type(f.Mask) == "table" and f.Icon.RemoveMaskTexture then pcall(f.Icon.RemoveMaskTexture, f.Icon, f.Mask) end
 		if type(f.Mask) == "table" and f.Mask.Hide then f.Mask:Hide() end
 		f.optixTile = true
+		-- rounded corners, the same as the tile's (the character tabs' icons have them in their art)
+		if f.CreateMaskTexture and f.Icon.AddMaskTexture and not f.optixRound then
+			local m = f:CreateMaskTexture(nil, "ARTWORK")
+			m:SetTexture(K.media .. "Fill8.tga", "CLAMPTOBLACKADDITIVE", "CLAMPTOBLACKADDITIVE")
+			m:SetAllPoints(f.Icon)
+			f.Icon:AddMaskTexture(m)
+			f.optixRound = m
+		end
 		f.Icon:SetTexCoord(0.08, 0.92, 0.08, 0.92)
 		f.optixNoCheck = true
 		SkinIcon(f)
