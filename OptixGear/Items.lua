@@ -243,10 +243,24 @@ function I:Read(link, tipData)
 	-- more than a name: that read isn't kept, the game is asked for the item, and it's read again
 	-- when the item arrives (GET_ITEM_INFO_RECEIVED)
 	local complete = type(data) == "table" and type(data.lines) == "table" and #data.lines >= 3
+	-- a half-loaded tooltip can still have three lines (name, Soulbound, Unique) and no
+	-- stats, so a read only counts once it shows the slot line ("Trinket", "Finger", ...)
+	if complete then
+		local slotText = _G[loc]
+		if type(slotText) == "string" and slotText ~= "" then
+			local found = false
+			for _, l in ipairs(data.lines) do
+				local a, b = LineText(l, "left"), LineText(l, "right")
+				if a == slotText or b == slotText then found = true break end
+			end
+			if not found then complete = false end
+		end
+	end
 	if complete and C_Item and C_Item.IsItemDataCachedByID and id then
 		local ok, cached = pcall(C_Item.IsItemDataCachedByID, id)
 		if ok and cached == false then complete = false end
 	end
+	item.partial = not complete or nil
 	if not complete then
 		if id and C_Item and C_Item.RequestLoadItemDataByID then pcall(C_Item.RequestLoadItemDataByID, id) end
 		self.waiting = true

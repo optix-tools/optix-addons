@@ -517,6 +517,7 @@ end
 
 function UI:MaybeToast()
 	if not (G.db.toast and self.toast) then return end
+	if A.partial then return end      -- something you wear is still loading; wait for the re-read
 	local pick
 	for _, r in ipairs(A.upgrades) do
 		if r.best and not r.best.inBank and not seen[r.best.link] and (not pick or r.gain > pick.gain) then pick = r end

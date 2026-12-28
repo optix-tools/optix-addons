@@ -81,6 +81,8 @@ function A:Run()
 	self.style = style
 	local worn = Equipped()
 	local bags = Carried()
+	self.partial = false
+	for _, it in pairs(worn) do if it.partial then self.partial = true end end
 	if G.Bank then
 		for _, it in ipairs(G.Bank:Items()) do bags[#bags + 1] = it end
 	end
@@ -102,7 +104,8 @@ function A:Run()
 		r.pct = r.curScore > 0 and (r.gain / r.curScore * 100) or nil
 		if best then r.diff = I.Diff(best, cur, w) end
 		rows[#rows + 1] = r
-		if best and r.gain > MIN_GAIN then upgrades[#upgrades + 1] = r end
+		-- (never against a worn piece the game hasn't fully sent yet: it reads as worth nothing)
+		if best and r.gain > MIN_GAIN and not (cur and cur.partial) then upgrades[#upgrades + 1] = r end
 		return r
 	end
 
