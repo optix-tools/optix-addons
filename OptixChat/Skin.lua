@@ -217,13 +217,22 @@ function S.SkinEdit(f)
 			if CH.db.skin then PlaceEdit(f, s) end
 		end)
 	end
-	if CH.db.font == "optix" then
+	-- in the Optix window the box and its label ("Guild:", "Tell Zell:") match the chat text
+	local win = CH.db.mode == "window"
+	if win or CH.db.font == "optix" then
+		local file = CH.db.font == "optix" and K.FONT.body or (STANDARD_TEXT_FONT or "Fonts\\FRIZQT__.TTF")
 		local _, size = eb:GetFont()
-		eb:SetFont(K.FONT.body, size or 14, "")
-		local head = eb.header or _G[eb:GetName() .. "Header"]
-		if head and head.GetFont then
-			local _, hs = head:GetFont()
-			head:SetFont(K.FONT.body, hs or 14, "")
+		if win then size = CH.db.fontSize or 13 end
+		eb:SetFont(file, size or 14, "")
+		eb:SetShadowOffset(1, -1)
+		eb:SetShadowColor(0, 0, 0, 0.85)
+		for _, fs in ipairs({ eb.header or _G[eb:GetName() .. "Header"], eb.headerSuffix or _G[eb:GetName() .. "HeaderSuffix"], eb.prompt }) do
+			if fs and fs.SetFont then
+				local _, hs = fs:GetFont()
+				fs:SetFont(file, win and size or (hs or 14), "")
+				fs:SetShadowOffset(1, -1)
+				fs:SetShadowColor(0, 0, 0, 0.85)
+			end
 		end
 	end
 	PlaceEdit(f, eb)
