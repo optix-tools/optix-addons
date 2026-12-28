@@ -75,30 +75,40 @@ local function QuestLink(id, index, title, level)
 	return link
 end
 
-local function ActiveBox()
+-- the message box you're typing in: the one with the keyboard focus (Optix Chat stacks every
+-- chat window's box in one place, so "shown" isn't enough to tell which one it is)
+local function TypingBox()
+	local fb = GetCurrentKeyBoardFocus and GetCurrentKeyBoardFocus()
+	if fb and fb.Insert and fb.GetName then
+		local n = fb:GetName()
+		if n and n:match("EditBox$") then return fb end
+	end
 	local eb = (ChatEdit_GetActiveWindow and ChatEdit_GetActiveWindow()) or rawget(_G, "ACTIVE_CHAT_EDIT_BOX")
-	if eb and eb.IsShown and eb:IsShown() and eb.Insert then return eb end
+	if eb and eb.HasFocus and eb:HasFocus() and eb.Insert then return eb end
 end
 
 local function InsertLink(link)
 	if not link then return false end
-	local eb = ActiveBox()
+	local eb = TypingBox()
 	if eb then eb:Insert(link) return true end
 	-- the message box is closed: open it (in Optix Chat, on the conversation you're in), then
-	-- put the link in once it's open
+	-- put the link in once it has the focus
 	local oc = rawget(_G, "OptixChat")
-	if oc and oc.Win and oc.Win.OpenCompose and oc.db and oc.db.mode == "window" then oc.Win.OpenCompose()
-	elseif ChatFrame_OpenChat then ChatFrame_OpenChat("")
-	elseif ChatFrameUtil and ChatFrameUtil.OpenChat then ChatFrameUtil.OpenChat("") end
+	if oc and oc.Win and oc.Win.OpenCompose and oc.db and oc.db.mode == "window" then oc.Win.OpenCompose(link)
+	elseif ChatFrame_OpenChat then ChatFrame_OpenChat(link)
+	elseif ChatFrameUtil and ChatFrameUtil.OpenChat then ChatFrameUtil.OpenChat(link) end
+	local tries = 0
 	local function put()
-		local box = ActiveBox() or (ChatEdit_ChooseBoxForSend and ChatEdit_ChooseBoxForSend())
-		if box and box.Insert then
-			box:Insert(link)
-			if box.SetFocus then box:SetFocus() end
-			return true
+		local box = TypingBox()
+		if box then
+			local t = box.GetText and box:GetText()
+			if not (type(t) == "string" and t:find(link, 1, true)) then box:Insert(link) end
+			return
 		end
+		tries = tries + 1
+		if tries < 5 then C_Timer.After(0.05, put) end
 	end
-	if not put() then C_Timer.After(0, put) end
+	put()
 	return true
 end
 

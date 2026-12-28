@@ -2,6 +2,7 @@
 
 ## [0.2.1] - 2026-12-28
 
+- Linking a quest from Optix Questline's tracker or Optix Map opens the message box on the conversation you're in with the link already in it.
 - **Select text with the mouse.** The Select chip at the top switches the conversation to plain text: drag across the lines you want and press Ctrl+C (Ctrl+A takes everything). Done or Escape switches back. /ochat copy does the same.
 - The message box and the label in front of what you type ("Tell Zell Zidane:", "Guild:") now use the same font and size as the chat text, and change with the Text size setting.
 - **Choose what's kept across reloads and logins.** History and copy has a switch for each kind of chat. Guild, Officers, Party, Raid, Instance, and whispers are kept by default. Trade, General, and the other public channels, plus Nearby, Loot, and System, are off, since they'd save a lot of lines nobody reads again. Combat is never kept. Turning one off also forgets what's saved for it.

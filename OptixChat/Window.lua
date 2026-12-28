@@ -797,7 +797,7 @@ local function Build()
 	compose.edge:SetAllPoints()
 	win.hint = K:Text(compose, "body", 13, C.dim)
 	win.hint:SetPoint("LEFT", 12, 0)
-	compose:SetScript("OnClick", function() W.OpenCompose() end)
+	compose:SetScript("OnClick", function() W.OpenCompose("") end)
 	local acc = 0
 	compose:SetScript("OnUpdate", function(_, el)
 		acc = acc + el
@@ -823,13 +823,15 @@ local function Build()
 	return win
 end
 
-function W.OpenCompose()
+-- open the message box on the conversation you're in; text (a link, say) goes in it
+function W.OpenCompose(text)
 	Aim(W.selected)
-	if ChatFrame_OpenChat then ChatFrame_OpenChat("")
-	elseif ChatFrameUtil and ChatFrameUtil.OpenChat then ChatFrameUtil.OpenChat("")
+	text = type(text) == "string" and text or ""
+	if ChatFrame_OpenChat then ChatFrame_OpenChat(text)
+	elseif ChatFrameUtil and ChatFrameUtil.OpenChat then ChatFrameUtil.OpenChat(text)
 	else
 		local eb = EditBox()
-		if eb then eb:Show(); eb:SetFocus() end
+		if eb then eb:Show(); eb:SetFocus(); if text ~= "" then eb:Insert(text) end end
 	end
 end
 
