@@ -2,6 +2,7 @@
 
 ## [0.2.1] - 2026-12-28
 
+- The Layout setting's name is no longer cut off.
 - The message box no longer writes over its "Message General" hint. The hint hides while you type, and the box clears away when you're done, instead of leaving its last channel and text showing.
 - Lines are now sorted by the kind of chat they really are, not guessed from their text. Crafting ("... creates ..."), loot, and money go to Loot instead of filling System, and experience and reputation go to Combat.
 
@@ -15,7 +16,7 @@ Chat is now one window laid out like Microsoft Teams.
 - **Message box:** pick a channel or a whisper and what you type goes there. It's the game's own edit box, so slash commands, links, and tab-completion all work. Starting a whisper with /w opens that person's conversation.
 - **History** is kept per channel and per whisper, and your whisper list comes back after a reload.
 - Drag the top bar to move the window and the bottom-right corner to resize it. Settings cover the background, font, text size, scale, locking the window, and resetting it. /ochat show, hide, and reset work too.
-- The game's chat windows stay loaded but hidden. To make sure every kind of chat reaches the new window, the main chat window is set to receive all of them. The old restyled layout is still available: set **Chat layout** to **Game's windows**.
+- The game's chat windows stay loaded but hidden. To make sure every kind of chat reaches the new window, the main chat window is set to receive all of them. The old restyled layout is still available: set **Layout** to **Game's windows**.
 
 ## [0.1.0] - 2026-12-28
 

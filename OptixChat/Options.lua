@@ -16,7 +16,7 @@ local function BuildLook()
 	local p = K:NewPage("Window", "Chat laid out like Teams: channels and whispers down the side, the conversation on the right.")
 	local F = p.frame
 	p:Header("Layout")
-	p:Add(K:Choice(F, "Chat layout", function() return CH.db.mode end, function(v) CH.db.mode = v end,
+	p:Add(K:Choice(F, "Layout", function() return CH.db.mode end, function(v) CH.db.mode = v end,
 		{ { value = "window", text = "Optix window" }, { value = "classic", text = "Game's windows" } },
 		function() CH.Print("the new layout takes effect after a /reload.") end,
 		"Optix window: one window with a sidebar of channels and whispers. Game's windows: the game's own chat windows and tabs, restyled. Needs a /reload."))
@@ -35,7 +35,7 @@ local function BuildLook()
 		"Off: those three just go bold. Your name always shows an @ wherever it's said."))
 	p:Add(K:Button(F, "Reset the window", function() CH.Win.Reset() end, nil, false, "Back to the bottom-left corner at its normal size."))
 	p:Header("Game's windows layout")
-	p:Note("These apply when the chat layout is set to the game's windows.")
+	p:Note("These apply when Layout is set to Game's windows.")
 	p:Add(Sw(F, "Style the chat windows", "skin",
 		"The dark rounded panel, chip tabs, and rounded edit box. Turning this off fully needs a /reload."))
 	p:Add(Sw(F, "Edit box above the tabs", "editTop", "Off puts it under the chat window, where the game puts it."))
