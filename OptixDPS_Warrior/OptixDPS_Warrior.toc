@@ -1,0 +1,12 @@
+## Interface: 16001
+## Title: |cff5cabffOptix|r DPS - Warrior
+## Notes: Warrior rotations (Arms and Fury), talent builds, and checks for Optix DPS. Loads automatically on Warriors.
+## Author: Alex Levy
+## Version: 0.1.1
+## IconTexture: Interface\Icons\ClassIcon_Warrior
+## Dependencies: OptixDPS
+## LoadOnDemand: 1
+
+Warrior.lua
+Talents.lua
+Rotations.lua

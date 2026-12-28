@@ -1,0 +1,218 @@
+-- Optix: shared hub for the Unit Frames and Bars modules.
+-- /optix opens one settings window with a tab per module.
+local ADDON, root = ...
+_G.Optix = root
+
+local GetMeta = (C_AddOns and C_AddOns.GetAddOnMetadata) or GetAddOnMetadata
+root.version = (GetMeta and GetMeta(ADDON, "Version")) or "1.0.0"
+
+local function Print(...) print("|cff5cabffOptix|r:", ...) end
+root.Print = Print
+
+local A = { 0.36, 0.67, 1.0 }
+local FONT = "Fonts\\ARIALN.TTF"
+
+---------------------------------------------------------------------------
+-- One-time handoff from the old name. This addon used to be called Lumen.
+-- If that version is still installed, its saved settings were loaded this
+-- session; copy them over, disable it, skip spawning this session, and on
+-- /reload Optix runs with your settings. (Only our own Lumen is touched: it
+-- is recognised by its saved settings, not just its name.)
+---------------------------------------------------------------------------
+local IsLoaded = (C_AddOns and C_AddOns.IsAddOnLoaded) or IsAddOnLoaded
+local Disable = (C_AddOns and C_AddOns.DisableAddOn) or DisableAddOn
+
+function root:Conflict()
+	if self.conflictChecked ~= nil then return self.conflictChecked end
+	local ok, loaded = pcall(IsLoaded, "Lumen")
+	local ours = ok and loaded and (type(_G.LumenUFDB) == "table" or type(_G.LumenBarsDB) == "table")
+	self.conflictChecked = ours and true or false
+	if ours then
+		if OptixUFDB == nil and type(_G.LumenUFDB) == "table" then OptixUFDB = _G.LumenUFDB end
+		if OptixBarsDB == nil and type(_G.LumenBarsDB) == "table" then OptixBarsDB = _G.LumenBarsDB end
+		pcall(Disable, "Lumen")
+		C_Timer.After(2, function()
+			Print("|cffffd060Lumen is now called Optix.|r Your settings have been copied over and the old Lumen addon is disabled.")
+			Print("Type |cff5cabff/reload|r now, then you can delete the old Lumen folder.")
+		end)
+	end
+	return self.conflictChecked
+end
+
+---------------------------------------------------------------------------
+-- Settings: every Optix addon shares one window (Kit\OptixKit.lua)
+---------------------------------------------------------------------------
+local K = OptixKit
+local MODKEY = { UF = "uf", Bars = "bars" }
+
+-- gives a module's options table the old control API, drawn by the kit
+function root:KitShim(O, ns, key)
+	local function Accessor(path)
+		if type(path) == "table" then return path.get, path.set end
+		local keys = { strsplit(".", path) }
+		local function resolve()
+			local t = ns.db
+			for i = 1, #keys - 1 do t = t[keys[i]] end
+			return t, keys[#keys]
+		end
+		return function() local t, k = resolve(); return t[k] end,
+			function(v) local t, k = resolve(); t[k] = v end
+	end
+	O.Accessor = Accessor
+	function O:Check(parent, label, path, apply, tip)
+		local g, s = Accessor(path)
+		return K:Switch(parent, label, g, s, apply, tip)
+	end
+	function O:Slider(parent, label, path, lo, hi, step, apply, fmt)
+		local g, s = Accessor(path)
+		return K:Slider(parent, label, g, s, lo, hi, step, apply, fmt)
+	end
+	function O:Dropdown(parent, label, path, items, apply, kind)
+		local g, s = Accessor(path)
+		return K:Dropdown(parent, label, g, s, items, apply, kind)
+	end
+	function O:Color(parent, label, path, apply) return K:Color(parent, label, (Accessor(path)), apply) end
+	function O:Button(parent, text, onClick, width, accent) return K:Button(parent, text, onClick, width, accent) end
+	function O:Input(parent, width) return K:Input(parent, width) end
+	function O:TextField(parent, label, path, apply, tip)
+		local g, s = Accessor(path)
+		return K:TextField(parent, label, g, s, apply, tip)
+	end
+	function O:NewPage(title, subtitle) return K:NewPage(title, subtitle) end
+	function O:OpenPopup(...) return K:OpenPopup(...) end
+	function O:Show(page) return K:Open(key, page) end
+	function O:Toggle() K:Toggle(key) end
+	function O:RefreshAll() K:Refresh(key) end
+	function O:UpdateFooter()
+		if K:IsShown(key) and K.current then K:LayoutActions(K.current.module, K.current) end
+	end
+	function O:IsShowing(page)
+		local c = K.current
+		return K:IsShown(key) and c and ((c.variant and c.variant.key) or c.def.key) == page or false
+	end
+end
+
+function root:OpenModule(key, page)
+	K:Open(MODKEY[key] or key, page)
+end
+
+function root:Toggle()
+	K:Toggle()
+end
+
+K:Alias("frames", "uf")
+K:Alias("unitframes", "uf")
+K:Alias("bar", "bars")
+
+---------------------------------------------------------------------------
+-- Commands
+---------------------------------------------------------------------------
+local function ForBoth(method, ...)
+	for _, key in ipairs({ "UF", "Bars" }) do
+		local mod = root[key]
+		if mod and mod[method] then mod[method](mod, ...) end
+	end
+end
+
+---------------------------------------------------------------------------
+-- /optix mem: which addons use the most memory, and which grow fastest
+---------------------------------------------------------------------------
+local function AddOnList()
+	local num = (C_AddOns and C_AddOns.GetNumAddOns or GetNumAddOns)()
+	local out = {}
+	for i = 1, num do
+		local name = (C_AddOns and C_AddOns.GetAddOnInfo or GetAddOnInfo)(i)
+		local loaded = (C_AddOns and C_AddOns.IsAddOnLoaded or IsAddOnLoaded)(i)
+		if name and loaded then out[#out + 1] = { i = i, name = name } end
+	end
+	return out
+end
+
+local function Sample(list)
+	UpdateAddOnMemoryUsage()
+	local m = {}
+	for _, a in ipairs(list) do m[a.name] = GetAddOnMemoryUsage(a.i) or 0 end
+	return m
+end
+
+local function Mem(secs)
+	if not (UpdateAddOnMemoryUsage and GetAddOnMemoryUsage) then
+		Print("this client doesn't report addon memory"); return
+	end
+	local list = AddOnList()
+	local first = Sample(list)
+	Print(string.format("measuring addon memory for %d seconds... keep playing normally.", secs))
+	C_Timer.After(secs, function()
+		local second = Sample(list)
+		local rows = {}
+		for name, kb in pairs(second) do
+			rows[#rows + 1] = { name = name, kb = kb, grow = (kb - (first[name] or kb)) / secs }
+		end
+		table.sort(rows, function(a, b) return a.grow > b.grow end)
+		Print("fastest growing (KB per second, then total MB):")
+		for i = 1, math.min(8, #rows) do
+			local r = rows[i]
+			print(string.format("   %d. %s  |cffffd200%.1f KB/s|r  (%.1f MB)", i, r.name, r.grow, r.kb / 1024))
+		end
+		table.sort(rows, function(a, b) return a.kb > b.kb end)
+		Print("largest:")
+		for i = 1, math.min(5, #rows) do
+			print(string.format("   %d. %s  %.1f MB", i, rows[i].name, rows[i].kb / 1024))
+		end
+		print("   |cff8a93a6Growth that drops back after a garbage collection is normal churn; growth that never drops back is a leak.|r")
+	end)
+end
+
+SLASH_OPTIX1 = "/optix"
+SlashCmdList.OPTIX = function(msg)
+	msg = strtrim((msg or ""):lower())
+	if msg == "unlock" or msg == "move" then
+		ForBoth("Unlock")
+	elseif msg == "lock" then
+		ForBoth("Lock")
+	elseif msg == "reset" then
+		ForBoth("ResetPositions")
+		Print("All positions reset.")
+	elseif msg == "kb" or msg == "bind" or msg == "keybind" then
+		root.Bars:SetBindMode(not root.Bars.bindMode)
+	elseif msg == "test" then
+		root.UF:ToggleTest()
+	elseif msg == "debug dots" then
+		root.Bars:DebugDots()
+		root.Bars:DebugForecast()
+	elseif msg == "debug click" then
+		root.UF.clickTraceUntil = GetTime() + 90
+		print("|cff5cabffOptix|r: for 90 seconds, every click on an Optix unit frame is reported in chat. Click a few Enemies bars, then send a screenshot of chat. If clicking a bar prints nothing, something else is catching the click.")
+	elseif msg == "debug casts" then
+		root.Bars.traceUntil = GetTime() + 90
+		print("|cff5cabffOptix|r: logging your casts and hits on your target for 90 seconds. Cast your DoTs (and get a miss or two), then send a screenshot of chat.")
+	elseif msg == "debug forecast" then
+		root.Bars:DebugForecast()
+	elseif msg == "learn" or msg == "learn reset" then
+		root.Learn:Print(msg:match("reset"))
+	elseif msg == "debug enemies" then
+		root.UF:DebugEnemies()
+	elseif msg == "debug bags" then
+		root.Bars:DebugBags()
+	elseif msg == "mem" or msg == "memory" then
+		Mem(10)
+	elseif msg == "debug" then
+		root.UF:DebugAuras()
+	elseif msg == "help" then
+		K:Help()
+		Print("/optix  settings | unlock | lock | kb (keybinds) | test (frame preview) | reset | debug | debug bags | debug enemies | debug dots | debug forecast | debug casts | debug click | learn | learn reset | mem (addon memory)")
+	elseif not K:Route(msg) then
+		Print("unknown command. |cff5cabff/optix help|r lists them.")
+	end
+end
+
+function Optix_OnCompartmentClick()
+	root:Toggle()
+end
+
+local login = CreateFrame("Frame")
+login:RegisterEvent("PLAYER_LOGIN")
+login:SetScript("OnEvent", function()
+	if root:Conflict() then return end
+	Print("v" .. root.version .. " loaded. |cff5cabff/optix|r for settings, |cff5cabff/optix unlock|r to move things, |cff5cabff/optix kb|r for keybinds.")
+end)

@@ -1,0 +1,26 @@
+## Interface: 16001
+## Title: |cff5cabffOptix|r Gear Inspector
+## Notes: Looks through your bags as you level and picks the best gear for your talent spec and play style, with side-by-side comparisons and one-click equipping. /optixgear
+## Author: Alex Levy
+## Version: 1.1.0
+## OptionalDeps: Optix, OptixDPS, GearQuestForever, ForeverLevelingBiS
+## SavedVariables: OptixGearDB, OptixGearLog
+## SavedVariablesPerCharacter: OptixGearCharDB
+## IconTexture: Interface\Icons\INV_Misc_Spyglass_02
+
+Kit\OptixKit.lua
+Core.lua
+Weights.lua
+Items.lua
+Data\Items.lua
+Data\Crafted.lua
+Data\Recorded.lua
+Sources.lua
+Recorder.lua
+Bank.lua
+Advisor.lua
+Planner.lua
+UI.lua
+BisUI.lua
+Tooltip.lua
+Settings.lua

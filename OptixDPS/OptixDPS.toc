@@ -1,0 +1,19 @@
+## Interface: 16001
+## Title: |cff5cabffOptix|r DPS
+## Notes: Next-spell suggestions, rotations, talent builds, and pre-fight checks to maximize your damage. Class modules load automatically. /optixdps
+## Author: Alex Levy
+## Version: 1.0.1
+## Dependencies: Optix
+## SavedVariables: OptixDPSDB
+## SavedVariablesPerCharacter: OptixDPSCharDB
+## AddonCompartmentFunc: OptixDPS_OnCompartmentClick
+## IconTexture: Interface\Icons\Spell_Shadow_ShadowBolt
+
+Kit\OptixKit.lua
+Core.lua
+State.lua
+Engine.lua
+Display.lua
+Rhythm.lua
+Talents.lua
+Options.lua

@@ -1,0 +1,12 @@
+## Interface: 16001
+## Title: |cff5cabffOptix|r DPS - Shaman
+## Notes: Shaman rotations (Enhancement and Elemental), talent builds, and checks for Optix DPS. Loads automatically on Shamans.
+## Author: Alex Levy
+## Version: 0.1.1
+## IconTexture: Interface\Icons\ClassIcon_Shaman
+## Dependencies: OptixDPS
+## LoadOnDemand: 1
+
+Shaman.lua
+Talents.lua
+Rotations.lua

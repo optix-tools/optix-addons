@@ -1,0 +1,29 @@
+## Interface: 16001
+## Title: |cff5cabffOptix|r Map
+## Notes: A fast world map of the real terrain, with water, quests, dungeon maps, boss loot, flight paths, boats and gathering. /omap
+## Author: Alex Levy
+## Version: 1.0.1
+## IconTexture: Interface\AddOns\OptixMap\Media\Icon
+## SavedVariables: OptixMapDB
+## Category: Map
+## OptionalDeps: Questie, QuestieDB
+## X-WoW-Flavor: Forever
+
+Kit\OptixKit.lua
+Data\Tiles.lua
+Data\Dungeons.lua
+Data\Water.lua
+Data\Transports.lua
+Data\Entrances.lua
+Data\Drawn.lua
+Data\Terrain.lua
+Core.lua
+Geometry.lua
+Map.lua
+Bosses.lua
+Dungeon.lua
+Pins.lua
+Quests.lua
+Group.lua
+Path.lua
+Options.lua

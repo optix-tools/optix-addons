@@ -1,0 +1,105 @@
+## [3.0.1] - 2026-12-28
+
+### Fixed
+- **The settings window draws all its text the first time it opens.** On the first open after logging in, some sidebar names and card titles could come out blank until you closed and reopened it; the fonts now load at login.
+
+## [3.0.0] - 2026-12-27
+
+### Changed
+- **Addons with their own window say so.** The settings for Map, Questline, and Gear Inspector have a bold button in the addon's colour at the top of every page ("Open the map", "Open Questline", "Open Gear Inspector"), and the same button sits under the addon's sections in the sidebar.
+- **The Titan Panel menu lists every Optix addon you have,** built from the settings window, so a new Optix addon appears there by itself. Each addon opens to its sections and its own buttons (open the map, the mini guide, swap fishing gear, equip every upgrade, rhythm lane on or off...). Titan's show icon / show label options no longer appear twice.
+- **The Raid Lead panel and the quest and gossip windows** wear the same night sky, with Cinzel titles.
+- **One settings window for every Optix addon.** A new night-sky window, in the style of the Optix logos: a sidebar with every Optix addon you have and its sections, and the settings on the right in cards. Checkboxes are now switches, short lists are a row of choices, and sliders and colours are easier to read. Each addon keeps its own accent colour.
+- **Search every setting.** Type in the search box at the top of the window to find any setting in any Optix addon; click a result to jump to it.
+- **/optix opens it all.** /optix opens the settings for every Optix addon, and /optix followed by an addon's name goes straight to it: /optix uf, /optix bars, /optix dps, /optix gear, /optix map, /optix questline, /optix angler. Each addon's own command still works.
+- **Bars are grouped.** Bars 1 to 6 share one section with a 1–6 switch at the top, and so do Pet and Stance, Micro menu and Bags, and XP, Reputation and Pet XP, so the list is shorter.
+- **Unlock, Test mode / Keybind mode, and Reload UI** sit at the top of every Unit Frames and Bars page.
+
+## [2.7.19] - 2026-12-26
+
+### Added
+- **Raid groups are labeled.** Each raid group with anyone in it now shows "Group 1", "Group 2" and so on above it (beside it, if your groups grow sideways), so you can tell groups apart at a glance. Turn it off under Raid in /optix: Show group numbers.
+- **Channel ticks on the cast bar.** Channels like Mind Flay, Drain Life, Drain Soul, Arcane Missiles, Blizzard, Hellfire, and Tranquility now show a mark on the cast bar for each tick, so you can see when the next one lands and clip a channel right after a tick. Turn them off per frame under Cast bar: Channel ticks.
+
+## [2.7.18] - 2026-12-26
+
+### Fixed
+- **Character window tabs no longer come up empty.** Currency (and other tabs) could open blank until you reloaded. With Optix holding the micro menu buttons, the game's own micro menu was left with a hidden button that had no position, and when a window opened, the game's micro menu code tried to compare that position and errored partway through opening the window. Optix now makes sure every button it leaves behind has a position, so that code runs clean.
+
+### Added
+- **A Request Stop button on flight paths.** The game's own button sits on its main action bar, which Optix hides, so it went with it. Optix now shows its own while you're flying (Request Stop: land at the next flight master) or in a vehicle you can leave, beside your stance bar if it's showing, else just above Bar 1.
+
+## [2.7.17] - 2026-12-25
+
+### Fixed
+- **The cast bar no longer vanishes mid-cast.** Pressing a spell while you were already casting or channeling (or one that wasn't ready) made the game report a failed cast, and the bar showed "Failed" and then hid, staying gone until your next cast started. Those presses are now ignored while your cast carries on, and if the bar does hide while you're still casting, it comes straight back.
+
+## [2.7.16] - 2026-12-22
+
+### Fixed
+- **The raid lead window shows who the master looter is.** On Forever the game reports the loot method as a number, which the Looter box didn't recognize, so it stayed on "-" even after you picked someone. It now reads the looter correctly and updates as soon as you pick one.
+- **The raid lead window's marks work in dungeons and raids.** Forever keeps marking to the game's own code there, so clicking a mark set off the "Optix has been blocked" warning. The marks are now secure buttons that work anywhere, in combat too. Because of that, the window waits for combat to end before it shows, hides, or folds.
+
+## [2.7.15] - 2026-12-21
+
+### Fixed
+- **Bar 1 switches with your form on Forever.** Forever doesn't flip the action bar when you change form or stance, so bear form left you on your caster bar. Optix now pages bar 1 by the form you're in: cat 7 (prowling 8), bear 9, moonkin 10; battle 7, defensive 8, berserker 9; rogue stealth 7. Put your bear abilities on bar 1 while in bear form once, and they stay there.
+- **Clicking a form you're in takes you out of it.** The stance bar cast forms by spell ID, which Forever ignores when you're already in that form, so there was no way back out from the bar. It now casts them by name, the same as typing /cast Bear Form, so clicking the form you're in takes you out.
+- **The stance bar stays where you put it.** When locked, the bar shrinks to just the forms you have, and it shrank toward its middle, so a druid with one form saw it jump several buttons to the right. It now keeps its left edge, and its first button sits exactly where it was while unlocked.
+
+## [2.7.14] - 2026-12-21
+
+### Fixed
+- **Every addon's map button joins the minimap's row.** Buttons an addon makes by hand instead of through LibDBIcon (Quest Pilot's, for one) were left floating where the round map used to be. They now sit with the others in the row under the minimap.
+
+## [2.7.13] - 2026-12-18
+
+### Fixed
+- **Right-click turning works everywhere again.** Once Optix moves the minimap out of the game's corner frame, that empty frame could be laid out far bigger than the map (on a new character it covered the bottom half of the screen) and caught your clicks, so holding the right mouse button there didn't turn the camera. It now lets clicks through.
+
+## [2.7.12] - 2026-12-17
+
+### Added
+- **Gear for riding.** Optix puts on your "Riding" equipment set when you mount and your "Default" set when you're back on foot, however you get off: clicked off, knocked off, or by attacking. Your mount needs no macro, just cast it as usual (the game won't change gear while you cast, so a macro can't do it in one click). In combat the swap waits until combat ends. Under Behavior in `/optixbars`: turn it off, or use other set names from the game's equipment manager.
+
+## [2.7.11] - 2026-12-17
+
+### Fixed
+- **Quest windows with several quests from one NPC** no longer throw a Lua error (shown 29 times in one session): the quest picker's rows are tinted again, gold for quests to pick up and brighter for ones to turn in.
+
+## [2.7.10] - 2026-12-16
+
+### Added
+- **Quest and gossip windows in Optix's style, with a quest look.** Talking to an NPC, taking a quest, and turning one in now use a dark panel with a warm gold theme: a gold-edged title bar with the quest "!" by the NPC's name, a thin gold inner edge, and a soft warm glow under the title. In the NPC's list, quests sit on gold-tinted rows in gold text (brighter when ready to turn in, muted while still in progress) and plain conversation options are light blue, with a highlight under the pointer. Text is light on dark with gold headings. Buttons: the way forward (Accept, Continue, Complete) is solid Optix blue, the way out (Decline, Cancel, Goodbye) a lighter grey, both brighter on hover and dimmed when they can't be clicked. Same windows and behavior; turn it off under General in `/optixbars` (then /reload). It stays off when ElvUI is styling them.
+
+## [2.7.9] - 2026-12-15
+
+### Added
+- **Optix on Titan Panel.** With Titan Panel installed, an Optix button joins your Titan bar. Left-click it for a menu straight to any Optix settings page (unit frames, raid frames, Raid Lead, action bars, minimap), to unlock or lock frames and bars, test mode, and keybind mode, plus Optix Map, Optix Questline, Optix DPS, and Optix Angler if you have them. Right-click for Titan's usual options for the button.
+
+## [2.7.8] - 2026-12-15
+
+### Added
+- **Raid frames.** In a raid, Optix shows its own compact raid frames, one block of five per raid group. **Each group moves on its own:** unlock frames and drag any group where you want it (test mode shows all eight); "Line up the groups" under Raid puts them back side by side. Members stack down (or up, right, or left) within their group. Each frame has class-colored health, a thin power bar, the name, role, leader and raid target icons, and up to two small debuffs you can dispel in its corner, with the game's dispel-type borders. Members out of range fade like the party frames do. Blizzard's raid frames are hidden (the raid manager tab for markers and ready checks stays); turn that off under General, Hide Blizzard frames.
+- **Raid Lead panel**, for leading a raid (or a party). It shows while you lead the group or assist in a raid, and moves with Unlock frames:
+  - **Loot:** loot method (free for all, round robin, master looter, group loot, need before greed), the quality threshold, and who master loots.
+  - **Ready check**, a **pull countdown** (the game's own big countdown for everyone where the game offers it, otherwise counted down in raid warnings; right-click to cancel), **All assist**, and **To raid** for a party.
+  - **Marks:** the eight raid target icons, to mark your target in one click (or clear it).
+  - **Raid warnings:** type one and press Enter, or click one of six saved ones (right-click to edit it before sending). Set your saved warnings, the pull length, and raid warning or raid chat under Raid Lead in `/optix`.
+  - Click its title bar to fold it away.
+- **Minimap in Optix's style:** a square map with a thin dark border and soft shadow (no round frame, north arrow, or zoom buttons; the mouse wheel zooms), and a slim bar under it with the zone in its PvP color, your coordinates, and the clock (click for the world map, right-click for the calendar). Tracking and the calendar sit in the map's top corners and mail in the bottom left. Addon buttons are gathered from around the edge into a tidy row of flat squares under the bar, always shown or only when you point at the minimap. Settings under Minimap in `/optixbars`; it stays off if Leatrix Plus's minimap options or another minimap addon is already restyling it.
+- **Move key for action buttons:** hold it and drag a button to move its spell to another slot. While it's held, clicking a button does nothing, so it never casts by accident on the way to a drag. It's Ctrl by default (choose Ctrl, Alt, Shift, or the game's own pick-up key under General in `/optixbars`); Shift-drag could cast the spell before the drag began.
+- Debuffs (and buffs) on any frame can now sit **inside the frame's corner**, as raid frames use them.
+
+## [2.7.7] - 2026-12-15
+
+### Fixed
+- **Doubled DoT icons over mobs.** Optix's DoT icons and the game's own debuff icons were drawn in the same spot above enemy nameplates. While Optix is showing its icons on a nameplate, the game's debuff row on that nameplate is now hidden, and it comes back as soon as Optix's icons go away.
+
+## [2.7.6] - 2026-12-14
+
+### Fixed
+- **Windows opened in combat went behind the unit frames.** The game won't let addons move unit frames in combat, so now the window comes up instead: a window you open mid-fight (character, quest log, spellbook, and the like) is lifted above your unit frames while it's open, then put back when you close it. Windows the game protects are left alone.
+
+### Added
+- **`/optix mem`:** measures every loaded addon's memory for 10 seconds, then lists the fastest-growing addons and the largest ones. Use it to track down an addon that's leaking memory.

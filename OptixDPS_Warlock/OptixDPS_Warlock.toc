@@ -1,0 +1,14 @@
+## Interface: 16001
+## Title: |cff5cabffOptix|r DPS - Warlock
+## Notes: Warlock rotations (Affliction, Demonology, Destruction), talent builds, and checks for Optix DPS. Loads automatically on Warlocks.
+## Author: Alex Levy
+## Version: 0.3.8
+## IconTexture: Interface\Icons\ClassIcon_Warlock
+## Dependencies: OptixDPS
+## LoadOnDemand: 1
+## SavedVariablesPerCharacter: OptixDPSWarlockPets
+
+Warlock.lua
+Talents.lua
+Rotations.lua
+Grimoires.lua

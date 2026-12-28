@@ -1,0 +1,41 @@
+name: Bug report
+description: Something in an Optix addon isn't working right.
+labels: ["bug"]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Thanks for taking the time. In game, type **/optix bug** and press Ctrl+C to copy the report Optix builds for you (versions and recent errors), then paste it below.
+  - type: dropdown
+    id: addon
+    attributes:
+      label: Which addon?
+      options:
+        - Optix (unit frames, bars, raid lead)
+        - Optix DPS
+        - Optix DPS class module
+        - Optix Map
+        - Optix Questline
+        - Optix Angler
+        - Optix Gear Inspector
+        - Not sure
+    validations:
+      required: true
+  - type: textarea
+    id: what
+    attributes:
+      label: What happened?
+      description: What you did, what you expected, and what you saw instead. Screenshots help.
+    validations:
+      required: true
+  - type: textarea
+    id: report
+    attributes:
+      label: Report from /optix bug
+      description: Paste the text the report window gave you.
+      render: text
+  - type: input
+    id: version
+    attributes:
+      label: Game version
+      description: Shown on the login screen, for example 1.60.1 (71619).

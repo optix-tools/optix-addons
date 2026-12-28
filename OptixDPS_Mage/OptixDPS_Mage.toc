@@ -1,0 +1,12 @@
+## Interface: 16001
+## Title: |cff5cabffOptix|r DPS - Mage
+## Notes: Mage rotations (Frost, Fire, Arcane), talent builds, and checks for Optix DPS. Loads automatically on Mages.
+## Author: Alex Levy
+## Version: 0.1.1
+## IconTexture: Interface\Icons\ClassIcon_Mage
+## Dependencies: OptixDPS
+## LoadOnDemand: 1
+
+Mage.lua
+Talents.lua
+Rotations.lua

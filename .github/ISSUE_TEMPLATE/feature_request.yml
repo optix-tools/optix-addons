@@ -1,0 +1,24 @@
+name: Idea or request
+description: Something you'd like an Optix addon to do.
+labels: ["enhancement"]
+body:
+  - type: dropdown
+    id: addon
+    attributes:
+      label: Which addon?
+      options:
+        - Optix (unit frames, bars, raid lead)
+        - Optix DPS
+        - Optix Map
+        - Optix Questline
+        - Optix Angler
+        - Optix Gear Inspector
+        - A new one
+    validations:
+      required: true
+  - type: textarea
+    id: idea
+    attributes:
+      label: What would you like?
+    validations:
+      required: true

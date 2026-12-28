@@ -1,0 +1,15 @@
+# Never commit secrets: the CurseForge upload token lives outside the repo
+.cf/
+*.token
+token*
+.env
+
+# Build output and scratch
+*.zip
+_preview*
+__pycache__/
+*.pyc
+*.bak
+*.old
+.DS_Store
+Thumbs.db

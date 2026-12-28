@@ -1,0 +1,12 @@
+## Interface: 16001
+## Title: |cff5cabffOptix|r DPS - Druid
+## Notes: Druid rotations (Balance, Feral), talent builds, and checks for Optix DPS. Loads automatically on Druids.
+## Author: Alex Levy
+## Version: 0.1.3
+## IconTexture: Interface\Icons\ClassIcon_Druid
+## Dependencies: OptixDPS
+## LoadOnDemand: 1
+
+Druid.lua
+Talents.lua
+Rotations.lua

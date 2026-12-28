@@ -1,0 +1,14 @@
+## Interface: 16001
+## Title: |cff5cabffOptix|r Angler
+## Notes: Fishing helper for WoW Forever: one-key cast and reel-in, a louder splash, lure reminders, gear swap, and a catch log. /angler
+## Author: Alex Levy
+## Version: 2.0.1
+## SavedVariables: OptixAnglerDB
+## OptionalDeps: Optix
+## AddonCompartmentFunc: OptixAngler_OnCompartmentClick
+## IconTexture: Interface\Icons\Trade_Fishing
+
+Kit\OptixKit.lua
+Core.lua
+Angler.lua
+Options.lua
