@@ -19,7 +19,7 @@ local A = { 0.949, 0.714, 0.196 }     -- Questline's gold
 local HEAD = 34
 
 local DEFAULTS = {
-	shown = true, locked = false, width = 270, maxHeight = 520, alpha = 0.55, scale = 1,
+	shown = true, locked = false, width = 270, maxHeight = 520, alpha = 0.9, scale = 1,
 	which = "all",            -- "all" quests in your log, or only "watched" ones
 	order = "log",            -- "log": by zone, as in your quest log; "near": closest first
 	distance = true,          -- how far away each quest's next step is
@@ -37,6 +37,10 @@ function T.Settings()
 	local t = db.tracker
 	for k, v in pairs(DEFAULTS) do
 		if t[k] == nil then t[k] = type(v) == "table" and {} or v end
+	end
+	if not t.solid then          -- the first build was too see-through
+		t.solid = true
+		if t.alpha and t.alpha < 0.9 then t.alpha = 0.9 end
 	end
 	return t
 end
@@ -292,8 +296,9 @@ function T:Update()
 	if not opt.shown then f:Hide() return end
 	f:SetScale(opt.scale or 1)
 	f:SetWidth(opt.width)
-	f.base:SetVertexColor(0.024, 0.039, 0.094, 0.15 + 0.8 * (opt.alpha or 0.55))
-	if f.skinStars then f.skinStars:SetAlpha(opt.alpha or 0.55) end
+	local a = opt.alpha or 0.9
+	f.base:SetVertexColor(0.024, 0.039, 0.094, a)
+	if f.skinStars then f.skinStars:SetAlpha(a) end
 
 	local list, total = self:Read()
 	f.count:SetText(format("%d/%d", total, MaxQuests()))

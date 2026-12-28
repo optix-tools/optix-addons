@@ -331,21 +331,35 @@ function ns.PrepareSide()
 	end
 end
 
-local head = OptixKit:Text(panel, "head", 15, OptixKit.C.text, "OVERLAY")
-head:SetPoint("TOPLEFT", 10, -8)
-head:SetPoint("TOPRIGHT", -70, -8)
+-- (styled like Optix Questline's quest tracker, so the two match)
+local K = OptixKit
+local KC = K.C
+local GOLD = { 0.949, 0.714, 0.196 }
+local eyebrow = K:Text(panel, "med", 9, GOLD, "OVERLAY")
+eyebrow:SetPoint("TOPLEFT", 14, -6)
+eyebrow:SetText("QUESTS")
+local head = K:Text(panel, "head", 13, KC.text, "OVERLAY")
+head:SetPoint("TOPLEFT", eyebrow, "BOTTOMLEFT", 0, -1)
+head:SetPoint("RIGHT", panel, "RIGHT", -70, 0)
 head:SetJustifyH("LEFT")
-head:SetTextColor(0.9, 0.82, 0.6)
 head:SetWordWrap(false)
-local count = OptixKit:Text(panel, "body", 11, OptixKit.C.dim, "OVERLAY")
-count:SetPoint("TOPRIGHT", -10, -12)
+local count = K:Text(panel, "med", 11, KC.muted, "OVERLAY")
+count:SetPoint("TOPRIGHT", -14, -14)
+do
+	local l = panel:CreateTexture(nil, "ARTWORK")
+	l:SetColorTexture(KC.edge[1], KC.edge[2], KC.edge[3], 0.1)
+	l:SetHeight(1)
+	l:SetPoint("TOPLEFT", 1, -34)
+	l:SetPoint("TOPRIGHT", -1, -34)
+end
 
 local scroll = CreateFrame("ScrollFrame", "OptixMapQuestScroll", panel, "UIPanelScrollFrameTemplate")
-scroll:SetPoint("TOPLEFT", 6, -32)
-scroll:SetPoint("BOTTOMRIGHT", -26, 6)
+scroll:SetPoint("TOPLEFT", 14, -40)
+scroll:SetPoint("BOTTOMRIGHT", -16, 6)
 local body = CreateFrame("Frame", nil, scroll)
-body:SetSize(W - 34, 10)
+body:SetSize(W - 30, 10)
 scroll:SetScrollChild(body)
+K:SlimScroll(scroll, GOLD)
 
 local entries, heads = {}, {}
 local function EntryEnter(e)
@@ -358,25 +372,25 @@ local function EntryLeave(e)
 	Q.DrawBlobs()
 	if e.id ~= selected then e.bg:Hide() end
 end
+local BW = W - 30
 
 -- a zone heading: click to fold or open it
 local function Head(i)
 	local h = heads[i]
 	if h then return h end
 	h = CreateFrame("Button", nil, body)
-	h:SetSize(W - 34, 20)
-	h.text = OptixKit:Text(h, "semi", 13, OptixKit.C.gold, "OVERLAY")
-	h.text:SetPoint("LEFT", 16, 0)
-	h.text:SetTextColor(0.9, 0.78, 0.45)
-	h.sign = h:CreateTexture(nil, "ARTWORK")
-	h.sign:SetSize(12, 12)
-	h.sign:SetPoint("LEFT", 2, 0)
-	h.line = h:CreateTexture(nil, "BACKGROUND")
-	h.line:SetPoint("BOTTOMLEFT", 0, 0)
-	h.line:SetPoint("BOTTOMRIGHT", 0, 0)
-	h.line:SetHeight(1)
-	h.line:SetColorTexture(0.75, 0.6, 0.3, 0.35)
-	h:SetHighlightTexture("Interface\\Buttons\\UI-Common-MouseHilight", "ADD")
+	h:SetSize(BW, 18)
+	h.sign = K:Icon(h, "Chevron.tga", 8, KC.dim)
+	h.sign:SetPoint("LEFT", 0, 0)
+	h.text = K:Text(h, "semi", 11, KC.muted, "OVERLAY")
+	h.text:SetPoint("LEFT", 12, 0)
+	h.text:SetPoint("RIGHT", -30, 0)
+	h.text:SetWordWrap(false)
+	h.num = K:Text(h, "body", 11, KC.dim, "OVERLAY")
+	h.num:SetPoint("RIGHT", 0, 0)
+	h.num:SetJustifyH("RIGHT")
+	h:SetScript("OnEnter", function(self) self.text:SetTextColor(KC.text[1], KC.text[2], KC.text[3]) end)
+	h:SetScript("OnLeave", function(self) self.text:SetTextColor(KC.muted[1], KC.muted[2], KC.muted[3]) end)
 	h:SetScript("OnClick", function(self)
 		ns.db.questOpen = ns.db.questOpen or {}
 		ns.db.questOpen[self.area] = not self.open
@@ -390,29 +404,35 @@ local function Entry(i)
 	local e = entries[i]
 	if e then return e end
 	e = CreateFrame("Button", nil, body)
-	e:SetWidth(W - 34)
+	e:SetWidth(BW)
 	e:RegisterForClicks("LeftButtonUp", "RightButtonUp")
-	e.bg = e:CreateTexture(nil, "BACKGROUND")
-	e.bg:SetAllPoints()
-	e.bg:SetColorTexture(1, 0.82, 0.3, 0.10)
+	e.bg = K:Round(e, "BACKGROUND", "Fill8", GOLD[1], GOLD[2], GOLD[3], 0.12)
+	e.bg:SetPoint("TOPLEFT", -6, 1)
+	e.bg:SetPoint("BOTTOMRIGHT", 4, -1)
 	e.bg:Hide()
-	e.icon = e:CreateTexture(nil, "ARTWORK")
-	e.icon:SetSize(18, 18)
-	e.icon:SetPoint("TOPLEFT", 2, -1)
-	e.dots = OptixKit:Text(e, "semi", 11, OptixKit.C.gold, "OVERLAY")
-	e.dots:SetPoint("CENTER", e.icon, "CENTER", -1, 1)
-	e.title = OptixKit:Text(e, "semi", 13, OptixKit.C.gold, "OVERLAY")
-	e.title:SetPoint("TOPLEFT", 24, -2)
-	e.title:SetPoint("TOPRIGHT", -24, -2)
+	e.title = K:Text(e, "med", 12, KC.text, "OVERLAY")
+	e.title:SetPoint("TOPLEFT", 0, 0)
+	e.title:SetPoint("TOPRIGHT", -22, 0)
 	e.title:SetJustifyH("LEFT")
-	e.obj = OptixKit:Text(e, "body", 11, OptixKit.C.body, "OVERLAY")
-	e.obj:SetPoint("TOPLEFT", e.title, "BOTTOMLEFT", 6, -2)
-	e.obj:SetPoint("TOPRIGHT", e.title, "BOTTOMRIGHT", 0, -2)
+	e.obj = K:Text(e, "body", 11, KC.muted, "OVERLAY")
+	e.obj:SetPoint("TOPLEFT", e.title, "BOTTOMLEFT", 12, -2)
+	e.obj:SetPoint("RIGHT", e, "RIGHT", 0, 0)
 	e.obj:SetJustifyH("LEFT")
-	e.obj:SetSpacing(1)
-	e.check = CreateFrame("CheckButton", nil, e, "UICheckButtonTemplate")
-	e.check:SetSize(20, 20)
-	e.check:SetPoint("TOPRIGHT", 0, 0)
+	e.obj:SetSpacing(2)
+	-- tracked: a small round toggle instead of the game's checkbox
+	e.check = CreateFrame("Button", nil, e)
+	e.check:SetSize(14, 14)
+	e.check:SetPoint("TOPRIGHT", 0, -1)
+	e.check.box = K:Round(e.check, "BACKGROUND", "Fill8", KC.well[1], KC.well[2], KC.well[3], 0.9)
+	e.check.box:SetAllPoints()
+	e.check.edge = K:Round(e.check, "BORDER", "Edge8", KC.edge[1], KC.edge[2], KC.edge[3], 0.3)
+	e.check.edge:SetAllPoints()
+	e.check.dot = K:Icon(e.check, "Circle.tga", 6, GOLD)
+	e.check.dot:SetPoint("CENTER")
+	function e.check.SetChecked(c, on)
+		c.dot:SetShown(on and true or false)
+		if on then c.edge:SetVertexColor(GOLD[1], GOLD[2], GOLD[3], 0.7) else c.edge:SetVertexColor(KC.edge[1], KC.edge[2], KC.edge[3], 0.3) end
+	end
 	e.check:SetScript("OnClick", function(c) Q.ToggleWatch(c:GetParent().id) end)
 	e.check:SetScript("OnEnter", function(c)
 		GameTooltip:SetOwner(c, "ANCHOR_LEFT")
@@ -434,23 +454,29 @@ end
 local function Fill(e, q)
 	e.id = q.id
 	local c = (q.level and GetQuestDifficultyColor) and GetQuestDifficultyColor(q.level) or { r = 1, g = 0.82, b = 0 }
-	e.title:SetText(string.format("[%s%s] %s%s", q.level or "?", q.tag and "+" or "", q.title, q.tag and ("  |cffa0a0a0(" .. q.tag .. ")|r") or ""))
-	e.title:SetTextColor(c.r, c.g, c.b)
-	e.icon:SetTexture("Interface\\AddOns\\OptixMap\\Media\\" .. (q.done and "QuestDone" or "QuestNum"))
-	e.dots:SetText(q.done and "" or "...")
+	-- the level with Questline's tag when it's there ("60D" dungeon, "60R" raid), else "+" for elite
+	local tag = tostring(q.level or "?") .. (q.tag and "+" or "")
+	local QLd = rawget(_G, "OptixQuestline") and OptixQuestline.Data
+	if QLd and QLd.LevelText then
+		local ok, t = pcall(QLd.LevelText, q.id)
+		if ok and type(t) == "string" and t ~= "" then tag = t end
+	end
+	e.title:SetText(string.format("|cff%02x%02x%02x[%s]|r %s", math.floor(c.r * 255), math.floor(c.g * 255), math.floor(c.b * 255), tag, q.title))
+	if q.done then e.title:SetTextColor(0.45, 0.88, 0.55) else e.title:SetTextColor(KC.text[1], KC.text[2], KC.text[3]) end
 	local lines = {}
 	if q.done then
-		lines[1] = "|cff40ff40Ready to turn in|r"
+		lines[1] = "|cff73e08cReady to turn in|r"
 	else
 		for _, o in ipairs(Objectives(q.id)) do
-			if o.text then lines[#lines + 1] = (o.finished and "|cff808080- " or "- ") .. o.text .. (o.finished and "|r" or "") end
+			if o.text then lines[#lines + 1] = o.finished and ("|cff73b385" .. o.text .. "|r") or o.text end
 		end
 	end
 	e.obj:SetText(table.concat(lines, "\n"))
+	e.obj:SetShown(#lines > 0)
 	e.check:SetChecked(Q.IsWatched(q.id))
 	e.bg:SetShown(q.id == selected or q.id == hovered)
-	local h = 4 + (e.title:GetStringHeight() or 14) + 2 + ((#lines > 0) and ((e.obj:GetStringHeight() or 12) + 4) or 0)
-	e:SetHeight(math.max(22, h))
+	local h = (e.title:GetStringHeight() or 14) + ((#lines > 0) and ((e.obj:GetStringHeight() or 12) + 3) or 0)
+	e:SetHeight(math.max(16, h))
 end
 
 -- the area you're in: the zone under the map's center (where you are, when following)
@@ -485,7 +511,8 @@ function Q.FillPanel()
 		return x < y
 	end)
 	head:SetText(areaName or "Quests")
-	count:SetText(#list .. " quests")
+	local maxQ = (C_QuestLog and C_QuestLog.GetMaxNumQuestsCanAccept and C_QuestLog.GetMaxNumQuestsCanAccept()) or 25
+	count:SetText(string.format("%d/%d", #list, maxQ))
 	ns.db.questOpen = ns.db.questOpen or {}
 	local y, n, nh = 0, 0, 0
 	for _, a in ipairs(order) do
@@ -495,12 +522,14 @@ function Q.FillPanel()
 		nh = nh + 1
 		local h = Head(nh)
 		h.area, h.open = a, open
-		h.text:SetText(string.format("%s  |cff9d9d9d(%d)|r", a, #qs))
-		h.sign:SetTexture(open and "Interface\\Buttons\\UI-MinusButton-Up" or "Interface\\Buttons\\UI-PlusButton-Up")
+		h.text:SetText(a)
+		h.num:SetText(#qs)
+		h.sign:SetTexture(K.media .. (open and "Chevron.tga" or "ChevronRight.tga"))
+		if nh > 1 then y = y + 4 end
 		h:ClearAllPoints()
 		h:SetPoint("TOPLEFT", body, "TOPLEFT", 0, -y)
 		h:Show()
-		y = y + 22
+		y = y + 20
 		if open then
 			for _, q in ipairs(qs) do
 				n = n + 1
@@ -510,9 +539,8 @@ function Q.FillPanel()
 				e:SetPoint("TOPLEFT", body, "TOPLEFT", 0, -y)
 				e:Show()
 				e.top = y
-				y = y + e:GetHeight() + 4
+				y = y + e:GetHeight() + 6
 			end
-			y = y + 4
 		end
 	end
 	for i = n + 1, #entries do entries[i]:Hide() end

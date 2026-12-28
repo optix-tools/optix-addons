@@ -12,6 +12,7 @@ All notable changes to Optix Questline, a Questie companion for World of Warcraf
   - The header shows how many quests you have (29/40). Click it to fold the whole tracker; drag it to move it.
   - Click a quest for a waypoint to its next step (or its turn-in), shift-click to link it, right-click for more: waypoint, open in the quest log, show its chain in Questline, or link it.
   - It turns off Questie's tracker (Questie keeps its map pins and everything else) and hides the game's own, so it's the only one on screen. Both are switches; turning Questie's back on brings it back after a /reload.
+  - Its background is 90% solid, so it reads over anything behind it; the Background setting changes that.
   - Settings under Questline → Quest tracker: all quests or tracked only, by zone or closest first, distances, hiding finished objectives, width, tallest height (it scrolls past that), scale, and background. /questline tracker shows or hides it, and it's in the Titan menu.
 
 ## [2.1.0] - 2026-12-28
