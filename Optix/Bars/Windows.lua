@@ -1524,7 +1524,8 @@ local function TipArt(t)
 	for _, r in ipairs({ t:GetRegions() }) do
 		if IsTex(r) and not r.optix then
 			local layer = r:GetDrawLayer()
-			if layer == "BACKGROUND" or layer == "BORDER" then Gone(r) end
+			-- inside the game's protected code the answer can come back hidden: leave those alone
+			if not (issecretvalue and issecretvalue(layer)) and (layer == "BACKGROUND" or layer == "BORDER") then Gone(r) end
 		end
 	end
 end
