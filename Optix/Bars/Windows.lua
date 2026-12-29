@@ -1275,7 +1275,11 @@ function Deep(f, depth)
 		local key
 		local par = f:GetParent()
 		if par then for k, v in pairs(par) do if v == f and type(k) == "string" then key = k break end end end
-		if key == "LinkButton" or (IsTex(f.Icon) and Atlas(f.Icon) == "common-icon-chatlink") then
+		-- (only the icon-only link button: a link button with its own words, like the dressing room's
+		-- "Link Custom Set", is an ordinary text button)
+		local ownText = f.GetText and f:GetText()
+		local iconOnly = not (type(ownText) == "string" and not (issecretvalue and issecretvalue(ownText)) and ownText ~= "")
+		if (key == "LinkButton" and iconOnly) or (IsTex(f.Icon) and Atlas(f.Icon) == "common-icon-chatlink") then
 			-- "link this profession in chat": an Optix button (the look of Create and Filter), the
 			-- bar's height, just right of the bar
 			if not f.optixLink then
@@ -1573,6 +1577,7 @@ function WS.Pass(f)
 		if f == _G.MailFrame or f == _G.OpenMailFrame then WS.Mail() end
 		if f == _G.LFGParentFrame then WS.LFG() end
 		if f == _G.LegacySystemFrame then WS.Legacy() end
+		if f == _G.DressUpFrame then WS.DressUp() end
 	end)
 	WS.cur = nil
 	pcall(Header, f)
@@ -2851,6 +2856,34 @@ local function LegWalk(o, depth)
 		for _, c in ipairs({ o:GetChildren() }) do pcall(LegWalk, c, depth + 1) end
 	end
 end
+-- the dressing room's side panels (the item list and the saved sets): they sit outside the window, so
+-- the window pass doesn't reach them. The gold side frame becomes an Optix panel; item names keep their
+-- quality colors, the rest of the text goes Optix white.
+function WS.DressUp()
+	local f = _G.DressUpFrame
+	if not f then return end
+	for _, k in ipairs({ "CustomSetDetailsPanel", "SetSelectionPanel" }) do
+		local p = f[k]
+		if type(p) == "table" and p.GetRegions and not (p.IsForbidden and p:IsForbidden()) then
+			if not p.optixSide then
+				p.optixSide = true
+				for _, r in ipairs({ p:GetRegions() }) do
+					if IsTex(r) and not r.optix then Gone(r) end
+				end
+				K:SkinPanel(p, { accent = A, radius = 12, glow = false })
+			end
+			local function walk(o, d)
+				if not o or d > 4 then return end
+				for _, r in ipairs({ o:GetRegions() }) do
+					if IsFS(r) then WS.Lift(r) end
+				end
+				if o.GetChildren then for _, c in ipairs({ o:GetChildren() }) do walk(c, d + 1) end end
+			end
+			walk(p, 0)
+		end
+	end
+end
+
 function WS.Legacy()
 	local f = _G.LegacySystemFrame
 	if not f then return end

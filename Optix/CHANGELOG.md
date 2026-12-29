@@ -13,6 +13,7 @@
 
 ### Fixed
 - The Legacy window's side tabs have the same navy bevel as every other window's side tabs, the search box no longer overlaps the close button, and the Legacy Tree's three choices on the left keep their pictures.
+- The dressing room: its item list and saved-sets panels beside the window are Optix panels instead of the gold side frame, and the "Link Custom Set" button no longer has a second "Link" label printed over it.
 - The loot window: every item gets the Optix card, however many there are. Before, items past the second could show the game's white card.
 - Group finder: the small filter options gear sits beside the refresh button in Optix gray, instead of under the close button.
 - Group finder: the check boxes in the dungeon list are proper Optix check boxes (a small flat square with an even one-pixel edge, blue with a white check when picked) instead of tall dark boxes.
