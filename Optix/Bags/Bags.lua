@@ -441,7 +441,6 @@ local function Window(kind)
 	win:HookScript("OnHide", function()
 		if kind == "bags" then
 			B.hl = nil
-			if B.GameBagsOpen() then CloseAllBags() end
 		elseif B.atBank and CloseBankFrame then
 			CloseBankFrame()                       -- (closing the bank window ends the visit)
 		end
@@ -1119,6 +1118,7 @@ function B.GameBagsOpen()
 end
 local function Sync()
 	if not B.bags then return end
+	if GetTime() < (B.syncSkipUntil or 0) then return end   -- (a bag key press just decided it)
 	local open = B.GameBagsOpen()
 	if open and not B.bags:IsShown() then B.bags:Show()
 	elseif not open and B.bags:IsShown() and not B.keepOpen then B.bags:Hide() end
@@ -1134,6 +1134,18 @@ function B.TakeOver()
 		hooksecurefunc(f, "Hide", later)
 		hooksecurefunc(f, "SetShown", later)
 	end
+	-- the bag key (and the backpack button): toggles our window by what you see, whatever the game's
+	-- hidden bag frames think. (Optix never opens or closes the game's bag frames itself: doing that
+	-- from addon code leaves Optix's mark on them, and the game's Escape menu then gets blocked.)
+	local function toggled()
+		if not B.bags then return end
+		local was = B.bags:IsShown()
+		B.syncSkipUntil = GetTime() + 0.1
+		if was then B.bags:Hide() else B.bags:Show() end
+	end
+	for _, fn in ipairs({ "ToggleAllBags", "ToggleBackpack" }) do
+		if type(_G[fn]) == "function" then hooksecurefunc(fn, toggled) end
+	end
 	-- the game's bank window never opens (the banker's own events open ours instead), so it
 	-- doesn't take a place among the windows and push the others aside
 	if BankFrame then
@@ -1145,7 +1157,6 @@ function B.BankOpened()
 	B.atBank = true
 	B.SaveBank()
 	for _, bag in ipairs(B.BankIDs()) do for sl = 1, NumSlots(bag) do Slot(bag, sl, B.bank.content) end end
-	OpenAllBags()
 	if B.bags and not B.bags:IsShown() then B.bags:Show() end
 	B.bank:Show()
 	B.Refresh()
@@ -1156,9 +1167,10 @@ function B.BankClosed()
 	B.Refresh()
 end
 
--- the B key and everything else go through the game's own bag functions; open ours too
+-- Optix's own ways in (/optix bags, the Titan button): just our window
 function B.Toggle()
-	if B.bags and B.bags:IsShown() then CloseAllBags(); B.bags:Hide() else OpenAllBags(); if B.bags then B.bags:Show() end end
+	if not B.bags then return end
+	if B.bags:IsShown() then B.bags:Hide() else B.bags:Show() end
 end
 
 -- /optix bags debug: what the game says about every container (written out on /reload)

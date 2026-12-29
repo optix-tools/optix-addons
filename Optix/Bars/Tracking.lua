@@ -141,7 +141,7 @@ local function OnEnter(f)
 		GameTooltip:AddLine(d.standing, 0.36, 0.67, 1)
 		GameTooltip:AddDoubleLine("Progress", Num(cur) .. " / " .. Num(span), 0.8, 0.8, 0.8, 1, 1, 1)
 		GameTooltip:AddDoubleLine("Remaining", Num(span - cur), 0.8, 0.8, 0.8, 1, 1, 1)
-		GameTooltip:AddLine("Click to open reputation", 0.5, 0.5, 0.55)
+		GameTooltip:AddLine("Click to open your character window", 0.5, 0.5, 0.55)
 	else
 		GameTooltip:SetText(f.key == "petxp" and "Pet experience" or "Experience", 1, 1, 1)
 		if d.level then GameTooltip:AddLine("Level " .. d.level, 0.36, 0.67, 1) end
@@ -197,7 +197,18 @@ function ns:CreateTracker(def)
 
 	f:SetScript("OnEnter", OnEnter)
 	f:SetScript("OnLeave", function() GameTooltip:Hide() end)
-	f:SetScript("OnMouseUp", OnClick)
+	-- the reputation bar: a click opens your character window through the game's own Character
+	-- button (a secure click), so the game opens it itself and Optix leaves no mark on it
+	if def.key == "rep" and _G.CharacterMicroButton then
+		local sb = CreateFrame("Button", nil, f, "SecureActionButtonTemplate")
+		sb:SetAllPoints(f)
+		sb:RegisterForClicks("LeftButtonUp")
+		sb:SetAttribute("type1", "click")
+		sb:SetAttribute("clickbutton1", _G.CharacterMicroButton)
+		sb:SetScript("OnEnter", function() OnEnter(f) end)
+		sb:SetScript("OnLeave", function() GameTooltip:Hide() end)
+		f.secureClick = sb
+	end
 	f:SetScript("OnUpdate", ns.SafeUpdate(def.label, FadeOnUpdate))
 	self.trackers[def.key] = f
 	return f

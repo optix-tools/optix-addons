@@ -121,7 +121,10 @@ local function Clock()
 end
 
 local function BuildHeader()
-	local bar = CreateFrame("Button", nil, Minimap)
+	-- a secure button: a right-click runs the game's own calendar button, so the
+	-- game opens its window itself (opening the game's windows from addon code leaves Optix's mark
+	-- on them, and the game's Escape menu then gets blocked)
+	local bar = CreateFrame("Button", nil, Minimap, "SecureActionButtonTemplate")
 	-- laid over the bottom edge of the map, flush with its border
 	bar:SetPoint("BOTTOMLEFT", Minimap, "BOTTOMLEFT", 0, 0)
 	bar:SetPoint("BOTTOMRIGHT", Minimap, "BOTTOMRIGHT", 0, 0)
@@ -145,20 +148,19 @@ local function BuildHeader()
 	coords:SetTextColor(A[1], A[2], A[3])
 	zone:SetPoint("RIGHT", coords, "LEFT", -6, 0)
 
-	bar:SetScript("OnClick", function(_, btn)
-		if btn == "RightButton" then
-			if ToggleCalendar then pcall(ToggleCalendar) end
-		elseif ToggleWorldMap then
-			pcall(ToggleWorldMap)
-		end
-	end)
+	-- right-click: the game's own calendar button. (Left-click no longer opens the world map: the
+	-- game has no button of its own for that here to hand the click to; press M.)
+	if _G.GameTimeFrame then
+		bar:SetAttribute("type2", "click")
+		bar:SetAttribute("clickbutton2", _G.GameTimeFrame)
+	end
 	bar:SetScript("OnEnter", function(self)
 		GameTooltip:SetOwner(self, "ANCHOR_BOTTOM")
 		local sub = GetMinimapZoneText and GetMinimapZoneText() or ""
 		GameTooltip:SetText(sub, 1, 1, 1)
 		local real = GetRealZoneText and GetRealZoneText()
 		if real and real ~= sub then GameTooltip:AddLine(real, 0.8, 0.8, 0.8) end
-		GameTooltip:AddLine("Click: world map   Right-click: calendar", 0.6, 0.6, 0.6)
+		GameTooltip:AddLine("Right-click: calendar   (M: world map)", 0.6, 0.6, 0.6)
 		GameTooltip:AddLine("Mouse wheel over the map zooms it", 0.6, 0.6, 0.6)
 		GameTooltip:Show()
 	end)

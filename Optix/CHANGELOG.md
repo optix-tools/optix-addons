@@ -22,6 +22,7 @@
 - The dressing room: its item list and saved-sets panels beside the window are Optix panels instead of the gold side frame, and the "Link Custom Set" button no longer has a second "Link" label printed over it.
 - The loot window: every item gets the Optix card, however many there are. Before, items past the second could show the game's white card.
 - **Escape no longer sets off "Optix has been blocked".** Some of the game's windows (the guild and communities member list, among others) hand addons hidden color values. Optix's restyling tried to compare them, which is an error, and an error inside the game's own windows left Optix's mark on shared game state that the Escape menu reads. Optix now leaves hidden values alone.
+  Optix also no longer opens or closes the game's own windows from its own code, which left the same kind of mark: Optix Bags shows and hides its own window without touching the game's hidden bag frames (the B key still toggles it); the reputation bar opens your character window through the game's own Character button; and the minimap header's right-click opens the calendar through the game's own calendar button. Left-clicking the minimap header no longer opens the world map (press M).
 - Group finder: the small filter options gear sits beside the refresh button in Optix gray, instead of under the close button.
 - Group finder: the check boxes in the dungeon list are proper Optix check boxes (a small flat square with an even one-pixel edge, blue with a white check when picked) instead of tall dark boxes.
 
