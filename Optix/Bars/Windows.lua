@@ -29,7 +29,6 @@ local WINDOWS = {
 	{ "FriendsFrame" },
 	{ "MerchantFrame" },
 	{ "GuildBankFrame", "Blizzard_GuildBankUI" },
-	{ "CompactRaidFrameManager" },
 	{ "MailFrame" },
 	{ "OpenMailFrame" },
 	{ "ClassTrainerFrame", "Blizzard_TrainerUI" },
@@ -315,7 +314,14 @@ local function SkinIcon(b)
 	end
 	-- two looks, both the character window's own: an icon tab (one with an open state) like its
 	-- stats and equipment tabs; any other icon like its gear slots
-	b.optixTabIcon = (b.optixSel ~= nil) or b.optixTile or false
+	local par = b.GetParent and b:GetParent()
+	local pn = par and par.GetName and par:GetName() or ""
+	if b.GetObjectType and b:GetObjectType() == "CheckButton" and pn:find("Tab%d+$") and b.GetCheckedTexture then
+		local ct = b:GetCheckedTexture()
+		if ct then Gone(ct) end
+		b.optixCheckTab = true
+	end
+	b.optixTabIcon = (b.optixSel ~= nil) or b.optixTile or b.optixCheckTab or false
 	if b.optixTabIcon and b.GetChecked then
 		b:HookScript("OnClick", function(s) WS.PaintIcon(s) end)
 		hooksecurefunc(b, "SetChecked", function(s) WS.PaintIcon(s) end)
@@ -469,10 +475,15 @@ local function SkinEdit(e)
 	e.optixEdit = true
 	StripAll(e)
 	for _, k in ipairs({ "Left", "Middle", "Right", "Mid" }) do Off(e[k]) end
-	local well = Mine(K:Round(e, "BACKGROUND", "Fill8", C.well[1], C.well[2], C.well[3], 0.8, -7))
-	well:SetPoint("TOPLEFT", -4, 0)
-	well:SetPoint("BOTTOMRIGHT", 2, 0)
-	local edge = Mine(K:Round(e, "BORDER", "Edge8", C.edge[1], C.edge[2], C.edge[3], 0.2, 7))
+	-- a box of many lines (the guild bank's info): the well goes on its whole scrolling area, since
+	-- the box itself is only as tall as what's written in it
+	local host = e
+	local par = e:GetParent()
+	if e.IsMultiLine and e:IsMultiLine() and par and par.GetObjectType and par:GetObjectType() == "ScrollFrame" then host = par end
+	local well = Mine(K:Round(host, "BACKGROUND", "Fill8", C.well[1], C.well[2], C.well[3], 0.8, -7))
+	well:SetPoint("TOPLEFT", host, "TOPLEFT", -4, host == e and 0 or 4)
+	well:SetPoint("BOTTOMRIGHT", host, "BOTTOMRIGHT", 2, host == e and 0 or -4)
+	local edge = Mine(K:Round(host, "BORDER", "Edge8", C.edge[1], C.edge[2], C.edge[3], 0.2, 7))
 	edge:SetAllPoints(well)
 	for _, r in ipairs({ e:GetRegions() }) do if IsTex(r) and (r == e.searchIcon or r == e.SearchIcon) then r:SetAlpha(0.7) end end
 	if e.searchIcon then e.searchIcon:SetAlpha(0.7) end
@@ -1271,6 +1282,8 @@ local function Window(f)
 		end
 	end
 	if type(f.TitleContainer) == "table" then StripAll(f.TitleContainer) end
+	-- the guild bank's crest above the window
+	if type(f.Emblem) == "table" then Gone(f.Emblem) end
 	for _, k in ipairs({ "Inset", "InsetRight", "InsetLeft", "LeftInset", "RightInset" }) do
 		local i = f[k]
 		if type(i) == "table" then StripAll(i); Off(i.NineSlice); Off(i.Bg) end
