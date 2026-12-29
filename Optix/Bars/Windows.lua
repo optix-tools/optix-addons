@@ -763,6 +763,10 @@ local function SkinRow(b)
 	for _, r in ipairs({ b:GetRegions() }) do
 		if IsTex(r) and not r.optix and not Keep(r) and r ~= ht and r:GetDrawLayer() ~= "HIGHLIGHT" and not IsSelected(b, r) and Wide(r) then wide = true end
 	end
+	-- (a row not filled in yet is looked at again next time)
+	local lab = Label(b)
+	local filled = wide or (lab and (lab:GetText() or "") ~= "")
+	if not filled then return end
 	b.optixRow = true
 	for _, k in ipairs(SELECTED) do
 		local t = b[k]
@@ -1051,7 +1055,10 @@ local function HookBox(f)
 	if type(f.ScrollTarget) ~= "table" or f.optixBoxHook then return end
 	f.optixBoxHook = true
 	if ScrollUtil and ScrollUtil.AddAcquiredFrameCallback then
-		pcall(ScrollUtil.AddAcquiredFrameCallback, f, function(_, row) Safe(row, 3) end, f, true)
+		-- (the game hands a row over before filling it in: styled right after, once it's filled)
+		pcall(ScrollUtil.AddAcquiredFrameCallback, f, function(_, row)
+			C_Timer.After(0, function() Safe(row, 3) end)
+		end, f, true)
 	end
 	if f.RegisterCallback and type(f.Event) == "table" and f.Event.OnDataRangeChanged then
 		pcall(f.RegisterCallback, f, f.Event.OnDataRangeChanged, function()
@@ -1405,7 +1412,53 @@ local function Hook(name)
 	if f:IsShown() then Soon() end
 end
 
+-- the game's tooltips: the Optix panel behind them (navy, with its edge) in place of the dark box
+-- and silver border. What they say, and their colors, stay the game's.
+local TIPS = { "GameTooltip", "ItemRefTooltip", "ShoppingTooltip1", "ShoppingTooltip2", "ItemRefShoppingTooltip1",
+	"ItemRefShoppingTooltip2", "EmbeddedItemTooltip", "WorldMapTooltip", "SmallTextTooltip" }
+function WS.Tip(t)
+	if not t or t.optixTip then return end
+	t.optixTip = true
+	Gone(t.NineSlice)
+	if t.SetBackdrop then pcall(t.SetBackdrop, t, nil) end
+	for _, k in ipairs({ "TopLeftCorner", "TopRightCorner", "BottomLeftCorner", "BottomRightCorner", "TopEdge",
+		"BottomEdge", "LeftEdge", "RightEdge", "Center", "Background", "Bg" }) do Gone(t[k]) end
+	local before = {}
+	for _, r in ipairs({ t:GetRegions() }) do before[r] = true end
+	K:SkinPanel(t, { accent = A, radius = 8, glow = false, stars = false })
+	for _, r in ipairs({ t:GetRegions() }) do if not before[r] then r.optix = true end end
+end
+function WS.Tips()
+	for _, n in ipairs(TIPS) do pcall(WS.Tip, _G[n]) end
+end
+
+-- the game's "World refresh in 7 Minutes" banner: the Optix panel and fonts, its glow in Optix blue
+function WS.Shard()
+	local f = _G.ShardTransferImminentFrame
+	if not f or f.optixShard then return end
+	f.optixShard = true
+	for _, k in ipairs({ "TopLeftCorner", "TopRightCorner", "BottomLeftCorner", "BottomRightCorner", "TopEdge",
+		"BottomEdge", "LeftEdge", "RightEdge", "Center" }) do Gone(f[k]) end
+	local before = {}
+	for _, r in ipairs({ f:GetRegions() }) do before[r] = true end
+	K:SkinPanel(f, { accent = A, radius = 8, glow = false, stars = false })
+	for _, r in ipairs({ f:GetRegions() }) do if not before[r] then r.optix = true end end
+	local txt = _G.ShardTransferImminentFrameText
+	if IsFS(txt) then SetF(txt, "med", 12); txt:SetTextColor(C.text[1], C.text[2], C.text[3]) end
+	local glow = _G.ShardTransferImminentFrameGlowFrame
+	if IsTex(glow) then
+		if glow.SetDesaturated then glow:SetDesaturated(true) end
+		glow:SetVertexColor(A[1], A[2], A[3], 1)
+	end
+end
+
 function WS.HookAll()
+	pcall(WS.Tips)
+	pcall(WS.Shard)
+	if _G.ShardTransferImminentFrame and not WS.shardHook then
+		WS.shardHook = true
+		_G.ShardTransferImminentFrame:HookScript("OnShow", function() pcall(WS.Shard) end)
+	end
 	if StaticPopup_Show and not WS.popHook then
 		WS.popHook = true
 		hooksecurefunc("StaticPopup_Show", function() WS.Popups(); C_Timer.After(0, WS.Popups) end)

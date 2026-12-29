@@ -672,7 +672,9 @@ local function HookBoxes(f, depth)
 	if type(f.ScrollTarget) == "table" and not f.optixBoxHook then
 		f.optixBoxHook = true
 		if ScrollUtil and ScrollUtil.AddAcquiredFrameCallback then
-			pcall(ScrollUtil.AddAcquiredFrameCallback, f, function(_, row) pcall(Deep, row, 3) end, f, true)
+			pcall(ScrollUtil.AddAcquiredFrameCallback, f, function(_, row)
+				C_Timer.After(0, function() pcall(Deep, row, 3) end)
+			end, f, true)
 		end
 		if f.RegisterCallback and type(f.Event) == "table" and f.Event.OnDataRangeChanged then
 			pcall(f.RegisterCallback, f, f.Event.OnDataRangeChanged, function()
