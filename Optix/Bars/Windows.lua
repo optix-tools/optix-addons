@@ -764,15 +764,33 @@ local function SkinRow(b)
 		if IsTex(r) and not r.optix and not Keep(r) and r ~= ht and r:GetDrawLayer() ~= "HIGHLIGHT" and not IsSelected(b, r) and Wide(r) then wide = true end
 	end
 	-- (a row not filled in yet is looked at again next time)
-	local lab = Label(b)
-	local filled = wide or (lab and (lab:GetText() or "") ~= "")
+	local function said(o)
+		for _, r in ipairs({ o:GetRegions() }) do
+			if IsFS(r) then
+				local t = r:GetText()
+				if t and not (issecretvalue and issecretvalue(t)) and t ~= "" then return true end
+			end
+		end
+	end
+	local filled = wide or said(b)
+	if not filled then for _, c in ipairs({ b:GetChildren() }) do if c.GetRegions and said(c) then filled = true break end end end
 	if not filled then return end
 	b.optixRow = true
 	for _, k in ipairs(SELECTED) do
 		local t = b[k]
-		if IsTex(t) then
-			if t.SetDesaturated then t:SetDesaturated(true) end
-			t:SetVertexColor(A[1], A[2], A[3], 0.5)
+		if IsTex(t) and not t.optixBlue then
+			t.optixBlue = true
+			local function blue(x)
+				if x.optixBluing then return end
+				x.optixBluing = true
+				if x.SetDesaturated then x:SetDesaturated(true) end
+				x:SetVertexColor(A[1], A[2], A[3], 0.5)
+				x.optixBluing = false
+			end
+			blue(t)
+			hooksecurefunc(t, "SetAtlas", blue)
+			hooksecurefunc(t, "SetVertexColor", blue)
+			hooksecurefunc(t, "SetDesaturated", blue)
 		end
 	end
 	local hl = { ht, b.HighlightOverlay, b.HighlightTexture }
@@ -1432,32 +1450,48 @@ function WS.Tips()
 	for _, n in ipairs(TIPS) do pcall(WS.Tip, _G[n]) end
 end
 
+local EDGES = { "TopLeftCorner", "TopRightCorner", "BottomLeftCorner", "BottomRightCorner", "TopEdge",
+	"BottomEdge", "LeftEdge", "RightEdge", "Center" }
 -- the game's "World refresh in 7 Minutes" banner: the Optix panel and fonts, its glow in Optix blue
 function WS.Shard()
 	local f = _G.ShardTransferImminentFrame
-	if not f or f.optixShard then return end
-	f.optixShard = true
-	for _, k in ipairs({ "TopLeftCorner", "TopRightCorner", "BottomLeftCorner", "BottomRightCorner", "TopEdge",
-		"BottomEdge", "LeftEdge", "RightEdge", "Center" }) do Gone(f[k]) end
-	local before = {}
-	for _, r in ipairs({ f:GetRegions() }) do before[r] = true end
-	K:SkinPanel(f, { accent = A, radius = 8, glow = false, stars = false })
-	for _, r in ipairs({ f:GetRegions() }) do if not before[r] then r.optix = true end end
-	local txt = _G.ShardTransferImminentFrameText
-	if IsFS(txt) then SetF(txt, "med", 12); txt:SetTextColor(C.text[1], C.text[2], C.text[3]) end
-	local glow = _G.ShardTransferImminentFrameGlowFrame
-	if IsTex(glow) then
-		if glow.SetDesaturated then glow:SetDesaturated(true) end
-		glow:SetVertexColor(A[1], A[2], A[3], 1)
+	if f and not f.optixShard then
+		f.optixShard = true
+		for _, k in ipairs(EDGES) do Gone(f[k]) end
+		local before = {}
+		for _, r in ipairs({ f:GetRegions() }) do before[r] = true end
+		K:SkinPanel(f, { accent = A, radius = 8, glow = false, stars = false })
+		for _, r in ipairs({ f:GetRegions() }) do if not before[r] then r.optix = true end end
+		local txt = _G.ShardTransferImminentFrameText
+		if IsFS(txt) then SetF(txt, "med", 12); txt:SetTextColor(C.text[1], C.text[2], C.text[3]) end
+		local glow = _G.ShardTransferImminentFrameGlowFrame
+		if IsTex(glow) then
+			if glow.SetDesaturated then glow:SetDesaturated(true) end
+			glow:SetVertexColor(A[1], A[2], A[3], 1)
+		end
+	end
+	-- its small arrow button (it shows the banner again): an Optix arrow button
+	local mb = _G.ShardTransferImminentMinimizeButton
+	if mb and not mb.optixGlyph then
+		for _, k in ipairs(EDGES) do Gone(mb[k]) end
+		Glyph(mb, "next")
+		local mg = _G.ShardTransferImminentMinimizeButtonGlowFrame
+		if IsTex(mg) then
+			if mg.SetDesaturated then mg:SetDesaturated(true) end
+			mg:SetVertexColor(A[1], A[2], A[3], 1)
+			mg.optix = true
+		end
 	end
 end
-
 function WS.HookAll()
 	pcall(WS.Tips)
 	pcall(WS.Shard)
 	if _G.ShardTransferImminentFrame and not WS.shardHook then
 		WS.shardHook = true
 		_G.ShardTransferImminentFrame:HookScript("OnShow", function() pcall(WS.Shard) end)
+		if _G.ShardTransferImminentMinimizeButton then
+			_G.ShardTransferImminentMinimizeButton:HookScript("OnShow", function() pcall(WS.Shard) end)
+		end
 	end
 	if StaticPopup_Show and not WS.popHook then
 		WS.popHook = true
