@@ -395,9 +395,9 @@ end
 local function SetSecretText(fs, v, fmt, whole)
 	if v == nil then fs:SetText("") return end
 	if not secret(v) then fs:SetText(fmt and fmt(v) or tostring(v)) return end
-	-- a sealed per-second number: whole, since the game's short format keeps every decimal under 1,000
+	-- a sealed per-second number: one decimal, since the game's short format keeps every decimal under 1,000
 	if whole then
-		local ok, s = pcall(string.format, "%.0f", v)
+		local ok, s = pcall(string.format, "%.1f", v)
 		if ok and s ~= nil then fs:SetText(s) return end
 	end
 	-- sealed: the game's own short format if it takes a sealed number, else the number as is
@@ -467,7 +467,7 @@ function MT:Update()
 					local v = kind.rate and d.rate or d.amount
 					r:SetValue(v)
 					r.left:SetText((db.showRank and (rank .. ". ") or "") .. d.name)
-					local main = kind.count and tostring(d.amount) or MT.Short(v)
+					local main = kind.count and tostring(d.amount) or (kind.rate and v < 1e3 and string.format("%.1f", v)) or MT.Short(v)
 					local extra = {}
 					if db.showRate and not kind.count then extra[#extra + 1] = kind.rate and MT.Short(d.amount) or (MT.Short(d.rate) .. "/s") end
 					if db.showPercent and d.pct then extra[#extra + 1] = string.format("%.0f%%", d.pct) end
