@@ -1872,8 +1872,14 @@ function WS.Trade()
 			local top, bottom = _G[sd[1]], _G[sd[2]]
 			if top and bottom and not (top.IsForbidden and top:IsForbidden()) then
 				local card = Mine(K:Round(f, "BACKGROUND", "Fill8", 1, 1, 1, sd[3], -4))
-				card:SetPoint("TOPLEFT", top, "TOPLEFT", -8, 30)
-				card:SetPoint("TOPRIGHT", top, "TOPRIGHT", 6, 30)
+				-- each side takes its half of the window, under the title and above the buttons
+				if made == 0 then
+					card:SetPoint("TOPLEFT", f, "TOPLEFT", 10, -46)
+					card:SetPoint("BOTTOMRIGHT", f, "BOTTOM", -4, 38)
+				else
+					card:SetPoint("TOPLEFT", f, "TOP", 4, -46)
+					card:SetPoint("BOTTOMRIGHT", f, "BOTTOMRIGHT", -10, 38)
+				end
 				local edge = Mine(K:Round(f, "BORDER", "Edge8", C.edge[1], C.edge[2], C.edge[3], 0.2, -4))
 				edge:SetAllPoints(card)
 				card.optixTop, card.optixBottom = top, bottom
@@ -1913,11 +1919,7 @@ function WS.Trade()
 		end
 		f.optixTradeCards = made > 0
 	end
-	-- each card reaches down to its side's last slot
-	for _, card in ipairs(f.optixTradeCardList or {}) do
-		local t, b = card.optixTop:GetTop(), card.optixBottom:GetBottom()
-		if t and b then card:SetHeight(math.max(40, (t + 30) - (b - 8))) end
-	end
+
 	-- their money: "No money offered" until they put some in
 	local money = _G.TradeRecipientMoneyFrame
 	local well = _G.TradeRecipientMoneyBg or _G.TradeRecipientMoneyInset
