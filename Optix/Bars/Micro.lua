@@ -98,7 +98,9 @@ end
 local function ForwardButton(bar, i, kind, delegate)
 	local b = CreateFrame("Button", bar:GetName() .. "Button" .. i, bar, "SecureActionButtonTemplate")
 	b.kind, b.optixBar, b.delegate = kind, bar, delegate
-	b:RegisterForClicks("LeftButtonUp", "RightButtonUp")
+	-- both down and up: the game acts on whichever one its "act on key down" setting picks
+	-- (on by default), and a button that only hears "up" then does nothing
+	b:RegisterForClicks("AnyUp", "AnyDown")
 	b:SetAttribute("type", "click")
 	b:SetAttribute("clickbutton", delegate)
 	b:EnableMouse(true)

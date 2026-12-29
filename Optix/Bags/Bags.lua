@@ -981,19 +981,39 @@ local function Coins(c)
 	return format("%dg %ds %dc", floor(c / 10000), floor(c / 100) % 100, c % 100)
 end
 
-StaticPopupDialogs = StaticPopupDialogs or {}
-StaticPopupDialogs["OPTIX_BUY_BANK_SLOT"] = {
-	text = "Buy another bank slot for %s?",
-	button1 = YES or "Yes", button2 = NO or "No",
-	OnAccept = function()
+-- "Buy another bank slot?" in Optix's own box, not the game's popups. Writing the game's
+-- StaticPopupDialogs table from an addon marks it as the addon's, and every popup, bag item use
+-- and Escape press that reads it afterward is blocked ("Optix has been blocked from an action").
+local buyAsk
+local function BuyBox()
+	if buyAsk then return buyAsk end
+	local f = CreateFrame("Frame", "OptixBankBuyConfirm", UIParent)
+	f:SetSize(340, 120)
+	f:SetPoint("CENTER", 0, 120)
+	f:SetFrameStrata("DIALOG")
+	f:SetToplevel(true)
+	f:EnableMouse(true)
+	f:Hide()
+	K:SkinPanel(f, { accent = A, radius = 12, glow = false })
+	f.text = K:Text(f, "body", 13, C.text)
+	f.text:SetPoint("TOP", 0, -24)
+	f.text:SetWidth(300)
+	f.text:SetJustifyH("CENTER")
+	f.yes = K:Button(f, "Buy", function()
+		f:Hide()
 		local info = B.BankBuyInfo()
 		if not info then return end
 		if info.how == "slot" and PurchaseSlot then PurchaseSlot()
 		elseif info.how == "tab" and C_Bank and C_Bank.PurchaseBankTab then C_Bank.PurchaseBankTab(info.type) end
 		C_Timer.After(0.5, function() B.Refresh() end)
-	end,
-	timeout = 0, whileDead = true, hideOnEscape = true,
-}
+	end, 110, true)
+	f.yes:SetPoint("BOTTOMRIGHT", f, "BOTTOM", -6, 16)
+	f.no = K:Button(f, "Cancel", function() f:Hide() end, 110)
+	f.no:SetPoint("BOTTOMLEFT", f, "BOTTOM", 6, 16)
+	K:EscapeClose(f)
+	buyAsk = f
+	return f
+end
 
 function B.BuyButton(win)
 	if win.buyButton then return win.buyButton end
@@ -1025,7 +1045,9 @@ function B.BuyButton(win)
 			print("|cff5cabffOptix Bags:|r you need " .. Coins(info.cost) .. " to buy the next bank slot.")
 			return
 		end
-		StaticPopup_Show("OPTIX_BUY_BANK_SLOT", Coins(info.cost))
+		local f = BuyBox()
+		f.text:SetText("Buy another bank slot for " .. Coins(info.cost) .. "?")
+		f:Show()
 	end)
 	win.buyButton = b
 	return b
