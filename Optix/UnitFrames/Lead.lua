@@ -496,3 +496,251 @@ end
 ev:SetScript("OnEvent", function()
 	C_Timer.After(0.1, function() pcall(Lead.Refresh) end)
 end)
+
+---------------------------------------------------------------------------
+-- Ready check: its own Optix window. Everyone in the group, by party, with a mark
+-- (ready, not ready, or still deciding), a count, and a bar for the time left. It
+-- opens when a ready check starts, keeps the answers for a few seconds after it
+-- ends, and can be dragged anywhere (it remembers where).
+-- The hidden game raid frames' own ready check marks are kept out of sight.
+---------------------------------------------------------------------------
+local format = string.format
+local RC = {}
+Lead.RC = RC
+local K = OptixKit
+local KC = K and K.C or {}
+local SMOOTH = "Interface\\AddOns\\" .. ADDON .. "\\Media\\Smooth"
+local ICON = {
+	ready = "Interface\\RaidFrame\\ReadyCheck-Ready",
+	notready = "Interface\\RaidFrame\\ReadyCheck-NotReady",
+	waiting = "Interface\\RaidFrame\\ReadyCheck-Waiting",
+}
+local function Plain(v) return v ~= nil and not (issecretvalue and issecretvalue(v)) end
+
+local ROW_H, COL_W, PADX = 20, 150, 14
+
+local function RCWindow()
+	if RC.f then return RC.f end
+	local f = CreateFrame("Frame", "OptixReadyCheck", UIParent)
+	f:SetFrameStrata("HIGH")
+	f:SetClampedToScreen(true)
+	f:SetMovable(true)
+	f:EnableMouse(true)
+	f:RegisterForDrag("LeftButton")
+	f:SetScript("OnDragStart", f.StartMoving)
+	f:SetScript("OnDragStop", function(s)
+		s:StopMovingOrSizing()
+		local a, _, b, x, y = s:GetPoint(1)
+		ns.db.global.readyPos = { a, b, x, y }
+	end)
+	K:SkinPanel(f, { accent = A, radius = 12, glow = false })
+	f.title = K:Text(f, "head", 15, KC.text)
+	f.title:SetPoint("TOP", 0, -12)
+	f.title:SetText("Ready check")
+	f.close = K:CloseButton(f, 18, function() f:Hide() end)
+	f.close:SetPoint("TOPRIGHT", -8, -8)
+	f.sub = K:Text(f, "body", 11, KC.muted)
+	f.sub:SetPoint("TOP", f.title, "BOTTOM", 0, -4)
+	-- the time left, as the smooth Optix bar
+	f.bar = CreateFrame("StatusBar", nil, f)
+	f.bar:SetStatusBarTexture(SMOOTH)
+	f.bar:SetStatusBarColor(0.30, 0.58, 0.95)
+	f.bar:SetHeight(4)
+	f.bar:SetPoint("TOPLEFT", f, "TOPLEFT", PADX, -50)
+	f.bar:SetPoint("TOPRIGHT", f, "TOPRIGHT", -PADX, -50)
+	local track = f.bar:CreateTexture(nil, "BACKGROUND")
+	track:SetAllPoints()
+	track:SetColorTexture(1, 1, 1, 0.06)
+	f.count = K:Text(f, "semi", 13, KC.text)
+	f.count:SetPoint("TOP", f.bar, "BOTTOM", 0, -8)
+	f.rows, f.heads = {}, {}
+	f:Hide()
+	local p = ns.db.global.readyPos
+	if p then f:SetPoint(p[1], UIParent, p[2], p[3], p[4]) else f:SetPoint("TOP", UIParent, "TOP", 0, -140) end
+	f:SetScript("OnUpdate", function(s, dt)
+		s.acc = (s.acc or 0) + dt
+		if s.acc < 0.1 then return end
+		s.acc = 0
+		if RC.ends and RC.total and RC.total > 0 then
+			local left = math.max(0, RC.ends - GetTime())
+			s.bar:SetMinMaxValues(0, RC.total)
+			s.bar:SetValue(left)
+			if RC.running then s.sub:SetText((RC.who and (RC.who .. " asked") or "Ready check") .. format("  ·  %ds left", math.ceil(left))) end
+		end
+	end)
+	RC.f = f
+	return f
+end
+
+local function Row(f, i)
+	local r = f.rows[i]
+	if r then return r end
+	r = CreateFrame("Frame", nil, f)
+	r:SetSize(COL_W, ROW_H)
+	r.bg = K:Round(r, "BACKGROUND", "Fill8", 1, 1, 1, 0.04, -7)
+	r.bg:SetAllPoints()
+	r.icon = r:CreateTexture(nil, "ARTWORK")
+	r.icon:SetSize(14, 14)
+	r.icon:SetPoint("LEFT", 5, 0)
+	r.name = K:Text(r, "med", 12, KC.text)
+	r.name:SetPoint("LEFT", r.icon, "RIGHT", 6, 0)
+	r.name:SetPoint("RIGHT", -4, 0)
+	r.name:SetJustifyH("LEFT")
+	f.rows[i] = r
+	return r
+end
+local function GroupHead(f, i)
+	local h = f.heads[i]
+	if h then return h end
+	h = K:Text(f, "semi", 10, KC.dim)
+	h:SetJustifyH("LEFT")
+	f.heads[i] = h
+	return h
+end
+
+-- everyone in the group: { unit, name, class, sub = party number }
+local function Members()
+	local out = {}
+	if IsInRaid() then
+		for i = 1, GetNumGroupMembers() do
+			local name, _, sub, _, _, class = GetRaidRosterInfo(i)
+			if name then out[#out + 1] = { unit = "raid" .. i, name = name, class = class, sub = sub or 1 } end
+		end
+	else
+		out[1] = { unit = "player", name = UnitName("player"), class = select(2, UnitClass("player")), sub = 1 }
+		for i = 1, GetNumSubgroupMembers() do
+			local u = "party" .. i
+			out[#out + 1] = { unit = u, name = UnitName(u), class = select(2, UnitClass(u)), sub = 1 }
+		end
+	end
+	return out
+end
+
+function RC.Paint()
+	local f = RCWindow()
+	local list = Members()
+	table.sort(list, function(a, b) if a.sub ~= b.sub then return a.sub < b.sub end return tostring(a.name) < tostring(b.name) end)
+	-- columns: one per party in a raid (up to 4 across, then a second band), one column in a party
+	local groups, order = {}, {}
+	for _, m in ipairs(list) do
+		if not groups[m.sub] then groups[m.sub] = {}; order[#order + 1] = m.sub end
+		table.insert(groups[m.sub], m)
+	end
+	local perBand = math.min(4, #order)
+	local ready, total = 0, 0
+	local ri, hi = 0, 0
+	local top = -88
+	local bandH = 0
+	local maxRows = 0
+	for gi, sub in ipairs(order) do
+		local col = (gi - 1) % perBand
+		local band = math.floor((gi - 1) / perBand)
+		if col == 0 and gi > 1 then top = top - bandH - 10; bandH = 0 end
+		local x = PADX + col * (COL_W + 8)
+		local y = top
+		if IsInRaid() then
+			hi = hi + 1
+			local h = GroupHead(f, hi)
+			h:ClearAllPoints()
+			h:SetPoint("TOPLEFT", f, "TOPLEFT", x + 2, y)
+			h:SetText(("GROUP %d"):format(sub))
+			h:Show()
+			y = y - 16
+		end
+		for j, m in ipairs(groups[sub]) do
+			ri = ri + 1
+			local r = Row(f, ri)
+			r:ClearAllPoints()
+			r:SetPoint("TOPLEFT", f, "TOPLEFT", x, y - (j - 1) * (ROW_H + 2))
+			local st = RC.status[m.name] or (Plain(m.unit) and GetReadyCheckStatus and select(2, pcall(GetReadyCheckStatus, m.unit))) or "waiting"
+			if not Plain(st) or not ICON[st] then st = "waiting" end
+			if RC.running == false and st == "waiting" then st = "notready" end   -- it ended with no answer
+			r.icon:SetTexture(ICON[st])
+			local nm = Plain(m.name) and (Ambiguate and Ambiguate(m.name, "short") or m.name) or "?"
+			r.name:SetText(nm)
+			local cc = Plain(m.class) and RAID_CLASS_COLORS and RAID_CLASS_COLORS[m.class]
+			if cc then r.name:SetTextColor(cc.r, cc.g, cc.b) else r.name:SetTextColor(KC.text[1], KC.text[2], KC.text[3]) end
+			if st == "notready" then r.bg:SetVertexColor(1, 0.3, 0.3, 0.10)
+			elseif st == "ready" then r.bg:SetVertexColor(0.3, 0.9, 0.45, 0.08)
+			else r.bg:SetVertexColor(1, 1, 1, 0.04) end
+			r:Show()
+			total = total + 1
+			if st == "ready" then ready = ready + 1 end
+		end
+		local h = (IsInRaid() and 16 or 0) + #groups[sub] * (ROW_H + 2)
+		if h > bandH then bandH = h end
+	end
+	for i = ri + 1, #f.rows do f.rows[i]:Hide() end
+	for i = hi + 1, #f.heads do f.heads[i]:Hide() end
+	f.count:SetText(("%d of %d ready"):format(ready, total))
+	if ready == total and total > 0 then f.count:SetTextColor(0.4, 0.95, 0.5) else f.count:SetTextColor(KC.text[1], KC.text[2], KC.text[3]) end
+	local w = PADX * 2 + perBand * COL_W + math.max(0, perBand - 1) * 8
+	f:SetSize(math.max(w, 240), -top + bandH + 14)
+end
+
+function RC.Start(who, seconds)
+	RC.status = {}
+	RC.running = true
+	RC.who = Plain(who) and (Ambiguate and Ambiguate(who, "short") or who) or nil
+	RC.total = (Plain(seconds) and tonumber(seconds)) or 30
+	RC.ends = GetTime() + RC.total
+	if RC.hideTimer then RC.hideTimer:Cancel(); RC.hideTimer = nil end
+	local f = RCWindow()
+	f.sub:SetText((RC.who and (RC.who .. " asked") or "Ready check"))
+	RC.Paint()
+	f:Show()
+end
+
+function RC.Confirm(unit, isReady)
+	if not RC.status then return end
+	if Plain(unit) then
+		local ok, name = pcall(GetUnitName, unit, true)
+		if ok and Plain(name) and name then
+			-- the roster lists names without a realm for your own realm
+			local short = name:gsub("%-.*", "")
+			RC.status[name] = isReady and "ready" or "notready"
+			RC.status[short] = RC.status[name]
+		end
+	end
+	if RC.f and RC.f:IsShown() then RC.Paint() end
+end
+
+function RC.Finish()
+	RC.running = false
+	RC.ends = nil
+	if not RC.f then return end
+	RC.Paint()
+	RC.f.sub:SetText("Ready check over")
+	RC.f.bar:SetValue(0)
+	RC.hideTimer = C_Timer.NewTimer(8, function() RC.hideTimer = nil; if RC.f then RC.f:Hide() end end)
+end
+
+-- the game's own raid frames are hidden by Optix, but their ready check marks ignore that: hide them too
+local function QuietGameMarks(frame)
+	if not frame or not frame.readyCheckIcon then return end
+	if not (CompactRaidFrameContainer and frame.GetParent) then return end
+	local p, n = frame, 0
+	while p and n < 6 do
+		if p == CompactRaidFrameContainer then
+			frame.readyCheckIcon:SetAlpha(0)
+			return
+		end
+		p = p:GetParent(); n = n + 1
+	end
+end
+
+local rcev = CreateFrame("Frame")
+for _, e in ipairs({ "READY_CHECK", "READY_CHECK_CONFIRM", "READY_CHECK_FINISHED", "PLAYER_LOGIN" }) do pcall(rcev.RegisterEvent, rcev, e) end
+rcev:SetScript("OnEvent", function(_, event, a1, a2)
+	if event == "PLAYER_LOGIN" then
+		if type(CompactUnitFrame_UpdateReadyCheck) == "function" and ns.db and ns.db.global.hideBlizzard and ns.db.global.hideBlizzard.raid then
+			hooksecurefunc("CompactUnitFrame_UpdateReadyCheck", function(fr) pcall(QuietGameMarks, fr) end)
+		end
+		return
+	end
+	if not (ns.db and ns.db.global) then return end
+	if ns.db.global.readyWindow == false then return end
+	if event == "READY_CHECK" then pcall(RC.Start, a1, a2)
+	elseif event == "READY_CHECK_CONFIRM" then pcall(RC.Confirm, a1, a2)
+	elseif event == "READY_CHECK_FINISHED" then pcall(RC.Finish) end
+end)

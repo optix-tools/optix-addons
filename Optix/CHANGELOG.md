@@ -15,6 +15,8 @@
 - **Optix Bags: buy bank slots.** At the bank, a **+** slot at the end of the bag row buys your next bank bag slot. Its tooltip shows the price, and the game asks you to confirm before it spends anything.
 - **Optix Bags: putting a bag away.** The Empty tile now points at a free slot in your fullest bag, never in a bag you're holding. Dragging an emptied bag from the bag row onto the Empty tile no longer says "I can't put that there" (it was trying to put the bag inside itself).
 
+- **Ready check window.** When a ready check starts, an Optix window opens with everyone in the group by party, each with a mark for ready, not ready, or still deciding, plus a count ("18 of 20 ready") and a bar for the time left. It stays a few seconds after the check ends, can be dragged anywhere, and remembers where you put it. The hidden game raid frames' own ready check marks no longer float over the screen.
+
 ### Fixed
 - The Legacy window's side tabs have the same navy bevel as every other window's side tabs, the search box no longer overlaps the close button, and the Legacy Tree's three choices on the left keep their pictures.
 - The dressing room: its item list and saved-sets panels beside the window are Optix panels instead of the gold side frame, and the "Link Custom Set" button no longer has a second "Link" label printed over it.
