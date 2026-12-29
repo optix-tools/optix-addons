@@ -504,6 +504,7 @@ local function BagButton(win, i)
 			if n and n > 0 then GameTooltip:AddLine(n .. " slots", C.muted[1], C.muted[2], C.muted[3]) end
 		else GameTooltip:SetText(s.bag == BACKPACK and "Backpack" or "Empty bag slot", 1, 1, 1) end
 		GameTooltip:AddLine(B.db.hidden[s.bag] and "Click to show this bag's items." or "Click to leave this bag's items out.", C.muted[1], C.muted[2], C.muted[3])
+		if s.inv and B.Live(win) then GameTooltip:AddLine("Right-click to empty it into your other bags.", C.muted[1], C.muted[2], C.muted[3]) end
 		GameTooltip:Show()
 	end)
 	b:SetScript("OnLeave", function(s)
@@ -512,7 +513,18 @@ local function BagButton(win, i)
 		B.PaintBag(s)
 		GameTooltip:Hide()
 	end)
-	b:SetScript("OnClick", function(s)
+	b:SetScript("OnClick", function(s, button)
+		if button == "RightButton" and s.inv and B.Live(win) then
+			GameTooltip:Hide()
+			K:OpenPopup(s, {
+				{ value = "empty", text = "Empty bag" },
+				{ value = "toggle", text = B.db.hidden[s.bag] and "Show its items" or "Leave its items out" },
+			}, nil, function(v)
+				if v == "empty" then B.EmptyBag(s.bag)
+				else B.db.hidden[s.bag] = not B.db.hidden[s.bag] or nil; B.Refresh() end
+			end)
+			return
+		end
 		if s.inv and B.Live(win) and CursorHasItem and CursorHasItem() then
 			PutItemInBag(s.inv)
 			return
@@ -525,6 +537,105 @@ local function BagButton(win, i)
 	win.bagButtons[i] = b
 	return b
 end
+-- Empty a bag: move everything in it into free slots in your other bags (or, for a bank bag, the
+-- bank's other bags), one item at a time, so the bag can be swapped out. Special bags (soul, herb,
+-- quiver...) only take what fits them; the reagent bag and keyring are left out.
+local function Say(msg) print("|cff5cabffOptix Bags:|r " .. msg) end
+local function Fits(id, fam)
+	if fam == 0 then return true end
+	local f = (C_Item and C_Item.GetItemFamily) or GetItemFamily
+	if not (f and id) then return false end
+	local ok, ifam = pcall(f, id)
+	if not ok or type(ifam) ~= "number" then return false end
+	return bit and bit.band and bit.band(ifam, fam) ~= 0 or false
+end
+function B.EmptyBag(bag)
+	if B.emptying then Say("already emptying a bag; one moment."); return end
+	local pick = CC.PickupContainerItem or PickupContainerItem
+	if not pick then return end
+	local targets = {}
+	if IsBank(bag) then
+		if not B.atBank then Say("you need to be at the bank to empty a bank bag."); return end
+		for _, b in ipairs(B.BankIDs()) do targets[#targets + 1] = b end
+	else
+		for b = BACKPACK, LASTBAG do targets[#targets + 1] = b end
+	end
+	local dests = {}
+	for _, b in ipairs(targets) do
+		local reagent = BI.ReagentBag and b == BI.ReagentBag
+		if b ~= bag and not reagent and NumSlots(b) > 0 then dests[#dests + 1] = { bag = b, fam = Family(b) or 0 } end
+	end
+	local name = (bag == BACKPACK) and "your backpack" or "that bag"
+	local inv = BagInv(bag)
+	local link = inv and GetInventoryItemLink and GetInventoryItemLink("player", inv)
+	if link then name = link end
+	local done, taken, tries, noRoom = {}, {}, 0, {}
+	B.emptying = true
+	if ClearCursor then ClearCursor() end
+	local function finish(msg)
+		B.emptying = nil
+		if msg then Say(msg) end
+		B.Refresh()
+	end
+	C_Timer.NewTicker(0.12, function(tk)
+		tries = tries + 1
+		if tries > 600 then tk:Cancel(); finish("stopped (it was taking too long)."); return end
+		if CursorHasItem and CursorHasItem() then
+			-- the last move didn't drop: put it back and try again
+			if tries % 5 == 0 and ClearCursor then ClearCursor() end
+			return
+		end
+		-- the next item still in the bag
+		local slot, info
+		local left, waiting = 0, false
+		for s2 = 1, NumSlots(bag) do
+			local i = SlotInfo(bag, s2)
+			if i then
+				left = left + 1
+				if i.locked then waiting = true
+				elseif not slot and not done[s2] then slot, info = s2, i end
+			end
+		end
+		if left == 0 then tk:Cancel(); finish(name .. " is empty: you can swap it out now."); return end
+		if not slot then
+			if waiting then return end
+			-- every item tried once: the ones with nowhere to go stay; give any others another go
+			local retry = false
+			for s2 = 1, NumSlots(bag) do
+				if SlotInfo(bag, s2) and not noRoom[s2] then retry = true end
+			end
+			if not retry then
+				tk:Cancel()
+				finish(("no room left for the last %d item%s in %s: free up a slot and try again."):format(left, left == 1 and "" or "s", name))
+				return
+			end
+			done = {}
+			for k in pairs(noRoom) do done[k] = true end
+			return
+		end
+		-- a free slot it can go in
+		local db, ds
+		for _, d in ipairs(dests) do
+			if Fits(info.id, d.fam) then
+				for s2 = 1, NumSlots(d.bag) do
+					local k = d.bag .. ":" .. s2
+					if not taken[k] and not SlotInfo(d.bag, s2) then db, ds = d.bag, s2; taken[k] = true break end
+				end
+			end
+			if db then break end
+		end
+		if not db then
+			-- nowhere for this one (a special bag may still take others): skip it
+			noRoom[slot] = true
+			done[slot] = true
+			return
+		end
+		done[slot] = true
+		pick(bag, slot)
+		pick(db, ds)
+	end)
+end
+
 function B.PaintBag(b)
 	if B.db.hidden[b.bag] then
 		b.icon:SetDesaturated(true); b.icon:SetAlpha(0.4)

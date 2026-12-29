@@ -11,6 +11,8 @@
 
 - **A fight record for DoT tracking.** In combat, Optix keeps a short running record of your DoT casts, what the game reports on your target (hits, misses, and resists), and each change in what your action buttons show. It's saved with Optix's settings when you /reload, so a fight where the DoT timers went wrong can be looked at afterwards.
 
+- **Optix Bags: Empty bag.** Right-click a bag in the row at the bottom of the bags window and choose **Empty bag**. Optix moves everything in it into free slots in your other bags, one item at a time, so you can swap it for a bigger bag. Soul, herb, and other special bags only take what fits them. If there isn't room for everything, it says how many items are left. Bank bags work the same way while you're at the bank.
+
 ### Fixed
 - The Legacy window's side tabs have the same navy bevel as every other window's side tabs, the search box no longer overlaps the close button, and the Legacy Tree's three choices on the left keep their pictures.
 - The dressing room: its item list and saved-sets panels beside the window are Optix panels instead of the gold side frame, and the "Link Custom Set" button no longer has a second "Link" label printed over it.
