@@ -2147,27 +2147,90 @@ function WS.Mail()
 		scroll:HookScript("OnMouseDown", function() body:SetFocus() end)
 	end
 	for i = 1, 16 do SlotWell(_G["SendMailAttachment" .. i]) end
+	-- on Send Mail the To row sits close under the header, so the title and the X ride a little higher
+	local mf = _G.MailFrame
+	local send = _G.SendMailFrame
+	if mf then
+		local up = send and send:IsShown()
+		local title = _G.MailFrameTitleText
+		if IsFS(title) then
+			title:ClearAllPoints()
+			title:SetPoint("TOP", mf, "TOP", 0, up and -9 or -17)
+			title:SetPoint("LEFT", mf, "LEFT", 60, 0)
+			title:SetPoint("RIGHT", mf, "RIGHT", -60, 0)
+		end
+		local close = _G.MailFrameCloseButton
+		if close and not (close:IsProtected() and InCombatLockdown()) then
+			close:ClearAllPoints()
+			close:SetPoint("TOPRIGHT", mf, "TOPRIGHT", -10, up and -5 or -10)
+		end
+	end
 	-- an open mail: the message in the same darker box, the attachments in their own area
 	for _, n in ipairs({ "OpenMailSenderLabel", "OpenMailSubjectLabel", "OpenMailSubject", "OpenMailAttachmentText" }) do
 		local fs = _G[n]
 		if IsFS(fs) then WS.Lift(fs) end
 	end
-	local oscroll = _G.OpenMailScrollFrame
-	if oscroll and not oscroll.optixMailBox then
-		local bar = oscroll.ScrollBar
-		local w = MailBox(oscroll, oscroll, 4, 0.9)
-		if w and bar then w:SetPoint("BOTTOMRIGHT", bar, "BOTTOMLEFT", -4, -4) end
-	end
-	local at, of = _G.OpenMailAttachmentText, _G.OpenMailFrame
-	if IsFS(at) and of and not of.optixAttachBox then
-		of.optixAttachBox = true
-		local w = Mine(K:Round(of, "BACKGROUND", "Fill8", 1, 1, 1, 0.035, -4))
-		w:SetPoint("TOPLEFT", at, "TOPLEFT", -8, 8)
-		w:SetPoint("RIGHT", oscroll or of, "RIGHT", 4, 0)
-		w:SetHeight(64)
-		local e = Mine(K:Round(of, "BORDER", "Edge8", C.edge[1], C.edge[2], C.edge[3], 0.2, -4))
-		e:SetAllPoints(w)
-		of.optixAttachBox = w
+	local oscroll, of = _G.OpenMailScrollFrame, _G.OpenMailFrame
+	if oscroll and of then
+		if not of.optixMailLayout then
+			of.optixMailLayout = true
+			of.optixHead = { MailBox(of, of, 0, 0.35) }
+			of.optixBody = { MailBox(oscroll, oscroll, 0, 0.9) }
+			local w = Mine(K:Round(of, "BACKGROUND", "Fill8", 1, 1, 1, 0.035, -4))
+			local e = Mine(K:Round(of, "BORDER", "Edge8", C.edge[1], C.edge[2], C.edge[3], 0.2, -4))
+			e:SetAllPoints(w)
+			of.optixAttach = { w, e }
+		end
+		-- three boxes on the same edges: who and what, the message, the attachments
+		local ft, fb = of:GetTop(), of:GetBottom()
+		local st, sb = oscroll:GetTop(), oscroll:GetBottom()
+		if ft and fb and st and sb then
+			local head, body, att = of.optixHead[1], of.optixBody[1], of.optixAttach[1]
+			local headTop, headBottom = -44, (st - ft) + 12
+			if head then
+				head:ClearAllPoints()
+				head:SetPoint("TOPLEFT", of, "TOPLEFT", 10, headTop)
+				head:SetPoint("BOTTOMRIGHT", of, "TOPRIGHT", -10, headBottom)
+			end
+			if body then
+				body:ClearAllPoints()
+				body:SetPoint("TOPLEFT", of, "TOPLEFT", 10, (st - ft) + 6)
+				body:SetPoint("BOTTOMRIGHT", of, "BOTTOMRIGHT", -10, (sb - fb) - 6)
+			end
+			-- From and Subject: labels down the left, their values lined up in one column
+			local fromL, subjL = _G.OpenMailSenderLabel, _G.OpenMailSubjectLabel
+			local fromV, subjV = _G.OpenMailSender, _G.OpenMailSubject
+			if head and IsFS(fromL) and IsFS(subjL) and fromV and IsFS(subjV) then
+				local h = (ft - st) - 12 - 44
+				local gap = math.max(16, h / 2)
+				fromL:ClearAllPoints()
+				fromL:SetPoint("LEFT", head, "TOPLEFT", 10, -gap / 2 - 2)
+				subjL:ClearAllPoints()
+				subjL:SetPoint("LEFT", head, "TOPLEFT", 10, -gap * 1.5 + 2)
+				fromL:SetJustifyH("LEFT"); subjL:SetJustifyH("LEFT")
+				SetF(fromL, "med", 12); SetF(subjL, "med", 12)
+				fromL:SetTextColor(C.muted[1], C.muted[2], C.muted[3]); subjL:SetTextColor(C.muted[1], C.muted[2], C.muted[3])
+				fromL.optixLiftFn = function(fs) fs:SetTextColor(C.muted[1], C.muted[2], C.muted[3]) end
+				subjL.optixLiftFn = fromL.optixLiftFn
+				fromV:ClearAllPoints()
+				fromV:SetPoint("LEFT", head, "TOPLEFT", 72, -gap / 2 - 2)
+				fromV:SetPoint("RIGHT", head, "RIGHT", -10, 0)
+				local nm = fromV.Name
+				if IsFS(nm) then nm:ClearAllPoints(); nm:SetPoint("LEFT", fromV, "LEFT", 0, 0); nm:SetJustifyH("LEFT") end
+				subjV:ClearAllPoints()
+				subjV:SetPoint("LEFT", head, "TOPLEFT", 72, -gap * 1.5 + 2)
+				subjV:SetPoint("RIGHT", head, "RIGHT", -10, 0)
+				subjV:SetJustifyH("LEFT")
+			end
+			-- the attachments: from their label down to just above the buttons
+			local at, reply = _G.OpenMailAttachmentText, _G.OpenMailReplyButton
+			if att and IsFS(at) and at:GetTop() then
+				local bottomY = reply and reply:GetTop() and (reply:GetTop() - fb) + 6 or 40
+				att:ClearAllPoints()
+				att:SetPoint("TOPLEFT", of, "TOPLEFT", 10, (at:GetTop() - ft) + 8)
+				att:SetPoint("BOTTOMRIGHT", of, "BOTTOMRIGHT", -10, bottomY)
+			end
+		end
 	end
 	for i = 1, 16 do SlotWell(_G["OpenMailAttachmentButton" .. i]) end
 end
