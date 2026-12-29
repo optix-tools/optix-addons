@@ -2192,8 +2192,47 @@ function WS.Mail()
 				of.optixScrollLeft = oscroll:GetLeft() - of:GetLeft()
 				of.optixScrollW = oscroll:GetWidth()
 			end
-			-- it ends just above "Take Attachments", measured each time so it can't run over it
+			-- "Take Attachments" (and the items under it) sit a little higher than the game puts them, so
+			-- the icons aren't against the box's bottom edge; the game moves it as rows are added
 			local atText = _G.OpenMailAttachmentText
+			-- each time the game places one of these, that one spot is raised by 8 (once, from the game's own value)
+			local function LiftUp(t)
+				if not t or t.optixLift or (t.IsForbidden and t:IsForbidden()) then return end
+				t.optixLift = true
+				local function again(self, point)
+					if self.optixLifting or type(point) ~= "string" then return end
+					for k = 1, self:GetNumPoints() do
+						local p1, rel, p2, x, y = self:GetPoint(k)
+						if p1 == point then
+							self.optixLifting = true
+							self:SetPoint(p1, rel, p2, x or 0, (y or 0) + 8)
+							self.optixLifting = false
+							break
+						end
+					end
+				end
+				hooksecurefunc(t, "SetPoint", again)
+				local pts = {}
+				for k = 1, t:GetNumPoints() do pts[k] = { t:GetPoint(k) } end
+				for _, pt in ipairs(pts) do again(t, pt[1]) end
+			end
+			if IsFS(atText) then
+				LiftUp(atText)
+				-- the items: lifted too, unless they already follow the label (or another item)
+				for k = 1, 16 do
+					local b = _G["OpenMailAttachmentButton" .. k]
+					if b and b.GetNumPoints and b:GetNumPoints() > 0 then
+						local _, rel = b:GetPoint(1)
+						local follows = rel == atText
+						if not follows and type(rel) == "table" and rel.GetName then
+							local rn = rel:GetName()
+							follows = rn and rn:find("^OpenMailAttachmentButton") ~= nil
+						end
+						if not follows then LiftUp(b) end
+					end
+				end
+			end
+			-- the message ends just above "Take Attachments", measured each time so it can't run over it
 			local atTop = IsFS(atText) and atText:GetTop()
 			local bottomRel = atTop and (atTop + 18 - ft) or of.optixScrollBottom
 			if not InCombatLockdown() then
