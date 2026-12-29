@@ -236,6 +236,26 @@ local function Line(r)
 		Gone(r)
 		return true
 	end
+	-- the group finder's list lines: the top one (under the filters) stays, kept inside the window's
+	-- edges; the lower ones fall across the list, so they're off
+	if a:lower():find("scrollline") then
+		local nm = r:GetName() or ""
+		if not nm:find("BarTop$") then
+			Gone(r)
+			return true
+		end
+		local par = r:GetParent()
+		local line = Mine(par:CreateTexture(nil, "ARTWORK", nil, 1))
+		line:SetColorTexture(A[1], A[2], A[3], 0.28)
+		line:SetHeight(1)
+		local _, ry = r:GetCenter()
+		local _, py = par:GetCenter()
+		local y = (ry and py) and (ry - py) or 0
+		line:SetPoint("LEFT", par, "LEFT", 12, y)
+		line:SetPoint("RIGHT", par, "RIGHT", -12, y)
+		Gone(r)
+		return true
+	end
 	local line = Mine(r:GetParent():CreateTexture(nil, "ARTWORK", nil, 1))
 	line:SetColorTexture(A[1], A[2], A[3], 0.28)
 	if w >= h then
