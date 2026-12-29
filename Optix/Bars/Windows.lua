@@ -2836,8 +2836,16 @@ local function MenuBg(t)
 	t.optixPainting = true
 	t.optixKeep = true
 	t:SetAlpha(1)
-	if t.SetDesaturated then t:SetDesaturated(true) end
-	t:SetVertexColor(0.36, 0.52, 0.92, 1)
+	if t.SetDesaturated then t:SetDesaturated(false) end
+	-- the Optix panel fill (dark navy, rounded), drawn in the menu's own background texture
+	if t.SetTextureSliceMargins then
+		t:SetTexture(K.media .. "Fill8")
+		t:SetTextureSliceMargins(8, 8, 8, 8)
+		if t.SetTextureSliceMode then t:SetTextureSliceMode(0) end
+	else
+		t:SetColorTexture(1, 1, 1, 1)
+	end
+	t:SetVertexColor(0.05, 0.08, 0.17, 0.98)
 	t.optixPainting = false
 end
 -- the game's dropdown menus (every dropdown opens one through the same menu system): the gold-edged
@@ -2870,13 +2878,13 @@ local function MenuWalk(o, depth)
 						if round then
 							if on then
 								t:SetTexture("Interface\\AddOns\\Optix\\Kit\\Circle.tga", nil, nil, "TRILINEAR")
-								t:SetVertexColor(A[1] + 0.15, A[2] + 0.15, A[3] + 0.1, 1)
+								t:SetVertexColor(A[1], A[2], A[3], 1)
 							else
 								t:SetTexture("Interface\\AddOns\\Optix\\Kit\\Ring.tga", nil, nil, "TRILINEAR")
 								t:SetVertexColor(C.edge[1] + 0.25, C.edge[2] + 0.25, C.edge[3] + 0.3, 0.9)
 							end
 						else
-							if on then t:SetColorTexture(A[1] + 0.15, A[2] + 0.15, A[3] + 0.1, 1)
+							if on then t:SetColorTexture(A[1], A[2], A[3], 1)
 							else t:SetColorTexture(C.edge[1], C.edge[2], C.edge[3], 0.8) end
 						end
 						t:SetSize(13, 13)
@@ -2898,7 +2906,7 @@ local function MenuWalk(o, depth)
 					r:SetColorTexture(A[1], A[2], A[3], 0.22)
 				end
 			elseif IsFS(r) then
-				WS.Lift(r)
+				Ink(r)
 			end
 		end
 	end
@@ -2914,6 +2922,16 @@ function WS.StyleMenu(m)
 				hooksecurefunc(r, "SetVertexColor", function(t) if not t.optixPainting then MenuBg(t) end end)
 			end
 			MenuBg(r)
+			if not m.optixMenuEdge then
+				local e = CreateFrame("Frame", nil, m)
+				e:SetAllPoints(r)
+				e:EnableMouse(false)
+				local t = K:Round(e, "OVERLAY", "Edge8", A[1], A[2], A[3], 0.55, 7)
+				t:SetAllPoints(e); t.optix = true
+				m.optixMenuEdge = e
+			end
+			m.optixMenuEdge:SetFrameStrata(m:GetFrameStrata())
+			m.optixMenuEdge:SetFrameLevel(m:GetFrameLevel() + 20)
 		end
 	end
 	MenuWalk(m, 0)
