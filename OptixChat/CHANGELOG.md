@@ -1,5 +1,9 @@
 # Optix Chat
 
+## [0.2.4] - 2026-12-28
+
+- Combat lines show up as they happen, instead of in bursts.
+
 ## [0.2.3] - 2026-12-28
 
 - **Every roll goes to Loot.** Typed rolls ("Zell rolls 45 (1-100)") now land in Loot with the need and greed rolls, instead of System.

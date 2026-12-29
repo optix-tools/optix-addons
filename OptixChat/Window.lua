@@ -962,37 +962,36 @@ local function HookCombatLog()
 		W.combatErr = "no line buffer on " .. tostring(f:GetName())
 		return
 	end
-	local last = buf:GetNumElements() > 0 and buf:GetEntryAtIndex(1) or nil
-	local function newestFirst()
-		local n = buf:GetNumElements()
-		if n < 2 then return true end
-		local a, z = buf:GetEntryAtIndex(1), buf:GetEntryAtIndex(n)
-		local ta, tz = type(a) == "table" and a.timestamp, type(z) == "table" and z.timestamp
-		if type(ta) == "number" and type(tz) == "number" and not Secret(ta) and not Secret(tz) then return ta >= tz end
-		return true
-	end
-	local first = true
+	-- every line already there counts as seen; each tick, unseen lines at either end are the new
+	-- ones (whichever end the game adds to), passed on oldest first
+	local seen = setmetatable({}, { __mode = "k" })
+	for k = 1, buf:GetNumElements() do local e = buf:GetEntryAtIndex(k); if type(e) == "table" then seen[e] = true end end
 	C_Timer.NewTicker(0.2, function()
 		local n = buf:GetNumElements()
 		if n == 0 then return end
-		local nf = newestFirst()
-		if first then
-			first = false
-			last = buf:GetEntryAtIndex(nf and 1 or n)
-			return
-		end
-		local fresh = {}
+		local top, bottom = {}, {}
 		for k = 1, math.min(n, 200) do
-			local e = buf:GetEntryAtIndex(nf and k or (n - k + 1))
-			if e == last then break end
-			fresh[#fresh + 1] = e
+			local e = buf:GetEntryAtIndex(k)
+			if type(e) ~= "table" or seen[e] then break end
+			top[#top + 1] = e
 		end
-		if #fresh == 0 then return end
-		last = fresh[1]
-		if CH.db.mode ~= "window" then return end
+		for k = n, math.max(1, n - 199), -1 do
+			local e = buf:GetEntryAtIndex(k)
+			if type(e) ~= "table" or seen[e] then break end
+			bottom[#bottom + 1] = e
+		end
+		local fresh = #top > 0 and #bottom == 0 and top or #bottom > 0 and #top == 0 and bottom or nil
+		for _, e in ipairs(top) do seen[e] = true end
+		for _, e in ipairs(bottom) do seen[e] = true end
+		if fresh then
+			W.combatEnd = fresh == top and "top" or "bottom"
+			W.combatBatches = (W.combatBatches or 0) + 1
+			W.combatBiggest = math.max(W.combatBiggest or 0, #fresh)
+		end
+		if not fresh or CH.db.mode ~= "window" then return end
 		for k = #fresh, 1, -1 do
 			local e = fresh[k]
-			if type(e) == "table" then W.ReceiveCombat(e.message, e.r, e.g, e.b) end
+			W.ReceiveCombat(e.message, e.r, e.g, e.b)
 		end
 	end)
 end
@@ -1048,6 +1047,7 @@ function W.Init()
 				"hooked frame: " .. tostring(f and f:GetName()) .. ", hooked " .. tostring(f and f.optixCombat),
 				"lines seen " .. W.combatSeen .. ", failed " .. W.combatFailed .. ", last error " .. tostring(W.combatErr),
 				"frame lines: " .. tostring(f and f.GetNumMessages and f:GetNumMessages()),
+				"new lines arrive at the " .. tostring(W.combatEnd) .. "; batches " .. tostring(W.combatBatches) .. ", biggest " .. tostring(W.combatBiggest),
 			}
 			return
 		end
