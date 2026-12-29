@@ -1877,23 +1877,40 @@ function WS.LootWindow()
 		b:ClearAllPoints()
 		b:SetPoint("CENTER", f, "TOPRIGHT", -18, mid)
 	end
-	-- the item cards
+	-- the item cards: styled as the game makes each one (a loot with more items makes more of them)
+	local function LootRow(row)
+		if not row or row.optixCard or not row.NameFrame then return end
+		row.optixCard = true
+		for _, k in ipairs({ "NameFrame", "BorderFrame", "QualityStripe" }) do
+			if IsTex(row[k]) then Gone(row[k]) end
+		end
+		local bg = Mine(K:Round(row, "BACKGROUND", "Fill8", 1, 1, 1, 0.04, -7))
+		bg:SetAllPoints()
+		local edge = Mine(K:Round(row, "BORDER", "Edge8", C.edge[1], C.edge[2], C.edge[3], 0.18, 7))
+		edge:SetAllPoints()
+		local hl = row.HighlightNameFrame
+		if IsTex(hl) then hl:SetDesaturated(true); hl:SetVertexColor(A[1], A[2], A[3]); hl.optix = true end
+		if IsTex(row.PushedNameFrame) then Gone(row.PushedNameFrame) end
+		if IsFS(row.QualityText) then SetF(row.QualityText, "semi", 10) end
+		if IsFS(row.Text) then SetF(row.Text, "med", 13) end
+		local it = row.Item
+		if type(it) == "table" and it.GetRegions then
+			for _, fn in ipairs({ "GetNormalTexture", "GetHighlightTexture" }) do
+				local t = it[fn] and it[fn](it)
+				if t then Gone(t) end
+			end
+			if IsTex(it.IconBorder) then Gone(it.IconBorder) end
+			if not it.optixIconWell then pcall(WS.SkinIcon, it) end
+		end
+	end
 	local box = f.ScrollBox
 	local target = box and box.ScrollTarget
 	if target then
-		for _, row in ipairs({ target:GetChildren() }) do
-			if not row.optixCard and row.NameFrame then
-				row.optixCard = true
-				local bg = Mine(K:Round(row, "BACKGROUND", "Fill8", 1, 1, 1, 0.04, -7))
-				bg:SetAllPoints()
-				local edge = Mine(K:Round(row, "BORDER", "Edge8", C.edge[1], C.edge[2], C.edge[3], 0.18, 7))
-				edge:SetAllPoints()
-				local hl = row.HighlightNameFrame
-				if IsTex(hl) then hl:SetDesaturated(true); hl:SetVertexColor(A[1], A[2], A[3]); hl.optix = true end
-				if IsFS(row.QualityText) then SetF(row.QualityText, "semi", 10) end
-				if IsFS(row.Text) then SetF(row.Text, "med", 13) end
-			end
-		end
+		for _, row in ipairs({ target:GetChildren() }) do pcall(LootRow, row) end
+	end
+	if box and not box.optixLootHook and ScrollUtil and ScrollUtil.AddAcquiredFrameCallback then
+		box.optixLootHook = true
+		ScrollUtil.AddAcquiredFrameCallback(box, function(_, row) C_Timer.After(0, function() pcall(LootRow, row) end) end, box, true)
 	end
 end
 
