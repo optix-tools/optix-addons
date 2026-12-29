@@ -1,3 +1,13 @@
+## [3.2.4] - 2026-12-29
+
+### Added
+- **The Legacy window in the Optix look**, all three pages:
+  - The Optix panel, title, and close button, with the navy side tabs and no portrait.
+  - **Challenges:** the category list as Optix rows under blue header bars (the open one lit blue), and each challenge on a quiet card with its icon in a gear-slot well and its name in the Optix title font.
+  - **Reward track:** each reward on a card with its icon in a gear-slot well.
+  - **Legacy Tree:** the rings in navy (blue when picked), and each trait's border in Optix colors: green when learned, blue when you can take it, gray when it's locked.
+  - The Legacy Points bars as the smooth blue Optix bar, and the gold text in Optix white.
+
 ## [3.2.3] - 2026-12-29
 
 ### Fixed

@@ -48,6 +48,7 @@ local WINDOWS = {
 	{ "TradeFrame" },
 	{ "TaxiFrame" },
 	{ "LootFrame" },
+	{ "LegacySystemFrame" },
 	{ "ItemTextFrame" },
 	{ "TabardFrame" },
 	{ "PetStableFrame" },
@@ -1530,6 +1531,7 @@ function WS.Pass(f)
 		if f == _G.TradeFrame then WS.Trade() end
 		if f == _G.MailFrame or f == _G.OpenMailFrame then WS.Mail() end
 		if f == _G.LFGParentFrame then WS.LFG() end
+		if f == _G.LegacySystemFrame then WS.Legacy() end
 	end)
 	WS.cur = nil
 	pcall(Header, f)
@@ -2561,6 +2563,170 @@ function WS.LFG()
 		end
 	end
 	if box and box.ForEachFrame then pcall(box.ForEachFrame, box, function(row) pcall(LFGRow, row) end) end
+end
+
+-- WoW Forever's Legacy window (reward track, challenges, tree): its painted pages and bronze frames
+-- off; the approved looks on top: cards, gear-slot wells, header bars, the smooth blue bar, and the
+-- tree's rings in the Optix colors
+local function LegCard(p, alpha, inset)
+	if not p or p.optixLegCard or (p.IsForbidden and p:IsForbidden()) then return end
+	-- anything the general row styling put on it first is cleared
+	for _, r in ipairs({ p:GetRegions() }) do if IsTex(r) and r.optix then r:Hide() end end
+	inset = inset or 2
+	local bg = Mine(K:Round(p, "BACKGROUND", "Fill8", 1, 1, 1, alpha or 0.035, -6))
+	bg:SetPoint("TOPLEFT", inset, -inset)
+	bg:SetPoint("BOTTOMRIGHT", -inset, inset)
+	local e = Mine(K:Round(p, "BORDER", "Edge8", C.edge[1], C.edge[2], C.edge[3], 0.16, -6))
+	e:SetAllPoints(bg)
+	p.optixLegCard = { bg, e, alpha or 0.035 }
+	return bg, e
+end
+local function LegPaint(p, on)
+	local c = p and p.optixLegCard
+	if not c then return end
+	if on then
+		c[1]:SetVertexColor(A[1], A[2], A[3], 0.18); c[2]:SetVertexColor(A[1], A[2], A[3], 0.7)
+	else
+		c[1]:SetVertexColor(1, 1, 1, c[3]); c[2]:SetVertexColor(C.edge[1], C.edge[2], C.edge[3], 0.16)
+	end
+end
+local function LegHeader(p)
+	if not p or p.optixLegHead then return end
+	p.optixLegHead = true
+	for _, r in ipairs({ p:GetRegions() }) do if IsTex(r) and r.optix then r:Hide() end end
+	local bg = Mine(K:Round(p, "BACKGROUND", "Fill8", A[1], A[2], A[3], 0.12, -6))
+	bg:SetPoint("TOPLEFT", 1, -1)
+	bg:SetPoint("BOTTOMRIGHT", -1, 1)
+	local e = Mine(K:Round(p, "BORDER", "Edge8", A[1], A[2], A[3], 0.3, -6))
+	e:SetAllPoints(bg)
+end
+local function LegWell(holder, icon)
+	if not holder or holder.optixLegWell or not IsTex(icon) then return end
+	holder.optixLegWell = true
+	local w = Mine(K:Round(holder, "BACKGROUND", "Fill8", C.well[1], C.well[2], C.well[3], 0.85, -7))
+	w:SetPoint("TOPLEFT", icon, "TOPLEFT", -3, 3)
+	w:SetPoint("BOTTOMRIGHT", icon, "BOTTOMRIGHT", 3, -3)
+	local e = Mine(K:Round(holder, "OVERLAY", "Edge8", C.edge[1], C.edge[2], C.edge[3], 0.22, 6))
+	e:SetAllPoints(w)
+end
+local function Tint(r, c, a)
+	if r.SetDesaturated then r:SetDesaturated(true) end
+	r:SetVertexColor(c[1], c[2], c[3], a or 1)
+	r.optix = true
+end
+local NAVY = { 0.62, 0.74, 0.92 }
+local GREEN = { 0.35, 0.9, 0.5 }
+local function StateBorder(r)
+	local function paint()
+		local at = (Atlas(r) or ""):lower()
+		if at:find("green") then Tint(r, GREEN, 1)
+		elseif at:find("disable") then Tint(r, C.edge, 0.6)
+		else Tint(r, A, 1) end
+	end
+	if not r.optixState then
+		r.optixState = true
+		hooksecurefunc(r, "SetAtlas", function() C_Timer.After(0, paint) end)
+	end
+	paint()
+end
+local function LegBar(b)
+	if not b or b.optixLegBar or not b.SetStatusBarTexture then return end
+	b.optixLegBar = true
+	for _, r in ipairs({ b:GetRegions() }) do
+		local at = IsTex(r) and (Atlas(r) or "")
+		if at and at:find("^Legacy%-Progressbar") then Gone(r) end
+	end
+	b:SetStatusBarTexture(WS.SMOOTH)
+	b:SetStatusBarColor(WS.BAR[1], WS.BAR[2], WS.BAR[3])
+	local bt = b:GetStatusBarTexture()
+	if bt then bt.optix = true; bt.optixKeep = true end
+	local track = b:CreateTexture(nil, "BACKGROUND", nil, -8)
+	track:SetColorTexture(0, 0, 0, 0.55)
+	track:SetPoint("TOPLEFT", -1, 1)
+	track:SetPoint("BOTTOMRIGHT", 1, -1)
+	track.optix = true
+	if IsFS(b.Text) then SetF(b.Text, "med", 12); WS.Lift(b.Text) end
+end
+local function LegWalk(o, depth)
+	if not o or depth > 12 or (o.IsForbidden and o:IsForbidden()) then return end
+	local t = o.GetObjectType and o:GetObjectType()
+	if t == "StatusBar" then LegBar(o) end
+	if o.GetRegions then
+		for _, r in ipairs({ o:GetRegions() }) do
+			if IsTex(r) and not r.optix then
+				local at = Atlas(r)
+				local al = at and at:lower() or ""
+				if al:find("^legacy%-challenge%-bg") or al:find("^legacy%-rewards%-tracker%-background") or al:find("^legacy%-tree%-frame%-background")
+					or al:find("toptilestreaks") or al:find("legacy%-tree%-frame%-divider") or al:find("^legacy%-progressbar") then
+					Gone(r)
+				elseif al:find("^legacy%-challenge%-left%-sub%-tab") then
+					if r:GetDrawLayer() == "HIGHLIGHT" then
+						Gone(r)
+					else
+						Gone(r)
+						LegCard(o, 0.035, 1)
+						local function sel() LegPaint(o, ((Atlas(r) or ""):lower()):find("selected") ~= nil) end
+						if not r.optixSel then r.optixSel = true; hooksecurefunc(r, "SetAtlas", function() C_Timer.After(0, sel) end) end
+						sel()
+					end
+				elseif al:find("common%-button%-list%-collapseexpand") then
+					Gone(r)
+					LegHeader(o)
+				elseif al:find("^common%-button%-list%-minus") or al:find("^common%-button%-list%-plus") then
+					WS.Mark(r)
+				elseif al:find("^legacy%-challenge%-cards%-ribbon") or al:find("legacy%-challenge%-cards%-date%-bg") or al:find("rewards%-tracker%-diamond") then
+					Gone(r)
+				elseif al == "legacy-challenge-cards" or al:find("^legacy%-rewards%-tracker%-cards") or al == "legacy-tree-frame-card" then
+					Gone(r)
+					LegCard(o, 0.04, 3)
+				elseif al == "legacy-tree-frame-icon-frame" then
+					Gone(r)
+					LegWell(o, o.texture or o.Icon)
+				elseif al:find("rewards%-tracker%-icons%-frame") then
+					Gone(r)
+					LegWell(o, o.Icon)
+				elseif al:find("^legacy%-tree%-frame%-icon%-frame%-") then
+					StateBorder(r)
+				elseif al:find("legacy%-tree%-frame%-card%-ring") or al:find("legacy%-tree%-frame%-ring%-big") then
+					Tint(r, NAVY, 0.9)
+				elseif al:find("charactercreate%-ring%-select") or al:find("legacy%-tree%-frame%-card%-glow") then
+					Tint(r, A, r:GetAlpha() > 0 and 1 or nil)
+				elseif al:find("legacy%-tree%-frame%-points%-bar") then
+					Gone(r)
+					LegCard(o, 0.035, 0)
+				end
+			elseif IsFS(r) and not r.optixLegFont then
+				r.optixLegFont = true
+				WS.Lift(r)
+			end
+		end
+	end
+	-- the challenge cards' names a little bigger, like a card's title
+	if IsFS(o.Label) and IsFS(o.Description) and not o.optixLegTitle then
+		o.optixLegTitle = true
+		SetF(o.Label, "semi", 14)
+	end
+	if o.GetChildren then
+		for _, c in ipairs({ o:GetChildren() }) do pcall(LegWalk, c, depth + 1) end
+	end
+end
+function WS.Legacy()
+	local f = _G.LegacySystemFrame
+	if not f then return end
+	if type(f.PortraitContainer) == "table" then Gone(f.PortraitContainer) end
+	LegWalk(f, 0)
+	-- the lists make their rows as you scroll: each styled as it's made
+	local function hookBox(box)
+		if not box or box.optixLegHook or not (ScrollUtil and ScrollUtil.AddAcquiredFrameCallback) then return end
+		box.optixLegHook = true
+		ScrollUtil.AddAcquiredFrameCallback(box, function(_, row) C_Timer.After(0, function() pcall(LegWalk, row, 0) end) end, box, true)
+	end
+	local function find(o, depth)
+		if not o or depth > 6 or (o.IsForbidden and o:IsForbidden()) then return end
+		if type(o.ScrollTarget) == "table" then hookBox(o) end
+		if o.GetChildren then for _, c in ipairs({ o:GetChildren() }) do find(c, depth + 1) end end
+	end
+	find(f, 0)
 end
 
 -- the flight master's map: its picture is a plain texture the game swaps per continent, so it's kept
