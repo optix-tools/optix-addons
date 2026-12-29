@@ -2,7 +2,7 @@
 
 **The Warlock module for Optix DPS.** Rotations and talent builds for all three specs, written for WoW Forever's Banes, Wrack, Incinerate, and Shadow and Flame.
 
-**Requires [Optix DPS](https://www.curseforge.com/wow/addons/optix-dps) and [Optix](https://www.curseforge.com/wow/addons/optix).** It loads automatically on Warlocks.
+**Requires [Optix DPS](https://www.curseforge.com/wow/addons/optix-dps) and [Optix](https://www.curseforge.com/wow/addons/optix-complete-ui).** It loads automatically on Warlocks.
 
 ## Rotations
 

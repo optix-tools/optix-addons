@@ -4,7 +4,7 @@
 
 Optix DPS watches your target, your DoTs, your cooldowns, and your procs, and shows the spell that does the most damage right now. It highlights that spell on your action bars, shows the next two after it, and tells you why. It never casts anything for you: every cast is still your own key press.
 
-**Requires [Optix](https://www.curseforge.com/wow/addons/optix) 2.6.0 or later.** Install the module for your class too (for example, **Optix DPS - Warlock**). It loads automatically, only on that class.
+**Requires [Optix](https://www.curseforge.com/wow/addons/optix-complete-ui) 2.6.0 or later.** Install the module for your class too (for example, **Optix DPS - Warlock**). It loads automatically, only on that class.
 
 ## The next-spell box
 
