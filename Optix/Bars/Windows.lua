@@ -2849,30 +2849,44 @@ local function MenuWalk(o, depth)
 		for _, r in ipairs({ o:GetRegions() }) do
 			if IsTex(r) and not r.optix then
 				local al = (Atlas(r) or ""):lower()
+				if al ~= "" and WS.MenuNote then WS.MenuNote("art " .. al, r:IsShown() and "shown" or "hidden") end
 				if al:find("dropdown%-bg") then
 					MenuBg(r)
-				elseif al:find("ticksquare") or al:find("tickradial") then
+				elseif (al:find("ticksquare") or al:find("tickradial") or al:find("radialtick") or al:find("checkmark")) and al:find("dropdown") then
 					-- the game's round or square box becomes an Optix one. The menu's rows are built by the
 					-- game's own system, which won't let addons add art to them, so the box's own texture is
 					-- repainted (and repainted again whenever the game sets it back)
-					local round = al:find("radial") ~= nil
-					local function paint(t)
+					local round = r.optixRound
+					if round == nil then round = al:find("radial") ~= nil; r.optixRound = round end
+					-- the game swaps this one texture between its empty box and its picked mark, so the
+					-- picked state is read from which art the game asks for
+					local function paint(t, atlas)
 						if t.optixPainting then return end
 						t.optixPainting = true
+						local a = (atlas or ""):lower()
+						local on = a ~= "" and not a:find("tickradial") and not a:find("ticksquare")
+						if t.optixOn ~= nil and atlas == nil then on = t.optixOn end
+						t.optixOn = on
 						if round then
-							t:SetTexture("Interface\\AddOns\\Optix\\Kit\\Ring.tga", nil, nil, "TRILINEAR")
-							t:SetVertexColor(C.edge[1] + 0.25, C.edge[2] + 0.25, C.edge[3] + 0.3, 0.9)
+							if on then
+								t:SetTexture("Interface\\AddOns\\Optix\\Kit\\Circle.tga", nil, nil, "TRILINEAR")
+								t:SetVertexColor(A[1] + 0.15, A[2] + 0.15, A[3] + 0.1, 1)
+							else
+								t:SetTexture("Interface\\AddOns\\Optix\\Kit\\Ring.tga", nil, nil, "TRILINEAR")
+								t:SetVertexColor(C.edge[1] + 0.25, C.edge[2] + 0.25, C.edge[3] + 0.3, 0.9)
+							end
 						else
-							t:SetColorTexture(C.edge[1], C.edge[2], C.edge[3], 0.8)
+							if on then t:SetColorTexture(A[1] + 0.15, A[2] + 0.15, A[3] + 0.1, 1)
+							else t:SetColorTexture(C.edge[1], C.edge[2], C.edge[3], 0.8) end
 						end
 						t:SetSize(13, 13)
 						t.optixPainting = false
 					end
 					if not r.optixTick then
 						r.optixTick = true
-						hooksecurefunc(r, "SetAtlas", function(t) paint(t) end)
+						hooksecurefunc(r, "SetAtlas", function(t, atlas) paint(t, atlas) end)
 					end
-					paint(r)
+					paint(r, Atlas(r))
 				elseif al:find("radialtick") or al:find("checkmark") or al:find("tick") then
 					-- the mark on the picked one: Optix blue
 					if r.SetDesaturated then r:SetDesaturated(true) end
@@ -2912,6 +2926,7 @@ local function MenuNote(k, v)
 	if type(d) ~= "table" then d = {}; _G.OptixDevDump["menus"] = d end
 	d[k] = tostring(v)
 end
+WS.MenuNote = MenuNote
 local function StyleOpen(from)
 	local mgr = Menu and Menu.GetManager and select(2, pcall(Menu.GetManager))
 	local m = from and from.menu
