@@ -2,7 +2,8 @@
 ## Title: |cff5cabffOptix|r DPS - Paladin
 ## Notes: Paladin rotations (Retribution), talent builds, and checks for Optix DPS. Loads automatically on Paladins.
 ## Author: Alex Levy
-## Version: 0.1.1
+## Version: 0.1.2
+## Group: OptixDPS
 ## IconTexture: Interface\Icons\ClassIcon_Paladin
 ## Dependencies: OptixDPS
 ## LoadOnDemand: 1

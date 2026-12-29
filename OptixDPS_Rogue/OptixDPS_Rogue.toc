@@ -2,7 +2,8 @@
 ## Title: |cff5cabffOptix|r DPS - Rogue
 ## Notes: Rogue rotations (Combat), talent builds, and checks for Optix DPS. Loads automatically on Rogues.
 ## Author: Alex Levy
-## Version: 0.1.1
+## Version: 0.1.2
+## Group: OptixDPS
 ## IconTexture: Interface\Icons\ClassIcon_Rogue
 ## Dependencies: OptixDPS
 ## LoadOnDemand: 1

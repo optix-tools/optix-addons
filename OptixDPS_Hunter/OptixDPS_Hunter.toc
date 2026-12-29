@@ -2,7 +2,8 @@
 ## Title: |cff5cabffOptix|r DPS - Hunter
 ## Notes: Hunter rotations (Beast Mastery, Marksmanship, Survival), talent builds, and pet checks for Optix DPS. Loads automatically on Hunters.
 ## Author: Alex Levy
-## Version: 0.1.1
+## Version: 0.1.2
+## Group: OptixDPS
 ## IconTexture: Interface\Icons\ClassIcon_Hunter
 ## Dependencies: OptixDPS
 ## LoadOnDemand: 1

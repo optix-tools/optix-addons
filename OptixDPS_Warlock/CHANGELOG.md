@@ -1,5 +1,10 @@
 # Optix DPS - Warlock Changelog
 
+## [0.3.9] - 2026-12-29
+
+### Changed
+- **Listed under Optix DPS in the AddOn List**, with the other class modules, instead of sitting loose at the top level.
+
 ## [0.3.8] - 2026-12-21
 
 ### Fixed

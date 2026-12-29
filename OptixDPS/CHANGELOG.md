@@ -1,5 +1,10 @@
 # Optix DPS Changelog
 
+## [1.1.1] - 2026-12-29
+
+### Changed
+- **The class modules sit under Optix DPS in the AddOn List.** Optix DPS is now its own group there, with the nine class modules listed beneath it, instead of the class modules sitting loose at the top level. The game only nests one level deep, so Optix DPS is no longer listed under Optix.
+
 ## [1.1.0] - 2026-12-28
 
 ### Added

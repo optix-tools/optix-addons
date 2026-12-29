@@ -2,7 +2,8 @@
 ## Title: |cff5cabffOptix|r DPS - Priest
 ## Notes: Priest rotations (Shadow), talent builds, and checks for Optix DPS. Loads automatically on Priests.
 ## Author: Alex Levy
-## Version: 0.1.1
+## Version: 0.1.2
+## Group: OptixDPS
 ## IconTexture: Interface\Icons\ClassIcon_Priest
 ## Dependencies: OptixDPS
 ## LoadOnDemand: 1
