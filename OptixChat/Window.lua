@@ -622,15 +622,16 @@ function W.ToggleSelect(on)
 		local t = c.pane:GetMessageInfo(i)
 		if type(t) == "string" and not Secret(t) then
 			-- lines the game seals (combat log text comes as |K...|k) can be shown but not read
-			local plain = not t:find("|K", 1, true) and CH.Copy.Plain(t) or nil
-			if plain and plain:match("%S") then lines[#lines + 1] = plain
+			-- a sealed piece (a Battle.net name) reads as "?"; a line that's nothing but sealed pieces is left out
+			local plain = CH.Copy.Plain(t)
+			if plain:gsub("[%s%?]", "") ~= "" then lines[#lines + 1] = plain
 			else sealed = sealed + 1 end
 		else
 			sealed = sealed + 1
 		end
 	end
 	if sealed > 0 then
-		table.insert(lines, 1, string.format("(%d line%s the game protects, like combat log text, can't be copied and %s left out.)",
+		table.insert(lines, 1, string.format("(%d line%s the game protects can't be copied and %s left out.)",
 			sealed, sealed == 1 and "" or "s", sealed == 1 and "is" or "are"))
 	end
 	local text = table.concat(lines, "\n")
@@ -656,6 +657,8 @@ function W.Select(c)
 	CH.db.selected = c.key
 	c.unread, c.mention = 0, nil
 	if c.pane then c.pane:Show() end
+	-- Combat's lines are protected by the game (they can be shown but not read), so no Select there
+	if win and win.selectChip then win.selectChip:SetShown(c.key ~= "combat") end
 	Aim(c)
 	W.Layout()
 	W.UpdateJump()
