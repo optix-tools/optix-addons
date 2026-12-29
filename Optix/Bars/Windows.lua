@@ -2868,16 +2868,12 @@ function WS.StyleMenu(m)
 		-- its own background art (a texture, or a NineSlice) goes; an Optix panel instead
 		if type(m.NineSlice) == "table" then Gone(m.NineSlice) end
 		for _, r in ipairs({ m:GetRegions() }) do if IsTex(r) and not r.optix then Gone(r) end end
-		-- the panel lives on its own frame just under the menu, so nothing of the menu's can hide it
-		local bg = CreateFrame("Frame", nil, m)
-		bg:SetPoint("TOPLEFT", m, "TOPLEFT", 0, 0)
-		bg:SetPoint("BOTTOMRIGHT", m, "BOTTOMRIGHT", 0, 0)
-		bg:SetFrameLevel(math.max(0, m:GetFrameLevel() - 1))
-		bg.optix = true
-		local fill = K:Round(bg, "BACKGROUND", "Fill8", 0.03, 0.05, 0.11, 0.97, -8)
-		fill:SetAllPoints(bg); fill.optix = true
-		local edge = K:Round(bg, "BORDER", "Edge8", A[1], A[2], A[3], 0.5, 0)
-		edge:SetAllPoints(bg); edge.optix = true
+		-- the panel is drawn on the menu itself, at the very bottom of its art, so its rows always sit on top
+		local fill = Mine(K:Round(m, "BACKGROUND", "Fill8", 0.03, 0.05, 0.11, 0.97, -8))
+		fill:SetAllPoints(m)
+		local edge = Mine(K:Round(m, "BACKGROUND", "Edge8", A[1], A[2], A[3], 0.5, -7))
+		edge:SetAllPoints(m)
+		local bg = fill
 		m.optixMenuBg = bg
 		m.optixMenu = true
 	end
