@@ -1879,20 +1879,29 @@ function WS.LootWindow()
 	end
 	-- the item cards: styled as the game makes each one (a loot with more items makes more of them)
 	local function LootRow(row)
-		if not row or row.optixCard or not row.NameFrame then return end
-		row.optixCard = true
-		for _, k in ipairs({ "NameFrame", "BorderFrame", "QualityStripe" }) do
-			if IsTex(row[k]) then Gone(row[k]) end
-		end
-		local bg = Mine(K:Round(row, "BACKGROUND", "Fill8", 1, 1, 1, 0.04, -7))
-		bg:SetAllPoints()
-		local edge = Mine(K:Round(row, "BORDER", "Edge8", C.edge[1], C.edge[2], C.edge[3], 0.18, 7))
-		edge:SetAllPoints()
+		if not row or not row.NameFrame then return end
+		-- every bit of the card's own art goes, whatever the game shows for the item's quality (its
+		-- plain-quality cards use art the first version missed); run again each time, it's cheap
 		local hl = row.HighlightNameFrame
-		if IsTex(hl) then hl:SetDesaturated(true); hl:SetVertexColor(A[1], A[2], A[3]); hl.optix = true end
-		if IsTex(row.PushedNameFrame) then Gone(row.PushedNameFrame) end
-		if IsFS(row.QualityText) then SetF(row.QualityText, "semi", 10) end
-		if IsFS(row.Text) then SetF(row.Text, "med", 13) end
+		for _, r in ipairs({ row:GetRegions() }) do
+			if IsTex(r) and not r.optix and r ~= hl and r ~= row.IconQuestTexture then Gone(r) end
+		end
+		if IsTex(hl) and not hl.optixLootHL then
+			-- the hover glow: always Optix blue, whatever color the game gives it for the quality
+			hl.optixLootHL = true
+			hl.optix = true
+			local function tint(t)
+				if t.optixTinting then return end
+				t.optixTinting = true
+				if t.SetDesaturated then t:SetDesaturated(true) end
+				t:SetVertexColor(A[1], A[2], A[3], 1)
+				t.optixTinting = false
+			end
+			hooksecurefunc(hl, "SetVertexColor", tint)
+			hooksecurefunc(hl, "SetDesaturated", tint)
+			hooksecurefunc(hl, "SetAtlas", tint)
+			tint(hl)
+		end
 		local it = row.Item
 		if type(it) == "table" and it.GetRegions then
 			for _, fn in ipairs({ "GetNormalTexture", "GetHighlightTexture" }) do
@@ -1902,6 +1911,14 @@ function WS.LootWindow()
 			if IsTex(it.IconBorder) then Gone(it.IconBorder) end
 			if not it.optixIconWell then pcall(WS.SkinIcon, it) end
 		end
+		if row.optixCard then return end
+		row.optixCard = true
+		local bg = Mine(K:Round(row, "BACKGROUND", "Fill8", 1, 1, 1, 0.04, -7))
+		bg:SetAllPoints()
+		local edge = Mine(K:Round(row, "BORDER", "Edge8", C.edge[1], C.edge[2], C.edge[3], 0.18, 7))
+		edge:SetAllPoints()
+		if IsFS(row.QualityText) then SetF(row.QualityText, "semi", 10) end
+		if IsFS(row.Text) then SetF(row.Text, "med", 13) end
 	end
 	local box = f.ScrollBox
 	local target = box and box.ScrollTarget
@@ -1911,6 +1928,18 @@ function WS.LootWindow()
 	if box and not box.optixLootHook and ScrollUtil and ScrollUtil.AddAcquiredFrameCallback then
 		box.optixLootHook = true
 		ScrollUtil.AddAcquiredFrameCallback(box, function(_, row) C_Timer.After(0, function() pcall(LootRow, row) end) end, box, true)
+	end
+	-- and once more a moment after the window fills (the game sets each card up after making it)
+	if not f.optixLootShow then
+		f.optixLootShow = true
+		f:HookScript("OnShow", function()
+			for _, d in ipairs({ 0, 0.1, 0.3 }) do
+				C_Timer.After(d, function()
+					local t = f.ScrollBox and f.ScrollBox.ScrollTarget
+					if t then for _, row in ipairs({ t:GetChildren() }) do pcall(LootRow, row) end end
+				end)
+			end
+		end)
 	end
 end
 
