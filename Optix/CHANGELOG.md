@@ -11,6 +11,7 @@
   - A window's search box and its filter arrow sit together under the close button, lined up with it.
   - The close button is the clean Optix one, set in from the corner on the same line as the title, here and on the character window. The button that links a profession in chat is an Optix "Link" button, the height of the skill bar, right beside it.
   - Each piece of a window is styled on its own, so a problem with one piece can't leave the rest of the window in the game's look.
+  - List rows are styled the moment the game makes them as you scroll, so a new row never shows the game's art first.
   - Windows are styled the moment they open, and again right after each click inside, so a new tab or page never shows the game's art first.
   - The game's standard buttons (Filter, Create, Accept), check boxes, and scroll bars take the Optix look, and the gold category bars in recipe lists become quiet bands with a blue edge. The selected row is lit blue.
   - Every one of these windows can be dragged by any empty spot, and it stays where you put it, even when the game opens another window beside it.
@@ -22,8 +23,8 @@
   - The game's confirmation boxes (such as "Would you like to save the equipment set?") take the Optix panel, buttons, and fonts. Only their look changes, so the Escape key keeps working.
   - The equipment manager's New Set, Equip, and Save buttons are Optix buttons, and its sets are Optix list rows (the chosen one lit blue), each set's icon in a gear-slot well.
   - The zoom, turn, and reset buttons over your character are quiet Optix squares, their icons in Optix gray.
-  - The character window's other tabs (Reputation, Skills, PvP, Statistics, Currency) keep the character window's section headers (a soft blue strip), and get the Optix check boxes, buttons (Next Rewards too), and scroll bars. Their bars (reputation standing, skill ranks) are the unit frames' smooth bar in Optix blue, and the title stays Optix white on every tab.
-  - The minus and plus marks that open and close a list's sections are Optix gray (the small squares beside Statistics' groups too), and text the game colors gold through its font turns to the Optix text color too.
+  - The character window's other tabs (Reputation, Skills, PvP, Statistics, Currency) keep the character window's section headers (a soft blue strip), and get the Optix check boxes, buttons (Next Rewards too), and scroll bars. Their bars are the unit frames' smooth bar: skill ranks in Optix blue, reputation in a color for each standing (red for Hated through orange, gold, and greens to blue for Revered and violet for Exalted), and the title stays Optix white on every tab.
+  - The minus and plus marks that open and close a list's sections are Optix gray (the game's old red squares beside Statistics' groups become the same marks), and text the game colors gold through its font turns to the Optix text color too.
   - The first time each window opens in a session, Optix notes its layout (written out on /reload), which helps finish the look of each window.
   - Windows that load when first opened are styled as they appear. Switch it off under Bars → General → Style the game's other windows (then /reload).
 

@@ -1046,8 +1046,23 @@ function WS.Walk(f)
 	Decor(f)
 end
 
+-- a list's rows are made as you scroll: each one styled the moment the game makes or fills it
+local function HookBox(f)
+	if type(f.ScrollTarget) ~= "table" or f.optixBoxHook then return end
+	f.optixBoxHook = true
+	if ScrollUtil and ScrollUtil.AddAcquiredFrameCallback then
+		pcall(ScrollUtil.AddAcquiredFrameCallback, f, function(_, row) Safe(row, 3) end, f, true)
+	end
+	if f.RegisterCallback and type(f.Event) == "table" and f.Event.OnDataRangeChanged then
+		pcall(f.RegisterCallback, f, f.Event.OnDataRangeChanged, function()
+			for _, row in ipairs({ f.ScrollTarget:GetChildren() }) do Safe(row, 3) end
+		end, f)
+	end
+end
+
 function Deep(f, depth)
 	if not f or depth > 9 or f.optix then return end
+	HookBox(f)
 	local t = f.GetObjectType and f:GetObjectType()
 	local name = f.GetName and f:GetName()
 	if t == "Slider" or f.isScrollBar or (name and name:find("ScrollBar")) or (type(f.Track) == "table" and (type(f.Thumb) == "table" or type(f.Track.Thumb) == "table")) then

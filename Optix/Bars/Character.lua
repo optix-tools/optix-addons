@@ -42,6 +42,7 @@ local DIVIDER = { ["common-framedivider"] = true }
 local KEYS = { "TopBackgroundStrip", "TopBackgroundStripBottomEdge", "StoneBg" }
 
 local function Atlas(r) local ok, a = pcall(r.GetAtlas, r); return ok and a or nil end
+local MarkKind, OptixMark      -- (below: the old plus and minus squares in Statistics)
 
 -- a section bar (Alliance, Professions...): the gold bar off, a soft lit strip and light text on
 local function HeaderBar(b)
@@ -56,12 +57,42 @@ end
 
 -- a bar of the game's stat-bar art (reputation standing, skill ranks): the unit frames' smooth bar
 -- in Optix blue on a dark track, as on the professions window
+-- reputation standings, each in its own color (Optix shades of the game's own order: red through
+-- orange and gold to greens, blue and violet at the top)
+local STANDING = {
+	Hated = { 0.78, 0.22, 0.20 }, Hostile = { 0.86, 0.32, 0.25 }, Unfriendly = { 0.92, 0.52, 0.20 },
+	Neutral = { 0.92, 0.76, 0.24 }, Friendly = { 0.36, 0.72, 0.30 }, Honored = { 0.22, 0.72, 0.56 },
+	Revered = { 0.30, 0.60, 0.92 }, Exalted = { 0.66, 0.46, 0.96 },
+}
+-- the standing a bar belongs to: the word on its row (or on the details beside it)
+local function StandingOf(t)
+	local o = t:GetParent()
+	for _ = 1, 4 do
+		if not o or o == CharacterFrame then break end
+		local function look(x)
+			for _, r in ipairs({ x:GetRegions() }) do
+				if r.IsObjectType and r:IsObjectType("FontString") then
+					local s = r:GetText()
+					if s and not (issecretvalue and issecretvalue(s)) and STANDING[s] then return s end
+				end
+			end
+		end
+		local hit = look(o)
+		if not hit then for _, c in ipairs({ o:GetChildren() }) do hit = c.GetRegions and look(c); if hit then break end end end
+		if hit then return hit end
+		o = o:GetParent()
+	end
+end
+
 local function StatBar(r, a)
 	-- (drawn on the background and border layers, which the window's art clean-up clears:
 	-- marked as ours so it stays, and shown again if it was already cleared)
 	r.optix = true
 	r:SetAlpha(1)
-	if r.optixStat then return end
+	if r.optixStat then
+		if r.optixPaint then r.optixPaint(r) end      -- (rows are reused as you scroll: recolor)
+		return
+	end
 	r.optixStat = true
 	local W = ns.Windows
 	if not (W and W.SMOOTH) then return end
@@ -71,13 +102,66 @@ local function StatBar(r, a)
 		t.optixPainting = true
 		t:SetTexture(W.SMOOTH)
 		t:SetTexCoord(0, 1, 0, 1)
-		if bg then t:SetVertexColor(W.BAR[1] * 0.2, W.BAR[2] * 0.2, W.BAR[3] * 0.2, 1)
-		else t:SetVertexColor(W.BAR[1], W.BAR[2], W.BAR[3], 1) end
+		local st = StandingOf(t)
+		if st then t.optixStanding = st end
+		local c = STANDING[t.optixStanding or ""] or W.BAR
+		if bg then t:SetVertexColor(c[1] * 0.2, c[2] * 0.2, c[3] * 0.2, 1)
+		else t:SetVertexColor(c[1], c[2], c[3], 1) end
 		t.optixPainting = false
 	end
+	r.optixPaint = paint
 	paint(r)
 	hooksecurefunc(r, "SetAtlas", paint)
 	hooksecurefunc(r, "SetVertexColor", function(t) if not t.optixPainting then paint(t) end end)
+end
+
+-- the game's old plus and minus squares (known by number): which one is showing
+local MARK_IDS = { [130820] = "minus", [130821] = "minus", [130822] = "minus", [130819] = "minus",
+	[130836] = "plus", [130837] = "plus", [130838] = "plus", [130835] = "plus" }
+function MarkKind(t)
+	if type(t) ~= "table" or not t.GetTexture then return nil end
+	local ok, v = pcall(t.GetTexture, t)
+	if not ok then return nil end
+	if type(v) == "number" then return MARK_IDS[v] end
+	if type(v) == "string" then
+		if v:find("MinusButton") then return "minus" end
+		if v:find("PlusButton") then return "plus" end
+	end
+end
+-- the Optix mark in its place: the same minus and plus as on the section headers, in Optix gray
+function OptixMark(holder, src)
+	if type(src) ~= "table" then return end
+	local kind = MarkKind(src)
+	if not kind then
+		-- (a number we don't know: at least gray, never the wrong symbol)
+		if src.SetDesaturated then src:SetDesaturated(true) end
+		src:SetVertexColor(C.muted[1], C.muted[2], C.muted[3], 1)
+		return
+	end
+	local m = holder.optixMarkTex
+	if not m then
+		m = Mine(holder:CreateTexture(nil, "OVERLAY", nil, 7))
+		m:SetPoint("CENTER", src, "CENTER", 0, 0)
+		holder.optixMarkTex = m
+		local function again()
+			local k = MarkKind(src)
+			if k then
+				m:SetAtlas(k == "minus" and "common-button-list-minus" or "common-button-list-plus", true)
+				m:SetDesaturated(true)
+				m:SetVertexColor(C.muted[1], C.muted[2], C.muted[3], 1)
+				src:SetAlpha(0)
+			end
+		end
+		holder.optixMarkAgain = again
+		-- the game swaps the picture as a group opens and closes
+		hooksecurefunc(src, "SetTexture", again)
+		if holder.SetNormalTexture then hooksecurefunc(holder, "SetNormalTexture", again) end
+		local ht = holder.GetHighlightTexture and holder:GetHighlightTexture()
+		if ht then ht:SetAlpha(0) end
+		local pt = holder.GetPushedTexture and holder:GetPushedTexture()
+		if pt then pt:SetAlpha(0) end
+	end
+	holder.optixMarkAgain()
 end
 
 -- does this button hold a section's open/close mark (it's a section header)?
@@ -424,22 +508,7 @@ local function Deep(f, depth)
 					local label = f.GetFontString and f:GetFontString()
 					if q == _G.StatisticsFrame and not (label and (label:GetText() or "") ~= "") then
 						f.optixMarkButton = true
-						local function gray(t)
-							if type(t) ~= "table" or not t.SetVertexColor then return end
-							if t.SetDesaturated then t:SetDesaturated(true) end
-							t:SetVertexColor(C.muted[1], C.muted[2], C.muted[3], 1)
-						end
-						for _, fn in ipairs({ "GetNormalTexture", "GetPushedTexture", "GetDisabledTexture" }) do gray(f[fn] and f[fn](f)) end
-						for _, r in ipairs({ f:GetRegions() }) do if IsTex(r) and r:GetDrawLayer() ~= "HIGHLIGHT" then gray(r) end end
-						-- the game swaps the image as a group opens and closes: gray again each time
-						for _, fn in ipairs({ "SetNormalTexture", "SetNormalAtlas", "SetPushedTexture", "SetPushedAtlas" }) do
-							if f[fn] then hooksecurefunc(f, fn, function(b)
-								gray(b.GetNormalTexture and b:GetNormalTexture())
-								gray(b.GetPushedTexture and b:GetPushedTexture())
-							end) end
-						end
-						local ht = f.GetHighlightTexture and f:GetHighlightTexture()
-						if ht then ht:SetAlpha(0.25) end
+						OptixMark(f, f.GetNormalTexture and f:GetNormalTexture())
 					end
 				end
 				-- (or drawn right on a group's row: any small square picture there, grayed the same way)
@@ -450,19 +519,9 @@ local function Deep(f, depth)
 						for _, r in ipairs({ f:GetRegions() }) do
 							if IsTex(r) and not r.optixGray and r:GetDrawLayer() ~= "HIGHLIGHT" then
 								local rw, rh = r:GetSize()
-								if rw and rh and rw >= 10 and rw <= 24 and math.abs(rw - rh) <= 3 then
+								if rw and rh and rw >= 10 and rw <= 24 and math.abs(rw - rh) <= 3 and MarkKind(r) then
 									r.optixGray = true
-									local function gray(t)
-										if t.optixGraying then return end
-										t.optixGraying = true
-										if t.SetDesaturated then t:SetDesaturated(true) end
-										t:SetVertexColor(C.muted[1], C.muted[2], C.muted[3], 1)
-										t.optixGraying = false
-									end
-									gray(r)
-									hooksecurefunc(r, "SetTexture", gray)
-									hooksecurefunc(r, "SetAtlas", gray)
-									hooksecurefunc(r, "SetVertexColor", gray)
+									OptixMark(f, r)
 								end
 							end
 						end
@@ -606,8 +665,27 @@ local function Keyed(parent, c)
 	return false
 end
 
+-- a list's rows are made as you scroll: each one styled the moment the game makes or fills it,
+-- so a new row never shows the game's art first
+local function HookBoxes(f, depth)
+	if not f or depth > 6 or not f.GetChildren then return end
+	if type(f.ScrollTarget) == "table" and not f.optixBoxHook then
+		f.optixBoxHook = true
+		if ScrollUtil and ScrollUtil.AddAcquiredFrameCallback then
+			pcall(ScrollUtil.AddAcquiredFrameCallback, f, function(_, row) pcall(Deep, row, 3) end, f, true)
+		end
+		if f.RegisterCallback and type(f.Event) == "table" and f.Event.OnDataRangeChanged then
+			pcall(f.RegisterCallback, f, f.Event.OnDataRangeChanged, function()
+				for _, row in ipairs({ f.ScrollTarget:GetChildren() }) do pcall(Deep, row, 3) end
+			end, f)
+		end
+	end
+	for _, c in ipairs({ f:GetChildren() }) do HookBoxes(c, depth + 1) end
+end
+
 function CW.Pass()
 	if not CharacterFrame or not CharacterFrame:IsShown() then return end
+	pcall(HookBoxes, CharacterFrame, 0)
 	local ok, err = pcall(function()
 		Frame()
 		-- the window's own panes: named, or held under a key. An unnamed, unkeyed frame on it
