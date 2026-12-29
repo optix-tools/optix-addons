@@ -199,7 +199,7 @@ function N.MapMenu(zoomOut)
 	local map, x, y
 	if ns.CursorSpot then map, x, y = ns.CursorSpot() end
 	local items = {}
-	if map then
+	if map and x and y then
 		local arrow = rawget(_G, "OptixArrow") and "Point the arrow here" or "Mark this spot"
 		items[#items + 1] = { value = "way", text = string.format("%s  |cff7f93b4%.1f, %.1f|r", arrow, x * 100, y * 100) }
 		items[#items + 1] = { value = "note", text = "Add a note here..." }

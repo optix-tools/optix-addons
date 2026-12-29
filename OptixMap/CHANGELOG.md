@@ -1,5 +1,10 @@
 # Optix Map Changelog
 
+## [1.1.2] - 2026-12-28
+
+### Fixed
+- Right-clicking the map where the game gives no position no longer shows an error.
+
 ## [1.1.1] - 2026-12-28
 
 ### Added
