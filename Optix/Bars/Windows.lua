@@ -2851,91 +2851,99 @@ end
 -- the game's dropdown menus (every dropdown opens one through the same menu system): the gold-edged
 -- frame becomes an Optix panel, radio buttons and check boxes turn Optix gray with blue marks, and the
 -- text is Optix white. Styled each time one opens, since their rows are made fresh.
+-- The menu system reuses its rows, textures and text between openings (and moves them from row to
+-- row), so nothing is cached on a piece: every pass reads each row as it is now and sets it outright.
+local function RowTick(row)
+	if not (row and row.GetRegions) then return nil end
+	for _, r in ipairs({ row:GetRegions() }) do
+		if IsTex(r) and r.optixTick and r:IsShown() then return r end
+	end
+end
+local function PlaceText(fs)
+	if fs.optixMoving then return end
+	local tick = RowTick(fs:GetParent())
+	if not tick then return end
+	fs.optixMoving = true
+	fs:ClearAllPoints()
+	fs:SetPoint("LEFT", tick, "RIGHT", 6, 0)
+	fs.optixMoving = false
+end
+local function PlaceGlow(hl)
+	if hl.optixMoving then return end
+	local m, row = WS.openMenu, hl:GetParent()
+	local bg = m and m.optixMenuBgTex
+	if not (bg and row) then return end
+	local bl, br, rl, rr = bg:GetLeft(), bg:GetRight(), row:GetLeft(), row:GetRight()
+	if not (bl and br and rl and rr) then return end
+	hl.optixMoving = true
+	hl:ClearAllPoints()
+	hl:SetPoint("TOPLEFT", row, "TOPLEFT", (bl + 5) - rl, 0)
+	hl:SetPoint("BOTTOMRIGHT", row, "BOTTOMRIGHT", (br - 5) - rr, 0)
+	hl.optixMoving = false
+end
+-- the box art: the game swaps one texture between the empty box and the picked mark, so the picked
+-- state is read from which art the game asks for
+local function PaintTick(t, atlas)
+	if t.optixPainting then return end
+	t.optixPainting = true
+	local a = (atlas or ""):lower()
+	if a ~= "" then t.optixOn = not a:find("tickradial") and not a:find("ticksquare") end
+	local on = t.optixOn
+	if t.optixRound then
+		if on then
+			t:SetTexture("Interface\\AddOns\\Optix\\Kit\\Circle.tga", nil, nil, "TRILINEAR")
+			t:SetVertexColor(A[1], A[2], A[3], 1)
+		else
+			t:SetTexture("Interface\\AddOns\\Optix\\Kit\\Ring.tga", nil, nil, "TRILINEAR")
+			t:SetVertexColor(C.edge[1] + 0.25, C.edge[2] + 0.25, C.edge[3] + 0.3, 0.9)
+		end
+	else
+		if on then t:SetColorTexture(A[1], A[2], A[3], 1)
+		else t:SetColorTexture(C.edge[1], C.edge[2], C.edge[3], 0.8) end
+	end
+	t:SetSize(13, 13)
+	t.optixPainting = false
+end
 local function MenuWalk(o, depth, menu)
 	if not o or depth > 8 or (o.IsForbidden and o:IsForbidden()) then return end
+	local hasTick = false
 	if o.GetRegions then
 		for _, r in ipairs({ o:GetRegions() }) do
 			if IsTex(r) and not r.optix then
 				local al = (Atlas(r) or ""):lower()
-				if al ~= "" and WS.MenuNote then WS.MenuNote("art " .. al, r:IsShown() and "shown" or "hidden") end
 				if al:find("dropdown%-bg") then
 					MenuBg(r)
-				elseif (al:find("ticksquare") or al:find("tickradial") or al:find("radialtick") or al:find("checkmark")) and al:find("dropdown") then
-					-- the game's round or square box becomes an Optix one. The menu's rows are built by the
-					-- game's own system, which won't let addons add art to them, so the box's own texture is
-					-- repainted (and repainted again whenever the game sets it back)
-					local round = r.optixRound
-					if round == nil then round = al:find("radial") ~= nil; r.optixRound = round end
-					-- the game swaps this one texture between its empty box and its picked mark, so the
-					-- picked state is read from which art the game asks for
-					local function paint(t, atlas)
-						if t.optixPainting then return end
-						t.optixPainting = true
-						local a = (atlas or ""):lower()
-						local on = a ~= "" and not a:find("tickradial") and not a:find("ticksquare")
-						if t.optixOn ~= nil and atlas == nil then on = t.optixOn end
-						t.optixOn = on
-						if round then
-							if on then
-								t:SetTexture("Interface\\AddOns\\Optix\\Kit\\Circle.tga", nil, nil, "TRILINEAR")
-								t:SetVertexColor(A[1], A[2], A[3], 1)
-							else
-								t:SetTexture("Interface\\AddOns\\Optix\\Kit\\Ring.tga", nil, nil, "TRILINEAR")
-								t:SetVertexColor(C.edge[1] + 0.25, C.edge[2] + 0.25, C.edge[3] + 0.3, 0.9)
-							end
-						else
-							if on then t:SetColorTexture(A[1], A[2], A[3], 1)
-							else t:SetColorTexture(C.edge[1], C.edge[2], C.edge[3], 0.8) end
-						end
-						t:SetSize(13, 13)
-						t.optixPainting = false
-					end
+				elseif r.optixTick or ((al:find("ticksquare") or al:find("tickradial") or al:find("radialtick") or al:find("checkmark")) and al:find("dropdown")) then
+					-- the game's round or square box becomes an Optix one (repainted in place: the game
+					-- won't let addons add art to its menus)
 					if not r.optixTick then
 						r.optixTick = true
-						hooksecurefunc(r, "SetAtlas", function(t, atlas) paint(t, atlas) end)
+						r.optixRound = al:find("radial") ~= nil
+						hooksecurefunc(r, "SetAtlas", function(t, atlas) PaintTick(t, atlas) end)
+						PaintTick(r, al)
 					end
-					paint(r, Atlas(r))
-					-- the text sits a fixed gap to the right of the box (set outright each time, never nudged,
-					-- so reused rows can't drift)
-					local host = r:GetParent()
-					for _, fs in ipairs({ host:GetRegions() }) do
-						if IsFS(fs) then
-							fs.optixTickTex = r
-							local function gap(s2)
-								if s2.optixMoving or not s2.optixTickTex then return end
-								s2.optixMoving = true
-								s2:ClearAllPoints()
-								s2:SetPoint("LEFT", s2.optixTickTex, "RIGHT", 6, 0)
-								s2.optixMoving = false
-							end
-							if not fs.optixGap then
-								fs.optixGap = true
-								hooksecurefunc(fs, "SetPoint", function(s2) gap(s2) end)
-							end
-							gap(fs)
-						end
-					end
-				elseif al:find("radialtick") or al:find("checkmark") or al:find("tick") then
-					-- the mark on the picked one: Optix blue
-					if r.SetDesaturated then r:SetDesaturated(true) end
-					r:SetVertexColor(A[1] + 0.2, A[2] + 0.2, A[3] + 0.1, 1)
-					r:SetDrawLayer("OVERLAY", 7)
+					if r:IsShown() then hasTick = true end
 				elseif r.optixHL or TexFile(r) == 136810 then
 					-- the gold row glow on hover: a soft Optix blue, spanning the panel's inside edge to edge
 					if not r.optixHL then
 						r.optixHL = true
 						r:SetColorTexture(A[1], A[2], A[3], 0.22)
+						hooksecurefunc(r, "SetPoint", PlaceGlow)
+						hooksecurefunc(r, "SetAllPoints", PlaceGlow)
 					end
-					local bg, row = menu and menu.optixMenuBgTex, r:GetParent()
-					local bl, br, rl, rr = bg and bg:GetLeft(), bg and bg:GetRight(), row:GetLeft(), row:GetRight()
-					if bl and br and rl and rr then
-						r:ClearAllPoints()
-						r:SetPoint("TOPLEFT", row, "TOPLEFT", (bl + 5) - rl, 0)
-						r:SetPoint("BOTTOMRIGHT", row, "BOTTOMRIGHT", (br - 5) - rr, 0)
-					end
+					PlaceGlow(r)
 				end
-			elseif IsFS(r) then
+			end
+		end
+		-- the row's text: Optix font, a fixed gap to the right of its box
+		for _, r in ipairs({ o:GetRegions() }) do
+			if IsFS(r) then
 				Ink(r)
+				if not r.optixGap then
+					r.optixGap = true
+					hooksecurefunc(r, "SetPoint", PlaceText)
+				end
+				if hasTick then PlaceText(r) end
 			end
 		end
 	end
@@ -2964,7 +2972,21 @@ function WS.StyleMenu(m)
 			m.optixMenuEdge:SetFrameLevel(m:GetFrameLevel() + 20)
 		end
 	end
+	WS.openMenu = m
 	MenuWalk(m, 0, m)
+	-- rows can arrive or be rebuilt after the menu opens (long lists, scrolling): look again a few
+	-- times a second while it's open
+	if not m.optixMenuTick then
+		m.optixMenuTick = true
+		local acc = 0
+		pcall(m.HookScript, m, "OnUpdate", function(self, dt)
+			acc = acc + dt
+			if acc < 0.15 then return end
+			acc = 0
+			WS.openMenu = self
+			pcall(MenuWalk, self, 0, self)
+		end)
+	end
 end
 -- finds whichever menu is open (from the dropdown that opened it, or the menu system) and styles it;
 -- what it found goes to /optix debug's notes so a miss can be traced
