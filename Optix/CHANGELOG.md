@@ -5,6 +5,7 @@
   - Items are grouped by type: Equipment, Consumables, Trade goods, Quest, Other, and Junk, each under a small header with its count.
   - Each item sits in the gear-slot well, with its quality on the edge. Using, moving, splitting, and selling items work as always (they're the game's own item buttons).
   - Search dims everything that doesn't match. Clean up sorts your bags with the game's own sort.
+  - Your reagent bag is part of your bags (not the bank's).
   - Your bags sit in a row at the foot: point at one and the items in it light up; click one to leave its items out. Drop a bag on a slot to equip it.
   - Empty slots show as one slot with how many are free (drop an item on it), or every one if you'd rather.
   - At a banker, your bank opens in its own Optix window beside your bags, with the same look, search, and clean up. Away from one, the Bank chip shows what it held when you were last there.

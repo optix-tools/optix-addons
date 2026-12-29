@@ -24,20 +24,24 @@ local MEDIA = "Interface\\AddOns\\" .. ADDON .. "\\Media\\"
 local BI = Enum and Enum.BagIndex or {}
 local BACKPACK = BI.Backpack or BACKPACK_CONTAINER or 0
 local NBAGS = NUM_BAG_SLOTS or 4
+-- the reagent bag slot (after the four bags) is yours, not the bank's: the bank's bags come after it
+local NREAG = NUM_REAGENTBAG_SLOTS or (BI.ReagentBag and 1 or 0)
+local LASTBAG = BI.ReagentBag or (BACKPACK + NBAGS + NREAG)
 local BANK = BI.Bank or BANK_CONTAINER or -1
 local NBANK = NUM_BANKBAGSLOTS or 6
+local FIRSTBANK = BI.BankBag_1 or (LASTBAG + 1)
 
 function B.BagIDs()
 	local t = {}
-	for i = BACKPACK, BACKPACK + NBAGS do t[#t + 1] = i end
+	for i = BACKPACK, LASTBAG do t[#t + 1] = i end
 	return t
 end
 function B.BankIDs()
 	local t = { BANK }
-	for i = NBAGS + 1, NBAGS + NBANK do t[#t + 1] = i end
+	for i = FIRSTBANK, FIRSTBANK + NBANK - 1 do t[#t + 1] = i end
 	return t
 end
-local function IsBank(bag) return bag == BANK or (bag > NBAGS and bag <= NBAGS + NBANK) end
+local function IsBank(bag) return bag == BANK or (bag >= FIRSTBANK and bag < FIRSTBANK + NBANK) end
 
 local function NumSlots(bag)
 	local f = CC.GetContainerNumSlots or GetContainerNumSlots
