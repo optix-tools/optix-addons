@@ -27,27 +27,45 @@ local NBAGS = NUM_BAG_SLOTS or 4
 -- the reagent bag slot (after the four bags) is yours, not the bank's: the bank's bags come after it
 local NREAG = NUM_REAGENTBAG_SLOTS or (BI.ReagentBag and 1 or 0)
 local LASTBAG = BI.ReagentBag or (BACKPACK + NBAGS + NREAG)
-local BANK = BI.Bank or BANK_CONTAINER or -1
-local NBANK = NUM_BANKBAGSLOTS or 6
-local FIRSTBANK = BI.BankBag_1 or (LASTBAG + 1)
-
-function B.BagIDs()
-	local t = {}
-	for i = BACKPACK, LASTBAG do t[#t + 1] = i end
-	return t
-end
-function B.BankIDs()
-	local t = { BANK }
-	for i = FIRSTBANK, FIRSTBANK + NBANK - 1 do t[#t + 1] = i end
-	return t
-end
-local function IsBank(bag) return bag == BANK or (bag >= FIRSTBANK and bag < FIRSTBANK + NBANK) end
+-- the keyring (WoW Forever keeps it): yours, with your bags, as its own section
+local KEYRING = BI.Keyring
+-- the bank: WoW Forever's bank is made of bank tabs (the first is the bank's own slots, the rest
+-- the ones you buy). The older games had one bank container plus bank bags.
+local TABS = BI.CharacterBankTab_1 ~= nil
+local BANK = TABS and BI.CharacterBankTab_1 or (BI.Bank or BANK_CONTAINER or -1)
+local FIRSTBANK = TABS and BI.CharacterBankTab_1 or (BI.BankBag_1 or (LASTBAG + 1))
+local NBANK = TABS and 9 or (NUM_BANKBAGSLOTS or 6)
+for i = 2, 20 do if TABS and BI["CharacterBankTab_" .. i] then NBANK = i end end
 
 local function NumSlots(bag)
 	local f = CC.GetContainerNumSlots or GetContainerNumSlots
 	local ok, n = pcall(f, bag)
 	return ok and n or 0
 end
+function B.BagIDs()
+	local t = {}
+	for i = BACKPACK, LASTBAG do t[#t + 1] = i end
+	if KEYRING and NumSlots(KEYRING) > 0 then t[#t + 1] = KEYRING end
+	return t
+end
+function B.BankIDs()
+	local t = {}
+	if TABS then
+		-- only the tabs you have (the rest have no slots yet)
+		for i = FIRSTBANK, FIRSTBANK + NBANK - 1 do
+			if i == FIRSTBANK or NumSlots(i) > 0 or not B.atBank then t[#t + 1] = i end
+		end
+	else
+		t[1] = BANK
+		for i = FIRSTBANK, FIRSTBANK + NBANK - 1 do t[#t + 1] = i end
+	end
+	return t
+end
+local function IsBank(bag)
+	if TABS then return bag >= FIRSTBANK and bag < FIRSTBANK + NBANK end
+	return bag == BANK or (bag >= FIRSTBANK and bag < FIRSTBANK + NBANK)
+end
+
 -- one slot: { icon, count, locked, quality, link, id } or nil when it's empty
 local function SlotInfo(bag, slot)
 	if CC.GetContainerItemInfo then
@@ -70,6 +88,7 @@ local function Family(bag)
 	return ok and fam or 0
 end
 local function Special(bag, fam)
+	if KEYRING and bag == KEYRING then return true end
 	if bag == BACKPACK or bag == BANK then return false end
 	if BI.ReagentBag and bag == BI.ReagentBag then return true end
 	fam = fam or Family(bag)
@@ -84,7 +103,8 @@ local function QuestItem(bag, slot)
 	return a or b ~= nil
 end
 local function BagInv(bag)
-	if bag == BACKPACK or bag == BANK then return nil end
+	if bag == BACKPACK or bag == BANK or (KEYRING and bag == KEYRING) then return nil end
+	if TABS and IsBank(bag) then return nil end          -- (bank tabs aren't bags you hold)
 	local f = CC.ContainerIDToInventoryID or ContainerIDToInventoryID
 	if not f then return nil end
 	local ok, id = pcall(f, bag)
@@ -468,6 +488,12 @@ local function BagButton(win, i)
 			GameTooltip:SetText("The bank's own slots", 1, 1, 1)
 			local n = B.Live(win) and NumSlots(BANK) or nil
 			GameTooltip:AddLine((n and n > 0 and (n .. " slots, ") or "") .. "built into the bank (not a bag)", C.muted[1], C.muted[2], C.muted[3])
+		elseif KEYRING and s.bag == KEYRING then
+			GameTooltip:SetText("Keyring", 1, 1, 1)
+		elseif TABS and IsBank(s.bag) then
+			GameTooltip:SetText("Bank tab " .. (s.bag - FIRSTBANK + 1), 1, 1, 1)
+			local n = B.Live(win) and NumSlots(s.bag) or nil
+			if n and n > 0 then GameTooltip:AddLine(n .. " slots", C.muted[1], C.muted[2], C.muted[3]) end
 		else GameTooltip:SetText(s.bag == BACKPACK and "Backpack" or "Empty bag slot", 1, 1, 1) end
 		GameTooltip:AddLine(B.db.hidden[s.bag] and "Click to show this bag's items." or "Click to leave this bag's items out.", C.muted[1], C.muted[2], C.muted[3])
 		GameTooltip:Show()
@@ -694,6 +720,7 @@ end
 
 -- a bag's name (for its section): the bag item's own name
 function B.BagName(win, bag)
+	if KEYRING and bag == KEYRING then return "Keyring" end
 	if B.Live(win) then
 		local inv = BagInv(bag)
 		local link = inv and GetInventoryItemLink("player", inv)
@@ -706,15 +733,23 @@ function B.BagName(win, bag)
 		local n = link and ItemName(link)
 		if n then return n end
 	end
+	if KEYRING and bag == KEYRING then return "Keyring" end
 	return "Reagent bag"
 end
 
 -- the foot row of bags
 function B.BagRow(win)
-	local list = (win.kind == "bank") and B.BankIDs() or B.BagIDs()
+	local all = (win.kind == "bank") and B.BankIDs() or B.BagIDs()
 	local live = B.Live(win)
 	local who = B.db.chars and B.db.chars[B.viewing or Me()]
 	local data = who and who[win.kind == "bank" and "bank" or "bags"] or {}
+	-- only what's there: bags you have slots for (an empty bag slot still shows, to drop a bag in)
+	local list = {}
+	for _, bag in ipairs(all) do
+		local n = live and NumSlots(bag) or (data[bag] and data[bag].size or 0)
+		local isTab = TABS and IsBank(bag)
+		if n > 0 or (not isTab and bag ~= KEYRING) then list[#list + 1] = bag end
+	end
 	for i, bag in ipairs(list) do
 		local b = BagButton(win, i)
 		b.bag = bag
@@ -722,6 +757,8 @@ function B.BagRow(win)
 		b.link = nil
 		local tex
 		if bag == BACKPACK then tex = "Interface\\Buttons\\Button-Backpack-Up"
+		elseif KEYRING and bag == KEYRING then tex = "Interface\\Icons\\INV_Misc_Key_14"
+		elseif TABS and IsBank(bag) and bag ~= BANK then tex = "Interface\\Icons\\INV_Misc_Bag_08"
 		elseif bag == BANK then tex = "Interface\\Icons\\INV_Box_04"   -- (the bank's own slots, not a bag)
 		elseif live and b.inv then tex = GetInventoryItemTexture("player", b.inv); b.link = GetInventoryItemLink("player", b.inv)
 		else tex = data[bag] and data[bag].icon; b.link = data[bag] and data[bag].link end

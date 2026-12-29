@@ -6,7 +6,8 @@
   - Each item sits in the gear-slot well, with its quality on the edge. Using, moving, splitting, and selling items work as always (they're the game's own item buttons).
   - Search dims everything that doesn't match. Clean up sorts your bags with the game's own sort.
   - Your reagent bag is part of your bags (not the bank's). A special bag (the reagent bag slot, or a soul, herb, enchanting, ammo, or quiver bag) gets its own section, named for the bag, with its own free-slot tile.
-  - In the bank's row, the bank's own built-in slots show as a chest, with a tooltip saying what they are.
+  - The bank follows WoW Forever's bank tabs: the bank's own slots (shown as a chest) and the tabs you've bought, each named in its tooltip.
+  - Your keyring sits with your bags, in a Keyring section of its own.
   - Your bags sit in a row at the foot: point at one and the items in it light up; click one to leave its items out. Drop a bag on a slot to equip it.
   - Empty slots show as one slot with how many are free (drop an item on it), or every one if you'd rather.
   - At a banker, your bank opens in its own Optix window beside your bags, with the same look, search, and clean up. Away from one, the Bank chip shows what it held when you were last there.
