@@ -877,6 +877,30 @@ local function KeepHidden(f)
 	f:Hide()
 end
 
+-- the game's combat log window: it only keeps its log moving while it's shown, so instead of being
+-- hidden it stays "shown" but invisible, tiny, and out of the mouse's way
+local function Ghost(f)
+	if not f or f.optixGhost then return end
+	f.optixGhost = true
+	local function apply()
+		if CH.db.mode ~= "window" then return end
+		f.optixGhosting = true
+		f:SetAlpha(0)
+		f:SetScale(0.01)
+		f:EnableMouse(false)
+		if f.EnableMouseWheel then f:EnableMouseWheel(false) end
+		if f.SetHyperlinksEnabled then pcall(f.SetHyperlinksEnabled, f, false) end
+		f.optixGhosting = false
+	end
+	hooksecurefunc(f, "SetAlpha", function(s, a) if a ~= 0 and not s.optixGhosting and CH.db.mode == "window" then apply() end end)
+	hooksecurefunc(f, "SetScale", function(s, a) if a ~= 0.01 and not s.optixGhosting and CH.db.mode == "window" then apply() end end)
+	f:HookScript("OnHide", function(s)
+		if CH.db.mode == "window" then C_Timer.After(0, function() if not s:IsShown() then s:Show() end end) end
+	end)
+	apply()
+	f:Show()
+end
+
 local function PlaceEditBox(eb)
 	if not eb or not win then return end
 	eb:SetParent(win.compose)
@@ -947,12 +971,12 @@ function W.HideGame()
 			f.optixEvent = true
 			f:HookScript("OnEvent", function(s, e, ...) W.Flush(s, e, ...) end)
 		end
-		KeepHidden(f)
+		if f == (_G.COMBATLOG or ChatFrame2) then Ghost(f) else KeepHidden(f) end
 		KeepHidden(_G[f:GetName() .. "Tab"])
 		local eb = _G[f:GetName() .. "EditBox"] or f.editBox
 		PlaceEditBox(eb)
 	end
-	for _, n in ipairs({ "GeneralDockManager", "ChatFrameMenuButton", "ChatFrameChannelButton", "QuickJoinToastButton",
+	for _, n in ipairs({ "CombatLogQuickButtonFrame_Custom", "GeneralDockManager", "ChatFrameMenuButton", "ChatFrameChannelButton", "QuickJoinToastButton",
 		"ChatFrameToggleVoiceDeafenButton", "ChatFrameToggleVoiceMuteButton", "TextToSpeechButtonFrame" }) do
 		KeepHidden(_G[n])
 	end
@@ -1019,7 +1043,10 @@ local function Copy(t)
 end
 function W.CombatView()
 	local F = rawget(_G, "Blizzard_CombatLog_Filters")
-	if type(F) ~= "table" or type(F.filters) ~= "table" or not F.filters[1] then return end
+	if type(F) ~= "table" or type(F.filters) ~= "table" or not F.filters[1] then
+		W.viewResult = "no filter list (" .. type(F) .. ")"
+		return
+	end
 	local want = CH.db.combatView or "everyone"
 	local idx
 	if want == "everyone" then
@@ -1042,6 +1069,8 @@ function W.CombatView()
 	else
 		for i, f in ipairs(F.filters) do if f.name == VIEW_NAMES[want] then idx = i end end
 	end
+	W.viewResult = "wanted " .. tostring(want) .. ", filter " .. tostring(idx) .. " of " .. #F.filters .. ", current " .. tostring(F.currentFilter)
+		.. ", quick button " .. type(Blizzard_CombatLog_QuickButton_OnClick)
 	if not idx or (F.currentFilter == idx and W.viewApplied) then return end
 	W.viewApplied = true
 	if type(Blizzard_CombatLog_QuickButton_OnClick) == "function" then
@@ -1085,7 +1114,10 @@ function W.Init()
 	if ChatFrame1 then AddGroups(ChatFrame1) end
 	Channels()
 	HookCombatLog()
-	C_Timer.After(1, function() pcall(W.CombatView) end)
+	C_Timer.After(1, function()
+		local ok, err = pcall(W.CombatView)
+		if not ok then W.viewResult = "error: " .. tostring(err) end
+	end)
 	W.Replay()
 	local start = W.convs[CH.db.selected or ""] or W.convs.nearby
 	W.Select(start)
@@ -1106,6 +1138,7 @@ function W.Init()
 				"hooked frame: " .. tostring(f and f:GetName()) .. ", hooked " .. tostring(f and f.optixCombat),
 				"lines seen " .. W.combatSeen .. ", failed " .. W.combatFailed .. ", last error " .. tostring(W.combatErr),
 				"frame lines: " .. tostring(f and f.GetNumMessages and f:GetNumMessages()),
+				"view: " .. tostring(W.viewResult),
 				"new lines arrive at the " .. tostring(W.combatEnd) .. "; batches " .. tostring(W.combatBatches) .. ", biggest " .. tostring(W.combatBiggest),
 			}
 			return
