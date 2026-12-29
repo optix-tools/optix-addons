@@ -729,6 +729,31 @@ local function QuietGameMarks(frame)
 	end
 end
 
+-- every one of the game's raid and party frames (by name): their ready check marks, kept at no
+-- opacity for good (the game shows and fades them itself)
+local function HideGameMarks()
+	local g = ns.db and ns.db.global.hideBlizzard
+	if not (g and (g.raid or g.party)) then return end
+	local function quiet(fr)
+		local ic = fr and fr.readyCheckIcon
+		if not ic or ic.optixQuiet then if ic then ic:SetAlpha(0) end return end
+		ic.optixQuiet = true
+		ic:SetAlpha(0)
+		hooksecurefunc(ic, "SetAlpha", function(t, a) if a ~= 0 and not t.optixZero then t.optixZero = true; t:SetAlpha(0); t.optixZero = nil end end)
+	end
+	for i = 1, 40 do quiet(_G["CompactRaidFrame" .. i]) end
+	for grp = 1, 8 do for m = 1, 5 do quiet(_G["CompactRaidGroup" .. grp .. "Member" .. m]) end end
+	for m = 1, 5 do quiet(_G["CompactPartyFrameMember" .. m]) end
+	-- and any others hanging off the game's raid frame container
+	local function walk(f, d)
+		if not f or d > 5 or (f.IsForbidden and f:IsForbidden()) then return end
+		quiet(f)
+		if f.GetChildren then for _, c in ipairs({ f:GetChildren() }) do walk(c, d + 1) end end
+	end
+	if CompactRaidFrameContainer then pcall(walk, CompactRaidFrameContainer, 0) end
+end
+RC.HideGameMarks = HideGameMarks
+
 local rcev = CreateFrame("Frame")
 for _, e in ipairs({ "READY_CHECK", "READY_CHECK_CONFIRM", "READY_CHECK_FINISHED", "PLAYER_LOGIN" }) do pcall(rcev.RegisterEvent, rcev, e) end
 rcev:SetScript("OnEvent", function(_, event, a1, a2)
@@ -739,6 +764,8 @@ rcev:SetScript("OnEvent", function(_, event, a1, a2)
 		return
 	end
 	if not (ns.db and ns.db.global) then return end
+	pcall(HideGameMarks)
+	C_Timer.After(0.1, function() pcall(HideGameMarks) end)
 	if ns.db.global.readyWindow == false then return end
 	if event == "READY_CHECK" then pcall(RC.Start, a1, a2)
 	elseif event == "READY_CHECK_CONFIRM" then pcall(RC.Confirm, a1, a2)
