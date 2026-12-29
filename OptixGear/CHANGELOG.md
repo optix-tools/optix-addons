@@ -1,5 +1,11 @@
 # Optix Gear Inspector
 
+## [1.1.2] - 2026-12-28
+
+### Fixed
+- **Every item in Best in slot shows its icon again**, not a red question mark. Once an item's stats were saved between sessions, its icon was no longer read; icons now come from the item's ID, which the game knows even for gear you've never seen.
+- **No more repeats in a slot's choices.** The item lists can hold several versions of the same item under one name (Dryad's Wrist Bindings came up three times with different stats); only the best of them is listed now.
+
 ## [1.1.1] - 2026-12-28
 
 ### Fixed

@@ -177,6 +177,12 @@ function P:Build()
 	local function Put(id, e, f, loc, sub, icon)
 		local slots = loc and I.SLOTS[loc]
 		if not slots then return end
+		-- the icon from the item's ID (the game knows it before the item has ever been seen)
+		if not icon then
+			if C_Item and C_Item.GetItemIconByID then icon = C_Item.GetItemIconByID(id) end
+			if not icon and C_Item and C_Item.GetItemInfoInstant then icon = select(5, C_Item.GetItemInfoInstant(id)) end
+			if not icon and GetItemInfoInstant then icon = select(5, GetItemInfoInstant(id)) end
+		end
 		local st, dps = FactStats(id, f)
 		items[id] = {
 			id = id, link = "item:" .. id, name = (e and e.name) or (f and f.name), quality = (e and e.q) or (f and f.quality),
@@ -430,7 +436,17 @@ function P:Run()
 			end
 		end
 	end
-	for _, list in pairs(per) do table.sort(list, function(a, b) return a.score > b.score end) end
+	for slot, list in pairs(per) do
+		table.sort(list, function(a, b) return a.score > b.score end)
+		-- one entry per item name: the item lists can hold several versions of the same item (different
+		-- stats under one name), and only the best of them is a real choice
+		local seen, out = {}, {}
+		for _, c in ipairs(list) do
+			local key = c.name or c.id
+			if not seen[key] then seen[key] = true; out[#out + 1] = c end
+		end
+		per[slot] = out
+	end
 
 	local worn = {}
 	for slot = 1, 18 do
