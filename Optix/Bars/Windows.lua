@@ -1819,6 +1819,16 @@ end
 function WS.Trade()
 	local f = _G.TradeFrame
 	if not f then return end
+	-- the money boxes let go of the keyboard when the window closes, so Enter reaches the chat again
+	if not f.optixTradeFocus then
+		f.optixTradeFocus = true
+		f:HookScript("OnHide", function()
+			for _, n in ipairs({ "TradePlayerInputMoneyFrameGold", "TradePlayerInputMoneyFrameSilver", "TradePlayerInputMoneyFrameCopper" }) do
+				local eb = _G[n]
+				if eb and eb.ClearFocus and not (eb.IsForbidden and eb:IsForbidden()) then pcall(eb.ClearFocus, eb) end
+			end
+		end)
+	end
 	-- the accepted glow
 	for _, n in ipairs({ "TradeHighlightPlayer", "TradeHighlightRecipient", "TradeHighlightPlayerEnchant", "TradeHighlightRecipientEnchant" }) do
 		local h = _G[n]
