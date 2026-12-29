@@ -415,6 +415,59 @@ local function Deep(f, depth)
 					end
 					if wide then pcall(W.ForceButton, f) end
 				end
+				-- the small open/close squares beside Statistics' groups (Wealth, Gear): Optix gray, like
+				-- the marks on the section headers. (The game's art for them is known only by number.)
+				local w, h = f:GetSize()
+				if w and h and w >= 10 and w <= 24 and math.abs(w - h) <= 3 and not f.optixMarkButton then
+					local q = f
+					while q and q ~= CharacterFrame and q ~= _G.StatisticsFrame do q = q:GetParent() end
+					local label = f.GetFontString and f:GetFontString()
+					if q == _G.StatisticsFrame and not (label and (label:GetText() or "") ~= "") then
+						f.optixMarkButton = true
+						local function gray(t)
+							if type(t) ~= "table" or not t.SetVertexColor then return end
+							if t.SetDesaturated then t:SetDesaturated(true) end
+							t:SetVertexColor(C.muted[1], C.muted[2], C.muted[3], 1)
+						end
+						for _, fn in ipairs({ "GetNormalTexture", "GetPushedTexture", "GetDisabledTexture" }) do gray(f[fn] and f[fn](f)) end
+						for _, r in ipairs({ f:GetRegions() }) do if IsTex(r) and r:GetDrawLayer() ~= "HIGHLIGHT" then gray(r) end end
+						-- the game swaps the image as a group opens and closes: gray again each time
+						for _, fn in ipairs({ "SetNormalTexture", "SetNormalAtlas", "SetPushedTexture", "SetPushedAtlas" }) do
+							if f[fn] then hooksecurefunc(f, fn, function(b)
+								gray(b.GetNormalTexture and b:GetNormalTexture())
+								gray(b.GetPushedTexture and b:GetPushedTexture())
+							end) end
+						end
+						local ht = f.GetHighlightTexture and f:GetHighlightTexture()
+						if ht then ht:SetAlpha(0.25) end
+					end
+				end
+				-- (or drawn right on a group's row: any small square picture there, grayed the same way)
+				do
+					local q = f
+					while q and q ~= CharacterFrame and q ~= _G.StatisticsFrame do q = q:GetParent() end
+					if q == _G.StatisticsFrame then
+						for _, r in ipairs({ f:GetRegions() }) do
+							if IsTex(r) and not r.optixGray and r:GetDrawLayer() ~= "HIGHLIGHT" then
+								local rw, rh = r:GetSize()
+								if rw and rh and rw >= 10 and rw <= 24 and math.abs(rw - rh) <= 3 then
+									r.optixGray = true
+									local function gray(t)
+										if t.optixGraying then return end
+										t.optixGraying = true
+										if t.SetDesaturated then t:SetDesaturated(true) end
+										t:SetVertexColor(C.muted[1], C.muted[2], C.muted[3], 1)
+										t.optixGraying = false
+									end
+									gray(r)
+									hooksecurefunc(r, "SetTexture", gray)
+									hooksecurefunc(r, "SetAtlas", gray)
+									hooksecurefunc(r, "SetVertexColor", gray)
+								end
+							end
+						end
+					end
+				end
 				-- the reward icon on the PvP tab: a gear-slot well
 				local p = f
 				while p and p ~= CharacterFrame do

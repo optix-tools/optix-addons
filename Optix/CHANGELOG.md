@@ -23,7 +23,7 @@
   - The equipment manager's New Set, Equip, and Save buttons are Optix buttons, and its sets are Optix list rows (the chosen one lit blue), each set's icon in a gear-slot well.
   - The zoom, turn, and reset buttons over your character are quiet Optix squares, their icons in Optix gray.
   - The character window's other tabs (Reputation, Skills, PvP, Statistics, Currency) keep the character window's section headers (a soft blue strip), and get the Optix check boxes, buttons (Next Rewards too), and scroll bars. Their bars (reputation standing, skill ranks) are the unit frames' smooth bar in Optix blue, and the title stays Optix white on every tab.
-  - The minus and plus marks that open and close a list's sections are Optix gray, and text the game colors gold through its font turns to the Optix text color too.
+  - The minus and plus marks that open and close a list's sections are Optix gray (the small squares beside Statistics' groups too), and text the game colors gold through its font turns to the Optix text color too.
   - The first time each window opens in a session, Optix notes its layout (written out on /reload), which helps finish the look of each window.
   - Windows that load when first opened are styled as they appear. Switch it off under Bars → General → Style the game's other windows (then /reload).
 
