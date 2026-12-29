@@ -2845,13 +2845,13 @@ local function MenuBg(t)
 	else
 		t:SetColorTexture(1, 1, 1, 1)
 	end
-	t:SetVertexColor(0.05, 0.08, 0.17, 0.98)
+	t:SetVertexColor(0.05, 0.08, 0.17, 1)
 	t.optixPainting = false
 end
 -- the game's dropdown menus (every dropdown opens one through the same menu system): the gold-edged
 -- frame becomes an Optix panel, radio buttons and check boxes turn Optix gray with blue marks, and the
 -- text is Optix white. Styled each time one opens, since their rows are made fresh.
-local function MenuWalk(o, depth)
+local function MenuWalk(o, depth, menu)
 	if not o or depth > 8 or (o.IsForbidden and o:IsForbidden()) then return end
 	if o.GetRegions then
 		for _, r in ipairs({ o:GetRegions() }) do
@@ -2895,22 +2895,47 @@ local function MenuWalk(o, depth)
 						hooksecurefunc(r, "SetAtlas", function(t, atlas) paint(t, atlas) end)
 					end
 					paint(r, Atlas(r))
+					local host = r:GetParent()
+					for _, fs in ipairs({ host:GetRegions() }) do
+						if IsFS(fs) and not fs.optixGap then
+							fs.optixGap = true
+							local function gap(s, setp)
+								if s.optixMoving then return end
+								local p, rel, rp, x, y = s:GetPoint(1)
+								if not p or (type(setp) == "string" and setp ~= p) then return end
+								s.optixMoving = true
+								s:SetPoint(p, rel, rp, (x or 0) + 5, y or 0)
+								s.optixMoving = false
+							end
+							hooksecurefunc(fs, "SetPoint", gap)
+							gap(fs)
+						end
+					end
 				elseif al:find("radialtick") or al:find("checkmark") or al:find("tick") then
 					-- the mark on the picked one: Optix blue
 					if r.SetDesaturated then r:SetDesaturated(true) end
 					r:SetVertexColor(A[1] + 0.2, A[2] + 0.2, A[3] + 0.1, 1)
 					r:SetDrawLayer("OVERLAY", 7)
-				elseif TexFile(r) == 136810 and not r.optixHL then
-					-- the gold row glow on hover: a soft Optix blue
-					r.optixHL = true
-					r:SetColorTexture(A[1], A[2], A[3], 0.22)
+				elseif r.optixHL or TexFile(r) == 136810 then
+					-- the gold row glow on hover: a soft Optix blue, spanning the panel's inside edge to edge
+					if not r.optixHL then
+						r.optixHL = true
+						r:SetColorTexture(A[1], A[2], A[3], 0.22)
+					end
+					local bg, row = menu and menu.optixMenuBgTex, r:GetParent()
+					local bl, br, rl, rr = bg and bg:GetLeft(), bg and bg:GetRight(), row:GetLeft(), row:GetRight()
+					if bl and br and rl and rr then
+						r:ClearAllPoints()
+						r:SetPoint("TOPLEFT", row, "TOPLEFT", (bl + 5) - rl, 0)
+						r:SetPoint("BOTTOMRIGHT", row, "BOTTOMRIGHT", (br - 5) - rr, 0)
+					end
 				end
 			elseif IsFS(r) then
 				Ink(r)
 			end
 		end
 	end
-	if o.GetChildren then for _, c in ipairs({ o:GetChildren() }) do MenuWalk(c, depth + 1) end end
+	if o.GetChildren then for _, c in ipairs({ o:GetChildren() }) do MenuWalk(c, depth + 1, menu) end end
 end
 function WS.StyleMenu(m)
 	if not m or (m.IsForbidden and m:IsForbidden()) then return end
@@ -2922,6 +2947,7 @@ function WS.StyleMenu(m)
 				hooksecurefunc(r, "SetVertexColor", function(t) if not t.optixPainting then MenuBg(t) end end)
 			end
 			MenuBg(r)
+			m.optixMenuBgTex = r
 			if not m.optixMenuEdge then
 				local e = CreateFrame("Frame", nil, m)
 				e:SetAllPoints(r)
@@ -2934,7 +2960,7 @@ function WS.StyleMenu(m)
 			m.optixMenuEdge:SetFrameLevel(m:GetFrameLevel() + 20)
 		end
 	end
-	MenuWalk(m, 0)
+	MenuWalk(m, 0, m)
 end
 -- finds whichever menu is open (from the dropdown that opened it, or the menu system) and styles it;
 -- what it found goes to /optix debug's notes so a miss can be traced
