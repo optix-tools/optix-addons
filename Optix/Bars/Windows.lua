@@ -1918,6 +1918,36 @@ function WS.Trade()
 	local ref = _G.TradeRecipientMoneyInset
 	if ref and ref:GetTop() and f:GetTop() then
 		local y = math.floor(ref:GetTop() - f:GetTop() + 28 + 0.5)
+		-- the window's own top is taken by the panels, so the Optix panel reaches up to make a header,
+		-- with the title and the X centered in it
+		local HEAD = 34
+		if not f.optixTradeHead then
+			f.optixTradeHead = true
+			for _, r in ipairs({ f:GetRegions() }) do
+				if IsTex(r) and r.optix and r ~= f.skinGlow and not (f.optixTradeCardList and tContains and tContains(f.optixTradeCardList, r)) and (r == f.skinEdge or r == f.skinStars or (Size(r)) >= f:GetWidth() - 2) then
+					r:ClearAllPoints()
+					if r == f.skinStars then
+						r:SetPoint("TOPLEFT", f, "TOPLEFT", 6, HEAD - 6)
+						r:SetPoint("BOTTOMRIGHT", f, "BOTTOMRIGHT", -6, 6)
+					else
+						r:SetPoint("TOPLEFT", f, "TOPLEFT", 0, HEAD)
+						r:SetPoint("BOTTOMRIGHT", f, "BOTTOMRIGHT", 0, 0)
+					end
+				end
+			end
+			if f.skinGlow then f.skinGlow:Hide() end
+		end
+		local mid = (HEAD + math.min(y, 0)) / 2
+		local title = _G.TradeFrameTitleText
+		if IsFS(title) then
+			title:ClearAllPoints()
+			title:SetPoint("CENTER", f, "TOP", 0, mid)
+		end
+		local close = _G.TradeFrameCloseButton
+		if close and not (close.IsForbidden and close:IsForbidden()) and not (close:IsProtected() and InCombatLockdown()) then
+			close:ClearAllPoints()
+			close:SetPoint("CENTER", f, "TOPRIGHT", -20, mid)
+		end
 		for _, card in ipairs(f.optixTradeCardList or {}) do
 			card:ClearAllPoints()
 			if card.optixLeft then
