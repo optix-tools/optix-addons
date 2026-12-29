@@ -29,6 +29,7 @@ local WINDOWS = {
 	{ "FriendsFrame" },
 	{ "MerchantFrame" },
 	{ "GuildBankFrame", "Blizzard_GuildBankUI" },
+	{ "CompactRaidFrameManager" },
 	{ "MailFrame" },
 	{ "OpenMailFrame" },
 	{ "ClassTrainerFrame", "Blizzard_TrainerUI" },
@@ -497,7 +498,26 @@ local function SkinTab(t)
 	edge:SetAllPoints(bg)
 	t.optixBg, t.optixEdge = bg, edge
 	local fs = t.GetFontString and t:GetFontString() or (type(t.Text) == "table" and t.Text)
-	if fs and fs.SetFont then SetF(fs, "med", 12) end
+	if fs and fs.SetFont then
+		SetF(fs, "med", 12)
+		Ink(fs)                                       -- (the open tab's gold text: Optix white)
+		-- wide enough for its name in the Optix font (the game sizes tabs for its own)
+		if fs.SetWidth then fs:SetWidth(0) end
+		local w = fs.GetUnboundedStringWidth and fs:GetUnboundedStringWidth() or fs:GetStringWidth()
+		if w and w > 0 then
+			t.optixMinW = math.floor(w + 30)
+			local function fit(s)
+				if s.optixFitting or InCombatLockdown() or (s:IsProtected()) then return end
+				if (s:GetWidth() or 0) < s.optixMinW then
+					s.optixFitting = true
+					s:SetWidth(s.optixMinW)
+					s.optixFitting = false
+				end
+			end
+			fit(t)
+			hooksecurefunc(t, "SetWidth", fit)
+		end
+	end
 	t:HookScript("OnEnter", function(s) if not s.optixOn then s.optixBg:SetVertexColor(1, 1, 1, 0.08) end end)
 	t:HookScript("OnLeave", function(s) WS.PaintTab(s) end)
 end
@@ -1234,9 +1254,13 @@ function Deep(f, depth)
 	end
 end
 
+-- panels that aren't windows (the party and raid tools that slide out from the left edge): the
+-- Optix look, but no title line, close button or dragging of their own
+local LITE = { CompactRaidFrameManager = true }
 local function Window(f)
 	if f.optixWindow then return end
 	f.optixWindow = true
+	local lite = LITE[f:GetName() or ""]
 	StripAll(f)
 	for _, k in ipairs({ "NineSlice", "Bg", "Background", "TopTileStreaks", "PortraitContainer", "portrait", "PortraitFrame", "PortraitButton" }) do Off(f[k]) end
 	local name = f:GetName()
@@ -1254,8 +1278,15 @@ local function Window(f)
 	-- the night sky, on the window itself, beneath all of its panes
 	local before = {}
 	for _, r in ipairs({ f:GetRegions() }) do before[r] = true end
-	K:SkinPanel(f, { accent = A, radius = 16 })
+	local opts = { accent = A, radius = 16 }
+	if lite then opts.radius, opts.glow = 10, false end
+	K:SkinPanel(f, opts)
 	for _, r in ipairs({ f:GetRegions() }) do if not before[r] then r.optix = true end end
+	if lite then
+		f.optixTabs = Tabs(f)
+		for _, t in ipairs(f.optixTabs) do SkinTab(t) end
+		return
+	end
 	local title = (type(f.TitleContainer) == "table" and f.TitleContainer.TitleText) or (type(f.TitleText) == "table" and f.TitleText)
 		or (name and (_G[name .. "TitleText"] or _G[name .. "Title"]))
 	if IsFS(title) then
