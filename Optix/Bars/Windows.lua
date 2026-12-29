@@ -68,7 +68,7 @@ local function Gone(x)
 	if x.optixGone then return end
 	x.optixGone = true
 	hooksecurefunc(x, "SetAlpha", function(self, a)
-		if a ~= 0 and not self.optixZero then
+		if a ~= 0 and not self.optixZero and not self.optixKeep then
 			self.optixZero = true
 			self:SetAlpha(0)
 			self.optixZero = false
@@ -163,7 +163,7 @@ end
 ---------------------------------------------------------------------------
 -- the art layers of a frame: background and border always; big artwork too (parchment,
 -- book pages, class backdrops), never talent branches and arrows or anything small
-local KEEP = { "Branch", "Arrow", "Icon", "icon", "Highlight", "Glow", "Flash", "Shine", "Cooldown", "Check", "Fill", "Flare", "Portrait" }
+local KEEP = { "Branch", "Arrow", "Icon", "icon", "Highlight", "Glow", "Flash", "Shine", "Cooldown", "Check", "Fill", "Flare", "Portrait", "TaxiMap", "RouteMap" }
 local function KeyOf(r)
 	if r.optixKey == nil then
 		r.optixKey = false
@@ -1465,6 +1465,7 @@ function WS.Pass(f)
 			if not t.optixTab then SkinTab(t); table.insert(f.optixTabs, t) end
 		end
 		PaintTabs(f)
+		if f == _G.TaxiFrame then WS.TaxiMap() end
 	end)
 	WS.cur = nil
 	pcall(Header, f)
@@ -1626,6 +1627,23 @@ local function RaidWalk(o, depth)
 	if o.GetChildren then
 		for _, c in ipairs({ o:GetChildren() }) do RaidWalk(c, depth + 1) end
 	end
+end
+-- the flight master's map: its picture is a plain texture the game swaps per continent, so it's kept
+-- (never stripped) and lifted above the Optix panel
+function WS.TaxiMap()
+	local f = _G.TaxiFrame
+	if not f then return end
+	for _, m in ipairs({ _G.TaxiMap, f.TaxiMap, f.Map }) do
+		if IsTex(m) then
+			m.optix = true
+			m.optixKeep = true
+			m:SetAlpha(1)
+			m:SetDrawLayer("ARTWORK", -8)
+			m:Show()
+		end
+	end
+	local r = _G.TaxiRouteMap
+	if r and r.SetFrameLevel then r:SetFrameLevel(f:GetFrameLevel() + 2) end
 end
 function WS.RaidManager()
 	local f = _G.CompactRaidFrameManager
