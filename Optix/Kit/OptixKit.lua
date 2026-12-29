@@ -1878,14 +1878,28 @@ end
 if not K.errHooked and seterrorhandler and geterrorhandler then
 	K.errHooked = true
 	local prev = geterrorhandler()
+	local seen, seenN = {}, 0
 	seterrorhandler(function(msg, ...)
 		pcall(function()
+			-- cheap checks first: an error flood (hundreds a second) must cost next to nothing.
+			-- The file named in the message decides; another addon's or the game's own file: not ours.
+			local plain = type(msg) == "string" and not secret(msg)
+			local named = plain and msg:match("AddOns[\\/]([%w_]+)[\\/]")
+			if named and not named:match("^Optix") then return end
+			-- the same error again: just count it
+			if plain then
+				local e = seen[msg]
+				if e then e.count = e.count + 1; return end
+			end
 			local stack = debugstack and debugstack(3) or ""
 			if secret(stack) then stack = "" end
-			-- the file named in the message decides; only when it names none, the call stack
-			local named = type(msg) == "string" and not secret(msg) and msg:match("AddOns[\\/]([%w_]+)[\\/]")
 			local addon
-			if named then addon = named:match("^Optix") and named else addon = FromOptix(stack) end
+			if named then addon = named else addon = FromOptix(stack) end
+			if plain then
+				seenN = seenN + 1
+				if seenN > 200 then seen, seenN = {}, 0 end
+				seen[msg] = { count = 1 }
+			end
 			if addon then
 				local lines, n = {}, 0
 				for line in tostring(stack):gmatch("[^\n]+") do
