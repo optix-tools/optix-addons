@@ -47,6 +47,7 @@ local WINDOWS = {
 	{ "MacroFrame", "Blizzard_MacroUI" },
 	{ "TradeFrame" },
 	{ "TaxiFrame" },
+	{ "LootFrame" },
 	{ "ItemTextFrame" },
 	{ "TabardFrame" },
 	{ "PetStableFrame" },
@@ -1373,8 +1374,10 @@ local function Place(f)
 	f:SetPoint(p[1], UIParent, p[1], p[2], p[3])
 end
 WS.Place = Place
+-- windows the game places itself (the loot window opens at the cursor): not made draggable
+local NOMOVE = { LootFrame = true }
 function WS.Movable(f)
-	if f.optixMove or not f:GetName() then return end
+	if f.optixMove or not f:GetName() or NOMOVE[f:GetName()] then return end
 	if f:IsProtected() and InCombatLockdown() then return end
 	f.optixMove = true
 	f:SetMovable(true)
