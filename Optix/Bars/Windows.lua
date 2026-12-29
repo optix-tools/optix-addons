@@ -1913,22 +1913,17 @@ function WS.LootWindow()
 		end
 		if row.optixCard then return end
 		row.optixCard = true
-		local bg = Mine(K:Round(row, "BACKGROUND", "Fill8", 1, 1, 1, 0.04, -7))
-		bg:SetAllPoints()
-		local edge = Mine(K:Round(row, "BORDER", "Edge8", C.edge[1], C.edge[2], C.edge[3], 0.18, 7))
-		edge:SetAllPoints()
-		-- the game recolors every texture on a card (at full white) as it reuses cards; the Optix card's
-		-- own colors are put straight back
-		local function hold(t, r, g, b2, a)
-			hooksecurefunc(t, "SetVertexColor", function(s)
-				if s.optixHolding then return end
-				s.optixHolding = true
-				s:SetVertexColor(r, g, b2, a)
-				s.optixHolding = false
-			end)
-		end
-		hold(bg, 1, 1, 1, 0.04)
-		hold(edge, C.edge[1], C.edge[2], C.edge[3], 0.18)
+		-- the card lives on its own small frame over the row: the game resets every picture on a card
+		-- (to full white) when it reuses one, and it only touches the card's own pictures
+		local card = CreateFrame("Frame", nil, row)
+		card:SetAllPoints(row)
+		card:EnableMouse(false)
+		card:SetFrameLevel(row:GetFrameLevel())
+		local bg = K:Round(card, "BACKGROUND", "Fill8", 1, 1, 1, 0.04, -7)
+		bg:SetAllPoints(card); bg.optix = true
+		local edge = K:Round(card, "BORDER", "Edge8", C.edge[1], C.edge[2], C.edge[3], 0.18, 7)
+		edge:SetAllPoints(card); edge.optix = true
+		row.optixCardFrame = card
 		if IsFS(row.QualityText) then SetF(row.QualityText, "semi", 10) end
 		if IsFS(row.Text) then SetF(row.Text, "med", 13) end
 	end
