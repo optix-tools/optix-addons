@@ -908,6 +908,47 @@ end
 WS.SkinScroll = SkinScroll
 WS.SkinButton = SkinButton
 WS.Ink = function(fs) if IsFS(fs) then Ink(fs) end end
+WS.SkinCheck = SkinCheck
+WS.Mark = function(r) return IsTex(r) and Mark(r) end
+WS.SMOOTH = SMOOTH
+-- the game's gold text turns Optix white (the font is left alone)
+function WS.Lift(fs)
+	if not IsFS(fs) or fs.optixLiftOnly or fs.optixInk then return end
+	fs.optixLiftOnly = true
+	local function lift(s, r, g, b, a)
+		if s.optixLifting or not Gold(r, g, b) then return end
+		s.optixLifting = true
+		s:SetTextColor(C.text[1], C.text[2], C.text[3], a or 1)
+		s.optixLifting = false
+	end
+	hooksecurefunc(fs, "SetTextColor", lift)
+	hooksecurefunc(fs, "SetFontObject", function(s) lift(s, s:GetTextColor()) end)
+	lift(fs, fs:GetTextColor())
+end
+-- a button with words but not the game's standard art (Next Rewards): the Optix button all the same
+function WS.ForceButton(b)
+	if b.optixButton or not Label(b) then return false end
+	b.optixButton = true
+	for _, r in ipairs({ b:GetRegions() }) do
+		if IsTex(r) and not r.optix and r:GetDrawLayer() ~= "HIGHLIGHT" then Gone(r) end
+	end
+	for _, fn in ipairs({ "GetNormalTexture", "GetPushedTexture", "GetDisabledTexture", "GetHighlightTexture" }) do
+		local t = b[fn] and b[fn](b)
+		if t then Gone(t) end
+	end
+	b.optixBg = Mine(K:Round(b, "BACKGROUND", "Fill8", A[1], A[2], A[3], 0.2, -7))
+	b.optixBg:SetPoint("TOPLEFT", 1, -1)
+	b.optixBg:SetPoint("BOTTOMRIGHT", -1, 1)
+	b.optixEdge = Mine(K:Round(b, "BORDER", "Edge8", A[1], A[2], A[3], 0.36, 7))
+	b.optixEdge:SetAllPoints(b.optixBg)
+	SetF(Label(b), "med", 12)
+	b:HookScript("OnEnter", function(s) s.optixHot = true; PaintButton(s) end)
+	b:HookScript("OnLeave", function(s) s.optixHot = false; PaintButton(s) end)
+	b:HookScript("OnEnable", PaintButton)
+	b:HookScript("OnDisable", PaintButton)
+	PaintButton(b)
+	return true
+end
 WS.SkinEdit = SkinEdit
 
 -- the game's confirmation boxes ("Would you like to save the equipment set?"): the Optix panel,

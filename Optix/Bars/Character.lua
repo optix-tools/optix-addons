@@ -13,7 +13,7 @@ local C = K.C
 local A = C.blue
 
 local function Mine(t) t.optix = true return t end
-local function IsTex(r) return r and r.IsObjectType and r:IsObjectType("Texture") end
+local function IsTex(r) return type(r) == "table" and r.IsObjectType and r:IsObjectType("Texture") end
 
 -- textures that are art, not content: the background and border layers
 local ART = { BACKGROUND = true, BORDER = true }
@@ -54,13 +54,61 @@ local function HeaderBar(b)
 	edge:SetAllPoints(bg)
 end
 
+-- a bar of the game's stat-bar art (reputation standing, skill ranks): the unit frames' smooth bar
+-- in Optix blue on a dark track, as on the professions window
+local function StatBar(r, a)
+	if r.optixStat then return end
+	r.optixStat = true
+	local W = ns.Windows
+	if not (W and W.SMOOTH) then return end
+	local bg = a:find("BG") ~= nil
+	local function paint(t)
+		if t.optixPainting then return end
+		t.optixPainting = true
+		t:SetTexture(W.SMOOTH)
+		t:SetTexCoord(0, 1, 0, 1)
+		if bg then t:SetVertexColor(W.BAR[1] * 0.2, W.BAR[2] * 0.2, W.BAR[3] * 0.2, 1)
+		else t:SetVertexColor(W.BAR[1], W.BAR[2], W.BAR[3], 1) end
+		t.optixPainting = false
+	end
+	paint(r)
+	hooksecurefunc(r, "SetAtlas", paint)
+	hooksecurefunc(r, "SetVertexColor", function(t) if not t.optixPainting then paint(t) end end)
+end
+
+-- does this button hold a section's open/close mark (it's a section header)?
+local function HasMark(b)
+	local W = ns.Windows
+	if not (W and W.Mark) then return false end
+	local function scan(o)
+		for _, r in ipairs({ o:GetRegions() }) do if IsTex(r) and W.Mark(r) then return true end end
+	end
+	if scan(b) then return true end
+	for _, c in ipairs({ b:GetChildren() }) do if c.GetRegions and scan(c) then return true end end
+	return false
+end
+
 local function Decor(f)
 	if not (f and f.GetRegions) then return end
 	for _, k in ipairs(KEYS) do Off(f[k]) end
+	local W = ns.Windows
+	-- a section header the game draws with other art (Statistics): found by its open/close mark
+	if f.IsObjectType and f:IsObjectType("Button") and not f.optixHeader and HasMark(f) then
+		for _, r in ipairs({ f:GetRegions() }) do
+			if IsTex(r) and not r.optix and r:GetDrawLayer() ~= "HIGHLIGHT" and (r:GetWidth() or 0) >= 100 then r:SetAlpha(0) end
+		end
+		local nt = f.GetNormalTexture and f:GetNormalTexture()
+		if nt and (nt:GetWidth() or 0) >= 100 then nt:SetAlpha(0) end
+		HeaderBar(f)
+	end
 	for _, r in ipairs({ f:GetRegions() }) do
 		if IsTex(r) and not r.optix then
 			local a = Atlas(r)
-			if a and CHROME[a] then
+			if W and W.Mark and W.Mark(r) then
+				-- (the open/close mark: Optix gray)
+			elseif a and a:find("^common%-stat%-bar%-") and not a:find("Mask") then
+				StatBar(r, a)
+			elseif a and CHROME[a] then
 				r:SetAlpha(0)
 			elseif a and HEADER[a] and r:GetDrawLayer() ~= "HIGHLIGHT" then
 				r:SetAlpha(0)
@@ -77,6 +125,8 @@ local function Decor(f)
 			end
 		elseif r.IsObjectType and r:IsObjectType("FontString") and f.optixHeader and not r.optix then
 			r:SetTextColor(C.text[1], C.text[2], C.text[3])
+		elseif r.IsObjectType and r:IsObjectType("FontString") and not r.optix and W and W.Lift then
+			W.Lift(r)                                  -- the game's gold text: Optix white
 		end
 	end
 end
@@ -286,7 +336,8 @@ end
 ---------------------------------------------------------------------------
 -- (other addons' frames attached to the window are left alone: only the game's own,
 -- which are unnamed or named Character..., PaperDoll..., and so on)
-local OURS = { "^Character", "^PaperDoll", "^Reputation", "^Skill", "^Honor", "^Token", "^GearManager", "^Equipment", "^Titles?" }
+local OURS = { "^Character", "^PaperDoll", "^Reputation", "^Skill", "^Honor", "^Token", "^GearManager", "^Equipment", "^Titles?",
+	"^PVP", "^Statistics" }
 local function Ours(f)
 	local n = f.GetName and f:GetName()
 	if not n then return true end
@@ -301,17 +352,8 @@ local function KeyOf2(o)
 	for k, v in pairs(p) do if v == o and type(k) == "string" then return k end end
 end
 
--- the window's other tabs: styled the same way as every other game window (Windows.lua)
-local PANES = { ReputationFrame = true, SkillsFrame = true, PVPRankFrame = true, StatisticsFrame = true, TokenFrame = true,
-	HonorFrame = true, PVPFrame = true }
-
 local function Deep(f, depth)
 	if not f or depth > 7 or f.optixPanel then return end
-	local fname = f.GetName and f:GetName()
-	if fname and PANES[fname] then
-		if ns.Windows and ns.Windows.Walk then pcall(ns.Windows.Walk, f) end
-		return
-	end
 	if isSlot[f] then
 		-- the little arrow that opens a slot's gear choices sits in a child frame: Optix gray-blue
 		for _, c in ipairs({ f:GetChildren() }) do
@@ -350,7 +392,30 @@ local function Deep(f, depth)
 		end
 		if (t == "Button" or t == "CheckButton") and not f.optixSkinned then
 			-- the game's standard buttons (Equip, Save, New Set): the same Optix button as every window
-			if t == "Button" and ns.Windows and ns.Windows.SkinButton then pcall(ns.Windows.SkinButton, f) end
+			local W = ns.Windows
+			-- a check box (At War, Show on Backpack): the Optix check well. (Icon tabs are check
+			-- buttons too, and keep their own look.)
+			if t == "CheckButton" and W and W.SkinCheck and not (IsTex(f.icon) or IsTex(f.Icon)) then
+				pcall(W.SkinCheck, f)
+			end
+			if t == "Button" and W and W.SkinButton then
+				local ok, done = pcall(W.SkinButton, f)
+				-- a button with words in other art (Next Rewards): the Optix button too, unless it's a
+				-- section header (it holds an open/close mark) or a list row
+				if not (ok and done) and W.ForceButton and not HasMark(f) and (f:GetHeight() or 99) <= 40 then
+					local wide = false
+					for _, r in ipairs({ f:GetRegions() }) do
+						if IsTex(r) and r:GetDrawLayer() ~= "HIGHLIGHT" and (r:GetWidth() or 0) >= 100 and not (Atlas(r) or ""):find("common%-stat%-bar") and not (Atlas(r) or ""):find("collapseExpand") then wide = true end
+					end
+					if wide then pcall(W.ForceButton, f) end
+				end
+				-- the reward icon on the PvP tab: a gear-slot well
+				local p = f
+				while p and p ~= CharacterFrame do
+					if p == _G.PVPRankFrame then pcall(W.SkinIcon, f) break end
+					p = p:GetParent()
+				end
+			end
 			Decor(f)
 			if f.GetChildren then
 				for _, c in ipairs({ f:GetChildren() }) do if Ours(c) then Deep(c, depth + 1) end end
