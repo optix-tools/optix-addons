@@ -744,7 +744,8 @@ local function SkinButton(b)
 end
 
 -- a check box: a small rounded well, the check in Optix blue
-local function SkinCheck(b)
+local SkinCheck
+function SkinCheck(b)
 	if b.optixCheck then return end
 	b.optixCheck = true
 	local nt = b.GetNormalTexture and b:GetNormalTexture()
@@ -752,10 +753,13 @@ local function SkinCheck(b)
 		local t = b[fn] and b[fn](b)
 		if t then Gone(t) end
 	end
+	-- every bit of the game's own art goes (whatever it is), all but the check mark itself
 	local ct0 = b.GetCheckedTexture and b:GetCheckedTexture()
+	local dct = b.GetDisabledCheckedTexture and b:GetDisabledCheckedTexture()
 	for _, r in ipairs({ b:GetRegions() }) do
-		local a = IsTex(r) and r ~= ct0 and Atlas(r)
-		if a and a:find("checkbox") and not a:find("check$") then Gone(r) end
+		if IsTex(r) and r ~= ct0 and r ~= dct then
+			if r.optix then r:Hide() else Gone(r) end
+		end
 	end
 	-- a fixed small square, whatever size the game gives the button: dark when off, Optix blue with a
 	-- white check when on
@@ -2508,6 +2512,28 @@ function WS.LFG()
 		if rb.Icon.SetDesaturated then rb.Icon:SetDesaturated(true) end
 		rb.Icon:SetVertexColor(0.62, 0.74, 0.92)
 	end
+	-- the activity list (the dungeons to list for): each row's check box made fresh, as rows are made
+	local act = _G.LFGListingFrameActivityViewScrollBox
+	local function ActRow(row)
+		if not row or row.optixActRow or (row.IsForbidden and row:IsForbidden()) then return end
+		row.optixActRow = true
+		local function fix(o, d)
+			if not o or d > 3 or (o.IsForbidden and o:IsForbidden()) then return end
+			if o.GetObjectType and o:GetObjectType() == "CheckButton" then
+				o.optixCheck, o.optixIcon, o.optixSlot = nil, nil, nil
+				SkinCheck(o)
+				return
+			end
+			if o.GetChildren then for _, c in ipairs({ o:GetChildren() }) do fix(c, d + 1) end end
+		end
+		fix(row, 0)
+		for _, r in ipairs({ row:GetRegions() }) do if IsFS(r) then WS.Lift(r) end end
+	end
+	if act and not act.optixActHook and ScrollUtil and ScrollUtil.AddAcquiredFrameCallback then
+		act.optixActHook = true
+		ScrollUtil.AddAcquiredFrameCallback(act, function(_, row) C_Timer.After(0.05, function() pcall(ActRow, row) end) end, act, true)
+	end
+	if act and act.ForEachFrame then pcall(act.ForEachFrame, act, function(row) pcall(ActRow, row) end) end
 	-- the who list: its search icon in the Optix gray, and its results as Optix rows
 	local who = _G.LFGWhoListFrame
 	if who then
@@ -2729,6 +2755,61 @@ function WS.Legacy()
 	find(f, 0)
 end
 
+-- the game's dropdown menus (every dropdown opens one through the same menu system): the gold-edged
+-- frame becomes an Optix panel, radio buttons and check boxes turn Optix gray with blue marks, and the
+-- text is Optix white. Styled each time one opens, since their rows are made fresh.
+local function MenuWalk(o, depth)
+	if not o or depth > 8 or (o.IsForbidden and o:IsForbidden()) then return end
+	if o.GetRegions then
+		for _, r in ipairs({ o:GetRegions() }) do
+			if IsTex(r) and not r.optix then
+				local al = (Atlas(r) or ""):lower()
+				if al:find("common%-dropdown%-bg") or al:find("^common%-dropdown%-") and (al:find("border") or al:find("bg")) then
+					Gone(r)
+				elseif al:find("ticksquare") or al:find("tickradial") then
+					if r.SetDesaturated then r:SetDesaturated(true) end
+					r:SetVertexColor(0.62, 0.74, 0.92, 0.85)
+				elseif al:find("radialtick") or al:find("checkmark") then
+					if r.SetDesaturated then r:SetDesaturated(true) end
+					r:SetVertexColor(A[1] + 0.2, A[2] + 0.2, A[3] + 0.1, 1)
+				end
+			elseif IsFS(r) then
+				WS.Lift(r)
+			end
+		end
+	end
+	if o.GetChildren then for _, c in ipairs({ o:GetChildren() }) do MenuWalk(c, depth + 1) end end
+end
+function WS.StyleMenu(m)
+	if not m or (m.IsForbidden and m:IsForbidden()) then return end
+	if not m.optixMenu then
+		m.optixMenu = true
+		-- its own background art (a texture, or a NineSlice) goes; an Optix panel instead
+		if type(m.NineSlice) == "table" then Gone(m.NineSlice) end
+		for _, r in ipairs({ m:GetRegions() }) do if IsTex(r) and not r.optix then Gone(r) end end
+		local before = {}
+		for _, r in ipairs({ m:GetRegions() }) do before[r] = true end
+		K:SkinPanel(m, { accent = A, radius = 8, glow = false, stars = false })
+		for _, r in ipairs({ m:GetRegions() }) do if not before[r] then r.optix = true end end
+	end
+	MenuWalk(m, 0)
+end
+function WS.Menus()
+	if WS.menusHooked or not (Menu and Menu.GetManager) then return end
+	local ok, mgr = pcall(Menu.GetManager)
+	if not ok or type(mgr) ~= "table" then return end
+	WS.menusHooked = true
+	local function after()
+		C_Timer.After(0, function()
+			local m = mgr.GetOpenMenu and mgr:GetOpenMenu()
+			if m then pcall(WS.StyleMenu, m) end
+		end)
+	end
+	for _, fn in ipairs({ "OpenMenu", "OpenContextMenu", "OpenSubmenu" }) do
+		if type(mgr[fn]) == "function" then hooksecurefunc(mgr, fn, after) end
+	end
+end
+
 -- the flight master's map: its picture is a plain texture the game swaps per continent, so it's kept
 -- (never stripped) and lifted above the Optix panel
 function WS.TaxiMap()
@@ -2828,6 +2909,7 @@ function WS.HookAll()
 	pcall(WS.Shard)
 	pcall(WS.RaidManager)
 	pcall(WS.LootAll)
+	pcall(WS.Menus)
 	-- the refresh banner's pieces are made only when a refresh is coming: look for them now and then
 	-- (and the party and raid tools change as the group does)
 	if not WS.lateTicker and C_Timer and C_Timer.NewTicker then
