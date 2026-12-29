@@ -2181,46 +2181,69 @@ function WS.Mail()
 			e:SetAllPoints(w)
 			of.optixAttach = { w, e }
 		end
-		-- three boxes on the same edges: who and what, the message, the attachments
+		-- three boxes on the same edges: who and what (two lines), the message, the attachments
 		local ft, fb = of:GetTop(), of:GetBottom()
 		local st, sb = oscroll:GetTop(), oscroll:GetBottom()
 		if ft and fb and st and sb then
 			local head, body, att = of.optixHead[1], of.optixBody[1], of.optixAttach[1]
-			local headTop, headBottom = -44, (st - ft) + 12
+			-- the message area moves down to make room for the two header lines (its bottom stays put)
+			if not of.optixScrollBottom then
+				of.optixScrollBottom = sb - ft
+				of.optixScrollLeft = oscroll:GetLeft() - of:GetLeft()
+				of.optixScrollW = oscroll:GetWidth()
+			end
+			if not InCombatLockdown() then
+				oscroll:ClearAllPoints()
+				oscroll:SetPoint("TOPLEFT", of, "TOPLEFT", of.optixScrollLeft, -104)
+				oscroll:SetPoint("BOTTOMRIGHT", of, "TOPLEFT", of.optixScrollLeft + of.optixScrollW, of.optixScrollBottom)
+			end
 			if head then
 				head:ClearAllPoints()
-				head:SetPoint("TOPLEFT", of, "TOPLEFT", 10, headTop)
-				head:SetPoint("BOTTOMRIGHT", of, "TOPRIGHT", -10, headBottom)
+				head:SetPoint("TOPLEFT", of, "TOPLEFT", 10, -44)
+				head:SetPoint("BOTTOMRIGHT", of, "TOPRIGHT", -10, -92)
 			end
 			if body then
 				body:ClearAllPoints()
-				body:SetPoint("TOPLEFT", of, "TOPLEFT", 10, (st - ft) + 6)
-				body:SetPoint("BOTTOMRIGHT", of, "BOTTOMRIGHT", -10, (sb - fb) - 6)
+				body:SetPoint("TOPLEFT", of, "TOPLEFT", 10, -98)
+				body:SetPoint("BOTTOMRIGHT", of, "TOPRIGHT", -10, of.optixScrollBottom - 6)
 			end
-			-- From and Subject: labels down the left, their values lined up in one column
+			-- From and Subject on their own lines: labels in gray, values lined up in one column
 			local fromL, subjL = _G.OpenMailSenderLabel, _G.OpenMailSubjectLabel
 			local fromV, subjV = _G.OpenMailSender, _G.OpenMailSubject
-			if head and IsFS(fromL) and IsFS(subjL) and fromV and IsFS(subjV) then
-				local h = (ft - st) - 12 - 44
-				local gap = math.max(16, h / 2)
-				fromL:ClearAllPoints()
-				fromL:SetPoint("LEFT", head, "TOPLEFT", 10, -gap / 2 - 2)
-				subjL:ClearAllPoints()
-				subjL:SetPoint("LEFT", head, "TOPLEFT", 10, -gap * 1.5 + 2)
-				fromL:SetJustifyH("LEFT"); subjL:SetJustifyH("LEFT")
-				SetF(fromL, "med", 12); SetF(subjL, "med", 12)
-				fromL:SetTextColor(C.muted[1], C.muted[2], C.muted[3]); subjL:SetTextColor(C.muted[1], C.muted[2], C.muted[3])
-				fromL.optixLiftFn = function(fs) fs:SetTextColor(C.muted[1], C.muted[2], C.muted[3]) end
-				subjL.optixLiftFn = fromL.optixLiftFn
-				fromV:ClearAllPoints()
-				fromV:SetPoint("LEFT", head, "TOPLEFT", 72, -gap / 2 - 2)
-				fromV:SetPoint("RIGHT", head, "RIGHT", -10, 0)
-				local nm = fromV.Name
-				if IsFS(nm) then nm:ClearAllPoints(); nm:SetPoint("LEFT", fromV, "LEFT", 0, 0); nm:SetJustifyH("LEFT") end
-				subjV:ClearAllPoints()
-				subjV:SetPoint("LEFT", head, "TOPLEFT", 72, -gap * 1.5 + 2)
-				subjV:SetPoint("RIGHT", head, "RIGHT", -10, 0)
-				subjV:SetJustifyH("LEFT")
+			local lines = { { fromL, fromV, -58 }, { subjL, subjV, -78 } }
+			for _, ln in ipairs(lines) do
+				local l, v, y = ln[1], ln[2], ln[3]
+				if IsFS(l) then
+					l:ClearAllPoints()
+					l:SetPoint("LEFT", of, "TOPLEFT", 22, y)
+					l:SetJustifyH("LEFT")
+					SetF(l, "med", 12)
+					l:SetTextColor(C.muted[1], C.muted[2], C.muted[3])
+					l.optixLiftFn = function(fs) fs:SetTextColor(C.muted[1], C.muted[2], C.muted[3]) end
+				end
+				if v and not (v.IsForbidden and v:IsForbidden()) then
+					v:ClearAllPoints()
+					v:SetPoint("LEFT", of, "TOPLEFT", 86, y)
+					if IsFS(v) then
+						v:SetPoint("RIGHT", of, "TOPRIGHT", -20, y)
+						v:SetJustifyH("LEFT")
+						if v.SetWordWrap then v:SetWordWrap(false) end
+					end
+				end
+			end
+			-- the message text: even padding inside its box
+			local item = _G.OpenMailInvoiceItemLabel
+			local inv = _G.OpenMailInvoiceFrame
+			if IsFS(item) and inv then
+				item:ClearAllPoints()
+				item:SetPoint("TOPLEFT", inv, "TOPLEFT", 6, -12)
+				item:SetJustifyH("LEFT")
+				local who = _G.OpenMailInvoicePurchaser
+				if IsFS(who) then
+					who:ClearAllPoints()
+					who:SetPoint("TOPLEFT", item, "BOTTOMLEFT", 0, -6)
+					who:SetJustifyH("LEFT")
+				end
 			end
 			-- the attachments: from their label down to just above the buttons
 			local at, reply = _G.OpenMailAttachmentText, _G.OpenMailReplyButton
