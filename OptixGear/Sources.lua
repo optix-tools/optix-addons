@@ -181,6 +181,12 @@ function S:For(id, e, fact, P)
 			end
 		end
 	end
+	-- nothing known, but it's a bind-on-pickup epic at 60 from the raid tier (item level 65 and up, above
+	-- every dungeon's epics): a raid drop, so the Raids switch brings it in
+	if #out == 0 and e and e.bond == 1 and (e.q or 0) >= 4 and (e.req or 0) >= 60 and (e.ilvl or 0) >= 65 then
+		out[#out + 1] = { kind = "raid", zone = "A raid", from = "game",
+			line = "Raid drop  |cff7f93b4(which boss isn't known yet)|r" }
+	end
 	-- nothing known, but it binds when worn: it can be bought and sold
 	if #out == 0 and e and e.bond == 2 then
 		out[#out + 1] = { kind = "boe", from = "game", line = "Bind on Equip  |cff7f93b4(Auction House or world drop)|r" }
