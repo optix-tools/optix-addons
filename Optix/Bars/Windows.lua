@@ -1920,7 +1920,8 @@ function WS.Trade()
 		local y = math.floor(ref:GetTop() - f:GetTop() + 28 + 0.5)
 		-- the window's own top is taken by the panels, so the Optix panel reaches up to make a header,
 		-- with the title and the X centered in it
-		local HEAD = 34
+		-- tall enough that the header matches every other Optix window (content about 44 below the top)
+		local HEAD = math.max(0, 44 + math.min(y, 0))
 		if not f.optixTradeHead then
 			f.optixTradeHead = true
 			for _, r in ipairs({ f:GetRegions() }) do
