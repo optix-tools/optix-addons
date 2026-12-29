@@ -2,7 +2,7 @@
 
 ## [0.2.4] - 2026-12-28
 
-- **Combat shows everyone.** A new setting (Messages > Combat channel) picks what Combat shows: Everyone (all damage, healing, and casts in the combat log, the new default), My actions, or Done to me. It sets the game's own combat log filter, adding an "Everyone (Optix)" filter to the game's list.
+- **Combat shows everyone.** A new setting (Messages > Combat channel) picks what Combat shows: Everyone (all damage, healing, and casts in the combat log, the new default), My actions, or Done to me. It sets the game's own combat log filter (adding an "Everyone (Optix)" filter to the game's list), which takes effect after a /reload.
 - Combat lines show up as they happen, instead of in bursts: the game's combat log keeps running (invisible and out of the way) instead of being hidden, since the game pauses it while it's hidden.
 - Select isn't offered on Combat: the game protects combat log text, so it can be shown but not copied.
 

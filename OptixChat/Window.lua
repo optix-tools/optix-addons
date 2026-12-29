@@ -1073,17 +1073,12 @@ function W.CombatView()
 		for i, f in ipairs(F.filters) do if f.name == VIEW_NAMES[want] then idx = i end end
 	end
 	W.viewResult = "wanted " .. tostring(want) .. ", filter " .. tostring(idx) .. " of " .. #F.filters .. ", current " .. tostring(F.currentFilter)
-		.. ", quick button " .. type(Blizzard_CombatLog_QuickButton_OnClick)
-	if not idx or (F.currentFilter == idx and W.viewApplied) then return end
-	W.viewApplied = true
-	if type(Blizzard_CombatLog_QuickButton_OnClick) == "function" then
-		pcall(Blizzard_CombatLog_QuickButton_OnClick, idx)
-	else
-		F.currentFilter = idx
-		Blizzard_CombatLog_CurrentSettings = F.filters[idx]
-		if Blizzard_CombatLog_ApplyFilters then pcall(Blizzard_CombatLog_ApplyFilters, F.filters[idx]) end
-		if Blizzard_CombatLog_Refilter then pcall(Blizzard_CombatLog_Refilter) end
-	end
+	if not idx or F.currentFilter == idx then return end
+	-- switching the game's combat log from addon code trips its protected code, so the choice is only
+	-- saved here; the game picks it up as it loads, on the next /reload
+	F.currentFilter = idx
+	W.viewPending = true
+	CH.Print("Combat will show " .. (want == "everyone" and "everyone's actions" or want == "mine" and "your actions" or "what's done to you") .. " after a /reload.")
 end
 
 function W.Replay()

@@ -61,8 +61,8 @@ local function BuildMessages()
 	p:Header("Combat channel")
 	p:Add(K:Choice(F, "Combat shows", function() return CH.db.combatView or "everyone" end, function(v) CH.db.combatView = v end,
 		{ { value = "everyone", text = "Everyone" }, { value = "mine", text = "My actions" }, { value = "me", text = "Done to me" } },
-		function() CH.Win.viewApplied = false; pcall(CH.Win.CombatView) end,
-		"Everyone: all damage, healing, and casts in the combat log. My actions: what you do. Done to me: what's done to you. This sets the game's own combat log filter too."))
+		function() pcall(CH.Win.CombatView) end,
+		"Everyone: all damage, healing, and casts in the combat log. My actions: what you do. Done to me: what's done to you. This sets the game's own combat log filter too, and takes effect after a /reload."))
 	p:Add(Sw(F, "No brackets around names", "noBrackets", "Randy: hi instead of [Randy]: hi."))
 	p:Add(Sw(F, "Clickable web links", "links", "Web addresses turn blue; click one to get it ready to copy."))
 	p:Header("Alerts")
