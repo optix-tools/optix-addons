@@ -197,6 +197,9 @@ SlashCmdList.OPTIX = function(msg)
 	elseif msg == "mem" or msg == "memory" then
 		Mem(10)
 	elseif msg == "debug" then
+		-- the bug report window (Optix Debug's old home)
+		K:BugReport()
+	elseif msg == "debug auras" then
 		root.UF:DebugAuras()
 	elseif msg:match("^dump") then
 		-- a map of a window's frames and textures, saved for working on its look (/reload writes it out)
