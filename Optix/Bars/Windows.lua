@@ -2895,19 +2895,23 @@ local function MenuWalk(o, depth, menu)
 						hooksecurefunc(r, "SetAtlas", function(t, atlas) paint(t, atlas) end)
 					end
 					paint(r, Atlas(r))
+					-- the text sits a fixed gap to the right of the box (set outright each time, never nudged,
+					-- so reused rows can't drift)
 					local host = r:GetParent()
 					for _, fs in ipairs({ host:GetRegions() }) do
-						if IsFS(fs) and not fs.optixGap then
-							fs.optixGap = true
-							local function gap(s, setp)
-								if s.optixMoving then return end
-								local p, rel, rp, x, y = s:GetPoint(1)
-								if not p or (type(setp) == "string" and setp ~= p) then return end
-								s.optixMoving = true
-								s:SetPoint(p, rel, rp, (x or 0) + 5, y or 0)
-								s.optixMoving = false
+						if IsFS(fs) then
+							fs.optixTickTex = r
+							local function gap(s2)
+								if s2.optixMoving or not s2.optixTickTex then return end
+								s2.optixMoving = true
+								s2:ClearAllPoints()
+								s2:SetPoint("LEFT", s2.optixTickTex, "RIGHT", 6, 0)
+								s2.optixMoving = false
 							end
-							hooksecurefunc(fs, "SetPoint", gap)
+							if not fs.optixGap then
+								fs.optixGap = true
+								hooksecurefunc(fs, "SetPoint", function(s2) gap(s2) end)
+							end
 							gap(fs)
 						end
 					end
