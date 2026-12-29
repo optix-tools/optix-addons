@@ -734,12 +734,29 @@ end
 local function HideGameMarks()
 	local g = ns.db and ns.db.global.hideBlizzard
 	if not (g and (g.raid or g.party)) then return end
+	-- a piece that shows through its hidden frame: kept at no opacity for good
+	local function zero(t)
+		if t.optixQuiet then t:SetAlpha(0) return end
+		t.optixQuiet = true
+		t:SetAlpha(0)
+		hooksecurefunc(t, "SetAlpha", function(x, a) if a ~= 0 and not x.optixZero then x.optixZero = true; x:SetAlpha(0); x.optixZero = nil end end)
+	end
+	-- the ready check mark, the target and threat boxes, and anything else on the frame that
+	-- ignores the frame's own opacity (those are what showed through)
 	local function quiet(fr)
-		local ic = fr and fr.readyCheckIcon
-		if not ic or ic.optixQuiet then if ic then ic:SetAlpha(0) end return end
-		ic.optixQuiet = true
-		ic:SetAlpha(0)
-		hooksecurefunc(ic, "SetAlpha", function(t, a) if a ~= 0 and not t.optixZero then t.optixZero = true; t:SetAlpha(0); t.optixZero = nil end end)
+		if not fr or (fr.IsForbidden and fr:IsForbidden()) then return end
+		for _, k in ipairs({ "readyCheckIcon", "selectionHighlight", "aggroHighlight", "readyCheckDecline" }) do
+			local t = fr[k]
+			if type(t) == "table" and t.SetAlpha then zero(t) end
+		end
+		if fr.GetRegions then
+			for _, r in ipairs({ fr:GetRegions() }) do
+				if r.IsIgnoringParentAlpha then
+					local ok, ign = pcall(r.IsIgnoringParentAlpha, r)
+					if ok and ign == true then zero(r) end
+				end
+			end
+		end
 	end
 	for i = 1, 40 do quiet(_G["CompactRaidFrame" .. i]) end
 	for grp = 1, 8 do for m = 1, 5 do quiet(_G["CompactRaidGroup" .. grp .. "Member" .. m]) end end
@@ -755,17 +772,20 @@ end
 RC.HideGameMarks = HideGameMarks
 
 local rcev = CreateFrame("Frame")
-for _, e in ipairs({ "READY_CHECK", "READY_CHECK_CONFIRM", "READY_CHECK_FINISHED", "PLAYER_LOGIN" }) do pcall(rcev.RegisterEvent, rcev, e) end
+for _, e in ipairs({ "READY_CHECK", "READY_CHECK_CONFIRM", "READY_CHECK_FINISHED", "PLAYER_LOGIN", "GROUP_ROSTER_UPDATE",
+	"PLAYER_TARGET_CHANGED", "PLAYER_REGEN_ENABLED" }) do pcall(rcev.RegisterEvent, rcev, e) end
 rcev:SetScript("OnEvent", function(_, event, a1, a2)
 	if event == "PLAYER_LOGIN" then
 		if type(CompactUnitFrame_UpdateReadyCheck) == "function" and ns.db and ns.db.global.hideBlizzard and ns.db.global.hideBlizzard.raid then
 			hooksecurefunc("CompactUnitFrame_UpdateReadyCheck", function(fr) pcall(QuietGameMarks, fr) end)
 		end
+		C_Timer.After(2, function() pcall(HideGameMarks) end)
 		return
 	end
 	if not (ns.db and ns.db.global) then return end
 	pcall(HideGameMarks)
 	C_Timer.After(0.1, function() pcall(HideGameMarks) end)
+	if event == "GROUP_ROSTER_UPDATE" or event == "PLAYER_TARGET_CHANGED" or event == "PLAYER_REGEN_ENABLED" then return end
 	if ns.db.global.readyWindow == false then return end
 	if event == "READY_CHECK" then pcall(RC.Start, a1, a2)
 	elseif event == "READY_CHECK_CONFIRM" then pcall(RC.Confirm, a1, a2)
