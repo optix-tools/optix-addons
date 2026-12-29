@@ -8,6 +8,7 @@
 - Window tabs along the bottom (Inbox and Send Mail, the character and guild bank tabs, and the rest) are solid instead of see-through: the open one in Optix blue with a bright edge, the others in dark navy, so it's clear at a glance which is open.
 
 ### Fixed
+- No more stray vertical line through the group finder: the game's tall section divider is hidden instead of drawn as a line.
 - Window styling skips the game's protected pieces instead of stopping at them, so the whole trade window gets the Optix look. Your own gold, silver, and copper boxes are protected by the game and keep its look.
 - `/optix dump` and the automatic window notes skip the game's protected pieces instead of stopping at the first one.
 

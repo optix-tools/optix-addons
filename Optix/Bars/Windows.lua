@@ -230,6 +230,12 @@ local function Line(r)
 	if r.optixLine then return true end
 	r.optixLine = true
 	local w, h = Size(r)
+	-- a window's tall section divider (the group finder's, between panels it doesn't always show):
+	-- just off, since a line there cuts through whatever is on screen
+	if w < h and a:lower():find("framedivider") then
+		Gone(r)
+		return true
+	end
 	local line = Mine(r:GetParent():CreateTexture(nil, "ARTWORK", nil, 1))
 	line:SetColorTexture(A[1], A[2], A[3], 0.28)
 	if w >= h then
