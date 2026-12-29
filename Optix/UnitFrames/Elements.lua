@@ -1005,17 +1005,27 @@ local function ShowTicks(C, n)
 		local t = C.TickMarks[i]
 		if show and i < n then
 			if not t then
-				t = C.Bar:CreateTexture(nil, "OVERLAY", nil, 7)
-				t:SetColorTexture(1, 1, 1, 0.75)
+				-- a solid white line in a thin dark outline: clear on the bright fill and on the drained part
+				t = C.Bar:CreateTexture(nil, "OVERLAY", nil, 6)
+				t:SetColorTexture(0, 0, 0, 0.7)
+				t.line = C.Bar:CreateTexture(nil, "OVERLAY", nil, 7)
+				t.line:SetColorTexture(1, 1, 1, 1)
 				C.TickMarks[i] = t
 			end
+			local x = math.floor(w * i / n + 0.5)
 			t:ClearAllPoints()
-			t:SetWidth(1)
-			t:SetPoint("TOP", C.Bar, "TOPLEFT", w * i / n, 0)
-			t:SetPoint("BOTTOM", C.Bar, "BOTTOMLEFT", w * i / n, 0)
+			t:SetWidth(4)
+			t:SetPoint("TOP", C.Bar, "TOPLEFT", x, 0)
+			t:SetPoint("BOTTOM", C.Bar, "BOTTOMLEFT", x, 0)
 			t:Show()
+			t.line:ClearAllPoints()
+			t.line:SetWidth(2)
+			t.line:SetPoint("TOP", C.Bar, "TOPLEFT", x, 0)
+			t.line:SetPoint("BOTTOM", C.Bar, "BOTTOMLEFT", x, 0)
+			t.line:Show()
 		elseif t then
 			t:Hide()
+			if t.line then t.line:Hide() end
 		end
 	end
 end
