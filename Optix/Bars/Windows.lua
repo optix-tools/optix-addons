@@ -2192,10 +2192,14 @@ function WS.Mail()
 				of.optixScrollLeft = oscroll:GetLeft() - of:GetLeft()
 				of.optixScrollW = oscroll:GetWidth()
 			end
+			-- it ends just above "Take Attachments", measured each time so it can't run over it
+			local atText = _G.OpenMailAttachmentText
+			local atTop = IsFS(atText) and atText:GetTop()
+			local bottomRel = atTop and (atTop + 18 - ft) or of.optixScrollBottom
 			if not InCombatLockdown() then
 				oscroll:ClearAllPoints()
 				oscroll:SetPoint("TOPLEFT", of, "TOPLEFT", of.optixScrollLeft, -104)
-				oscroll:SetPoint("BOTTOMRIGHT", of, "TOPLEFT", of.optixScrollLeft + of.optixScrollW, of.optixScrollBottom)
+				oscroll:SetSize(of.optixScrollW, math.max(60, -104 - bottomRel))
 			end
 			if head then
 				head:ClearAllPoints()
@@ -2205,7 +2209,7 @@ function WS.Mail()
 			if body then
 				body:ClearAllPoints()
 				body:SetPoint("TOPLEFT", of, "TOPLEFT", 10, -98)
-				body:SetPoint("BOTTOMRIGHT", of, "TOPRIGHT", -10, of.optixScrollBottom - 6)
+				body:SetPoint("BOTTOMRIGHT", of, "TOPRIGHT", -10, bottomRel - 4)
 			end
 			-- From and Subject on their own lines: labels in gray, values lined up in one column
 			local fromL, subjL = _G.OpenMailSenderLabel, _G.OpenMailSubjectLabel
@@ -2224,6 +2228,16 @@ function WS.Mail()
 				if v and not (v.IsForbidden and v:IsForbidden()) then
 					v:ClearAllPoints()
 					v:SetPoint("LEFT", of, "TOPLEFT", 86, y)
+					-- the sender's name is a text inside a small frame: placed itself, so it can't drift away
+					local nm = (not IsFS(v)) and v.Name
+					if IsFS(nm) then
+						nm:ClearAllPoints()
+						nm:SetPoint("LEFT", of, "TOPLEFT", 86, y)
+						nm:SetPoint("RIGHT", of, "TOPRIGHT", -20, y)
+						nm:SetJustifyH("LEFT")
+						SetF(nm, "body", 12)
+						WS.Lift(nm)
+					end
 					if IsFS(v) then
 						v:SetPoint("RIGHT", of, "TOPRIGHT", -20, y)
 						v:SetJustifyH("LEFT")
