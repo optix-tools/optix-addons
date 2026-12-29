@@ -2474,6 +2474,34 @@ function WS.LFG()
 		if rb.Icon.SetDesaturated then rb.Icon:SetDesaturated(true) end
 		rb.Icon:SetVertexColor(0.62, 0.74, 0.92)
 	end
+	-- the group list in its own box, ending above the Send Message and Group Invite buttons
+	local list, bar, btn, page = _G.LFGBrowseFrameScrollBox, _G.LFGBrowseFrameScrollBar, _G.LFGBrowseFrameSendMessageButton, _G.LFGBrowseFrame
+	if list and bar and btn and page and page:IsShown() and not InCombatLockdown() then
+		local lt, ll, pt, pl = list:GetTop(), list:GetLeft(), page:GetTop(), page:GetLeft()
+		local bt, bl = bar:GetTop(), bar:GetLeft()
+		local top = btn:GetTop()
+		if lt and ll and pt and pl and bt and bl and top then
+			if not list.optixPlace then
+				list.optixPlace = { ll - pl, lt - pt, list:GetWidth() }
+				bar.optixPlace = { bl - pl, bt - pt, bar:GetWidth() }
+			end
+			local bottom = top + 10
+			list:ClearAllPoints()
+			list:SetPoint("TOPLEFT", page, "TOPLEFT", list.optixPlace[1], list.optixPlace[2])
+			list:SetSize(list.optixPlace[3], math.max(60, (pt + list.optixPlace[2]) - bottom))
+			bar:ClearAllPoints()
+			bar:SetPoint("TOPLEFT", page, "TOPLEFT", bar.optixPlace[1], bar.optixPlace[2])
+			bar:SetSize(bar.optixPlace[3], math.max(60, (pt + bar.optixPlace[2]) - bottom))
+			if not page.optixListBox then
+				page.optixListBox = true
+				local w = Mine(K:Round(page, "BACKGROUND", "Fill8", C.well[1], C.well[2], C.well[3], 0.55, -4))
+				w:SetPoint("TOPLEFT", list, "TOPLEFT", -4, 4)
+				w:SetPoint("BOTTOMRIGHT", bar, "BOTTOMRIGHT", 6, -6)
+				local e = Mine(K:Round(page, "BORDER", "Edge8", C.edge[1], C.edge[2], C.edge[3], 0.22, -4))
+				e:SetAllPoints(w)
+			end
+		end
+	end
 	-- the group list: rows as they're made
 	local box = _G.LFGBrowseFrameScrollBox
 	if box and not box.optixLFGHook then
