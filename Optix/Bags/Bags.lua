@@ -540,6 +540,7 @@ end
 -- Empty a bag: move everything in it into free slots in your other bags (or, for a bank bag, the
 -- bank's other bags), one item at a time, so the bag can be swapped out. Special bags (soul, herb,
 -- quiver...) only take what fits them; the reagent bag and keyring are left out.
+local format = string.format
 local function Say(msg) print("|cff5cabffOptix Bags:|r " .. msg) end
 local function Fits(id, fam)
 	if fam == 0 then return true end
@@ -570,9 +571,28 @@ function B.EmptyBag(bag)
 	local link = inv and GetInventoryItemLink and GetInventoryItemLink("player", inv)
 	if link then name = link end
 	local done, taken, tries, noRoom = {}, {}, 0, {}
+	-- a step-by-step record (saved with Optix's settings on /reload) for when it doesn't go to plan
+	_G.OptixDevDump = _G.OptixDevDump or {}
+	local log = {}
+	_G.OptixDevDump["empty bag"] = log
+	local function Log(fmt, ...) log[#log + 1] = format("%.2f ", GetTime()) .. format(fmt, ...) end
+	do
+		local d = {}
+		for _, x in ipairs(dests) do
+			local free = 0
+			for s2 = 1, NumSlots(x.bag) do if not SlotInfo(x.bag, s2) then free = free + 1 end end
+			d[#d + 1] = format("bag %d (%d slots, %d free, family %s)", x.bag, NumSlots(x.bag), free, tostring(x.fam))
+		end
+		local n = 0
+		for s2 = 1, NumSlots(bag) do if SlotInfo(bag, s2) then n = n + 1 end end
+		Log("emptying bag %d (%s): %d slots, %d items; into: %s", bag, tostring(link), NumSlots(bag), n, table.concat(d, "; "))
+	end
 	B.emptying = true
 	if ClearCursor then ClearCursor() end
 	local function finish(msg)
+		local n = 0
+		for s2 = 1, NumSlots(bag) do if SlotInfo(bag, s2) then n = n + 1 end end
+		Log("finished: %s (%d items still in bag %d)", tostring(msg), n, bag)
 		B.emptying = nil
 		if msg then Say(msg) end
 		B.Refresh()
@@ -582,7 +602,7 @@ function B.EmptyBag(bag)
 		if tries > 600 then tk:Cancel(); finish("stopped (it was taking too long)."); return end
 		if CursorHasItem and CursorHasItem() then
 			-- the last move didn't drop: put it back and try again
-			if tries % 5 == 0 and ClearCursor then ClearCursor() end
+			if tries % 5 == 0 then Log("an item is still on the cursor: putting it back"); if ClearCursor then ClearCursor() end end
 			return
 		end
 		-- the next item still in the bag
@@ -631,8 +651,12 @@ function B.EmptyBag(bag)
 			return
 		end
 		done[slot] = true
+		Log("move %s from %d:%d to %d:%d", tostring(info.link), bag, slot, db, ds)
 		pick(bag, slot)
+		local held = CursorHasItem and CursorHasItem()
 		pick(db, ds)
+		Log("  picked up: %s; after drop, cursor holds an item: %s; source now %s, target now %s", tostring(held),
+			tostring(CursorHasItem and CursorHasItem()), SlotInfo(bag, slot) and "full" or "empty", SlotInfo(db, ds) and "full" or "empty")
 	end)
 end
 
