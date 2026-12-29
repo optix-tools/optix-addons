@@ -61,6 +61,20 @@ local function SlotInfo(bag, slot)
 		return { icon = icon, count = count or 1, locked = locked, quality = quality, link = link, id = id }
 	end
 end
+-- a special bag (the reagent bag slot, or a soul, herb, enchanting, ammo or quiver bag): what's in
+-- it gets a section of its own, named for the bag
+local function Family(bag)
+	local f = CC.GetContainerNumFreeSlots or GetContainerNumFreeSlots
+	if not f then return 0 end
+	local ok, _, fam = pcall(f, bag)
+	return ok and fam or 0
+end
+local function Special(bag, fam)
+	if bag == BACKPACK or bag == BANK then return false end
+	if BI.ReagentBag and bag == BI.ReagentBag then return true end
+	fam = fam or Family(bag)
+	return fam ~= nil and fam ~= 0
+end
 local function QuestItem(bag, slot)
 	local f = CC.GetContainerItemQuestInfo or GetContainerItemQuestInfo
 	if not f then return false end
@@ -142,7 +156,7 @@ local function Store(list, where)
 		end
 		local inv = BagInv(bag)
 		out[bag] = { size = n, items = items, icon = inv and GetInventoryItemTexture("player", inv) or nil,
-			link = inv and GetInventoryItemLink("player", inv) or nil }
+			link = inv and GetInventoryItemLink("player", inv) or nil, fam = Family(bag) }
 	end
 	me[where] = out
 	if where == "bank" then me.bankAt = time() end
@@ -450,7 +464,11 @@ local function BagButton(win, i)
 		GameTooltip:SetOwner(s, "ANCHOR_TOP")
 		if s.inv and B.Live(win) then pcall(GameTooltip.SetInventoryItem, GameTooltip, "player", s.inv)
 		elseif s.link then pcall(GameTooltip.SetHyperlink, GameTooltip, s.link)
-		else GameTooltip:SetText(s.bag == BANK and "Bank" or s.bag == BACKPACK and "Backpack" or "Empty bag slot", 1, 1, 1) end
+		elseif s.bag == BANK then
+			GameTooltip:SetText("The bank's own slots", 1, 1, 1)
+			local n = B.Live(win) and NumSlots(BANK) or nil
+			GameTooltip:AddLine((n and n > 0 and (n .. " slots, ") or "") .. "built into the bank (not a bag)", C.muted[1], C.muted[2], C.muted[3])
+		else GameTooltip:SetText(s.bag == BACKPACK and "Backpack" or "Empty bag slot", 1, 1, 1) end
 		GameTooltip:AddLine(B.db.hidden[s.bag] and "Click to show this bag's items." or "Click to leave this bag's items out.", C.muted[1], C.muted[2], C.muted[3])
 		GameTooltip:Show()
 	end)
@@ -505,8 +523,8 @@ local function Gather(win)
 				local i = SlotInfo(bag, s)
 				if not i then free = free + 1 end
 				if not B.db.hidden[bag] then
-					out[#out + 1] = { bag = bag, slot = s, info = i, link = i and i.link, quality = i and i.quality,
-						sec = Section(i and i.link, i and i.quality, i and QuestItem(bag, s)) }
+					local sec = Special(bag) and ("bag" .. bag) or Section(i and i.link, i and i.quality, i and QuestItem(bag, s))
+					out[#out + 1] = { bag = bag, slot = s, info = i, link = i and i.link, quality = i and i.quality, sec = sec }
 				end
 			end
 		end
@@ -521,8 +539,9 @@ local function Gather(win)
 					local it = d.items and d.items[s]
 					if not it then free = free + 1 end
 					if not B.db.hidden[bag] then
+						local sec = Special(bag, d.fam or 0) and ("bag" .. bag) or Section(it and it.l, it and it.q, false)
 						out[#out + 1] = { bag = bag, slot = s, link = it and it.l, count = it and it.c, quality = it and it.q,
-							icon = it and it.t, sec = Section(it and it.l, it and it.q, false) }
+							icon = it and it.t, sec = sec }
 					end
 				end
 			end
@@ -564,11 +583,32 @@ function B.Layout(win)
 	for _, h in ipairs(win.heads) do h:Hide() end
 	local y, hi, ti = 0, 0, 0
 	win.shown = {}
+	-- the order: the type sections, then each special bag (named for it), then Junk and Empty
+	local order = {}
 	for _, sec in ipairs(B.SECTIONS) do
+		if sec.key == "junk" then
+			local bags = (win.kind == "bank") and B.BankIDs() or B.BagIDs()
+			for _, bag in ipairs(bags) do
+				if by["bag" .. bag] then order[#order + 1] = { key = "bag" .. bag, label = B.BagName(win, bag), bag = bag } end
+			end
+		end
+		order[#order + 1] = sec
+	end
+	for _, sec in ipairs(order) do
 		local list = by[sec.key]
 		if list and #list > 0 then
 			-- empty slots: one tile with the count (it's a real slot: drop an item on it), unless every one is wanted
 			local empties = sec.key == "empty"
+			local bagFree = 0
+			if sec.bag then
+				-- a special bag: its items, then its own empty tile
+				local items, gaps = {}, {}
+				for _, e in ipairs(list) do if e.link then items[#items + 1] = e else gaps[#gaps + 1] = e end end
+				bagFree = #gaps
+				if B.db.allEmpty then for _, e in ipairs(gaps) do items[#items + 1] = e end
+				elseif gaps[1] then gaps[1].freeTile = #gaps; items[#items + 1] = gaps[1] end
+				list = items
+			end
 			if empties and not B.db.allEmpty then list = { list[1], n = #list } end
 			hi = hi + 1
 			local h = Head(win, hi)
@@ -576,7 +616,15 @@ function B.Layout(win)
 			h:SetPoint("TOPLEFT", win.content, "TOPLEFT", 0, -y)
 			h:SetPoint("RIGHT", win.content, "RIGHT", 0, 0)
 			h.text:SetText(sec.label:upper())
-			h.n:SetText(empties and (free .. " free") or tostring(#list))
+			if sec.bag then
+				local n = 0
+				for _, e in ipairs(list) do if e.link then n = n + 1 end end
+				h.n:SetText(bagFree > 0 and (n .. "  ·  " .. bagFree .. " free") or tostring(n))
+			else
+				local normalFree = 0
+				for _, e in ipairs(by.empty or {}) do normalFree = normalFree + 1 end
+				h.n:SetText(empties and (normalFree .. " free") or tostring(#list))
+			end
 			h:Show()
 			y = y + SEC
 			for i, e in ipairs(list) do
@@ -588,9 +636,10 @@ function B.Layout(win)
 					w = Slot(e.bag, e.slot, win.content)
 					if w then
 						Paint(w, e.info)
-						if empties and not B.db.allEmpty and w.optixCount then
+						local nfree = (empties and not B.db.allEmpty and #(by.empty or {})) or e.freeTile
+						if nfree and w.optixCount then
 							-- the free count on the one empty tile
-							w.optixCount:SetText(free > 1 and tostring(free) or "")
+							w.optixCount:SetText(nfree > 1 and tostring(nfree) or "")
 							w.optixCount:Show()
 						end
 					end
@@ -599,7 +648,8 @@ function B.Layout(win)
 					w = Tile(win, ti)
 					w.link = e.link
 					w.icon:SetTexture(e.icon)
-					w.count:SetText((e.count and e.count > 1) and e.count or (empties and not B.db.allEmpty and free > 1 and free) or "")
+					local nfree = (empties and not B.db.allEmpty and #(by.empty or {})) or e.freeTile
+					w.count:SetText((e.count and e.count > 1) and e.count or (nfree and nfree > 1 and nfree) or "")
 					local r, g, b = Quality(e.quality)
 					if e.quality and e.quality >= 2 then w.edge:SetVertexColor(r, g, b, 0.9)
 					else w.edge:SetVertexColor(C.edge[1], C.edge[2], C.edge[3], 0.25) end
@@ -642,6 +692,23 @@ function B.Layout(win)
 	B.Dim()
 end
 
+-- a bag's name (for its section): the bag item's own name
+function B.BagName(win, bag)
+	if B.Live(win) then
+		local inv = BagInv(bag)
+		local link = inv and GetInventoryItemLink("player", inv)
+		local n = link and ItemName(link)
+		if n then return n end
+	else
+		local who = B.db.chars and B.db.chars[B.viewing or Me()]
+		local d = who and who[win.kind == "bank" and "bank" or "bags"]
+		local link = d and d[bag] and d[bag].link
+		local n = link and ItemName(link)
+		if n then return n end
+	end
+	return "Reagent bag"
+end
+
 -- the foot row of bags
 function B.BagRow(win)
 	local list = (win.kind == "bank") and B.BankIDs() or B.BagIDs()
@@ -655,7 +722,7 @@ function B.BagRow(win)
 		b.link = nil
 		local tex
 		if bag == BACKPACK then tex = "Interface\\Buttons\\Button-Backpack-Up"
-		elseif bag == BANK then tex = "Interface\\Icons\\INV_Misc_Bag_10_Blue"
+		elseif bag == BANK then tex = "Interface\\Icons\\INV_Box_04"   -- (the bank's own slots, not a bag)
 		elseif live and b.inv then tex = GetInventoryItemTexture("player", b.inv); b.link = GetInventoryItemLink("player", b.inv)
 		else tex = data[bag] and data[bag].icon; b.link = data[bag] and data[bag].link end
 		b.icon:SetTexture(tex or "Interface\\PaperDoll\\UI-PaperDoll-Slot-Bag")
