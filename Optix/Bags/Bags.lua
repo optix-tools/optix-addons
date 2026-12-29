@@ -136,6 +136,14 @@ local function Section(link, quality, quest)
 		local _, _, _, _, _, cid = GetItemInfoInstant(link)
 		classID = cid
 	end
+	-- a trade good you use from your bags (a mana oil, say: the game files it with materials, while its
+	-- twin, wizard oil, is a consumable) goes with the consumables; materials have no use
+	if classID == 7 then
+		local spell = (C_Item and C_Item.GetItemSpell and C_Item.GetItemSpell(link)) or (GetItemSpell and GetItemSpell(link))
+		if spell then return "use" end
+	end
+	-- the game's own "item enhancement" kind (oils, stones, kits) is a consumable too
+	if classID == 8 then return "use" end
 	return CLASS[classID or -1] or "other"
 end
 local function ItemName(link)

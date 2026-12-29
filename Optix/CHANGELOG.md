@@ -1,3 +1,8 @@
+## [3.2.3] - 2026-12-29
+
+### Fixed
+- Optix Bags: mana oils (and any other trade good you use from your bags) sort with the consumables, next to wizard oils, instead of with the trade goods. Plain materials stay where they are.
+
 ## [3.2.2] - 2026-12-28
 
 ### Added
