@@ -97,6 +97,8 @@ end
 -- one of the game's own pieces of this window: anything not named for another addon (lists
 -- and pages come from pools, so many of the game's pieces have no name or key)
 local function Ours(parent, c)
+	-- the game's protected pieces (the trade window's money boxes) can't be touched
+	if c.IsForbidden and c:IsForbidden() then return false end
 	if c.optix then return false end
 	local n = c.GetName and c:GetName()
 	if n then return not Theirs(n) end
@@ -1155,7 +1157,7 @@ local function HookBox(f)
 end
 
 function Deep(f, depth)
-	if not f or depth > 9 or f.optix then return end
+	if not f or depth > 9 or (f.IsForbidden and f:IsForbidden()) or f.optix then return end
 	HookBox(f)
 	local t = f.GetObjectType and f:GetObjectType()
 	local name = f.GetName and f:GetName()

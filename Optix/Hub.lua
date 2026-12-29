@@ -248,6 +248,7 @@ function root.DumpFrame(f, limit)
 		end
 		n = n + 1
 		local ok, w, h = pcall(function() return o:GetWidth(), o:GetHeight() end)
+		if ok and issecretvalue and (issecretvalue(w) or issecretvalue(h)) then ok = false end
 		local line = string.rep("  ", depth) .. (o:GetObjectType() or "?") .. " " .. (o:GetName() or ("." .. (keyOf(parent, o) or "?")))
 			.. string.format(" %dx%d", ok and math.floor((w or 0) + 0.5) or -1, ok and math.floor((h or 0) + 0.5) or -1)
 			.. (o:IsShown() and "" or " hidden")

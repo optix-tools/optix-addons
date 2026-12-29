@@ -4,6 +4,7 @@
 - The trade window: the accepted glow is a soft green Optix card, the gold, silver, and copper boxes and the other player's money are Optix wells, and item names use the Optix font. The money boxes are found by what they are, so they're styled whatever the game names them.
 
 ### Fixed
+- Window styling skips the game's protected pieces instead of stopping at them, so the whole trade window gets the Optix look. Your own gold, silver, and copper boxes are protected by the game and keep its look.
 - `/optix dump` and the automatic window notes skip the game's protected pieces instead of stopping at the first one.
 
 ## [3.2.1] - 2026-12-28
