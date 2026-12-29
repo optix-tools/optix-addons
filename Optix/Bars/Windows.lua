@@ -1644,6 +1644,29 @@ function WS.TaxiMap()
 	end
 	local r = _G.TaxiRouteMap
 	if r and r.SetFrameLevel then r:SetFrameLevel(f:GetFrameLevel() + 2) end
+	-- room for the header: the map moves down (and the window grows) so the title and the X sit
+	-- above it, at the same height as on every other Optix window
+	local map = f.InsetBg
+	if not f.optixRoom and IsTex(map) and not InCombatLockdown() and f:GetTop() and map:GetTop() then
+		local need = math.floor(46 - (f:GetTop() - map:GetTop()) + 0.5)
+		f.optixRoom = true
+		if need > 0 then
+			local function down(o)
+				if not (o and o.GetNumPoints) then return end
+				local pts = {}
+				for i = 1, o:GetNumPoints() do pts[i] = { o:GetPoint(i) } end
+				o:ClearAllPoints()
+				for _, p in ipairs(pts) do
+					local rel = p[2]
+					local moves = rel == f or rel == nil
+					o:SetPoint(p[1], rel, p[3], p[4] or 0, (p[5] or 0) - (moves and need or 0))
+				end
+			end
+			down(map)
+			down(r)
+			f:SetHeight(f:GetHeight() + need)
+		end
+	end
 	-- the lines showing a flight's route
 	for i = 1, 64 do
 		local t = _G["TaxiRoute" .. i]
