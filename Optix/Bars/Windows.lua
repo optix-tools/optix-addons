@@ -1653,7 +1653,7 @@ function WS.RaidManager()
 		Gone(f.Background)
 		local before = {}
 		for _, r in ipairs({ f:GetRegions() }) do before[r] = true end
-		K:SkinPanel(f, { accent = A, radius = 10, glow = false })
+		K:SkinPanel(f, { accent = A, radius = 12, glow = false })
 		for _, r in ipairs({ f:GetRegions() }) do if not before[r] then r.optix = true end end
 	end
 	RaidWalk(f, 0)
