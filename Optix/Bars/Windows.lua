@@ -2549,6 +2549,26 @@ function WS.LFG()
 		if rb.Icon.SetDesaturated then rb.Icon:SetDesaturated(true) end
 		rb.Icon:SetVertexColor(0.62, 0.74, 0.92)
 	end
+	-- the filter options button (a small gear): beside the refresh button in the Optix gray, not
+	-- tucked under the close button
+	local ob = _G.LFGBrowseFrameOptionsButton
+	if ob and rb and not ob.optixPlaced then
+		ob.optixPlaced = true
+		if ob.Icon then
+			if ob.Icon.SetDesaturated then ob.Icon:SetDesaturated(true) end
+			ob.Icon:SetVertexColor(0.62, 0.74, 0.92)
+			ob.Icon:SetAlpha(1)
+		end
+		local function place(b)
+			if b.optixMoving or InCombatLockdown() then return end
+			b.optixMoving = true
+			b:ClearAllPoints()
+			b:SetPoint("LEFT", rb, "RIGHT", 4, 0)
+			b.optixMoving = false
+		end
+		hooksecurefunc(ob, "SetPoint", place)
+		place(ob)
+	end
 	-- the activity list (the dungeons to list for): each row's check box made fresh, as rows are made
 	local act = _G.LFGListingFrameActivityViewScrollBox
 	local function ActRow(row)
@@ -2855,9 +2875,14 @@ end
 -- row), so nothing is cached on a piece: every pass reads each row as it is now and sets it outright.
 local function RowTick(row)
 	if not (row and row.GetRegions) then return nil end
+	local best, bx
 	for _, r in ipairs({ row:GetRegions() }) do
-		if IsTex(r) and r.optixTick and r:IsShown() then return r end
+		if IsTex(r) and r.optixTick and r:IsShown() then
+			local x = r:GetLeft() or 0
+			if not best or x < bx then best, bx = r, x end
+		end
 	end
+	return best
 end
 local function PlaceText(fs)
 	if fs.optixMoving then return end
@@ -2887,7 +2912,12 @@ local function PaintTick(t, atlas)
 	if t.optixPainting then return end
 	t.optixPainting = true
 	local a = (atlas or ""):lower()
-	if a ~= "" then t.optixOn = not a:find("tickradial") and not a:find("ticksquare") end
+	if a ~= "" then
+		t.optixOn = not a:find("tickradial") and not a:find("ticksquare")
+		-- the same texture is reused between radio and check menus, so its shape is read each time too
+		if a:find("radial") then t.optixRound = true
+		elseif a:find("square") or a:find("checkmark") or a:find("check") then t.optixRound = false end
+	end
 	local on = t.optixOn
 	if t.optixRound then
 		if on then
