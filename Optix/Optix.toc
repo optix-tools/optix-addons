@@ -1,9 +1,9 @@
 ## Interface: 16001
 ## Title: |cff5cabffOptix|r
-## Notes: Clean, modern unit frames and action bars for WoW Forever. /optix to configure.
+## Notes: Clean, modern unit frames, action bars, bags, and windows for WoW Forever. /optix to configure.
 ## Author: Alex Levy
-## Version: 3.1.1
-## SavedVariables: OptixUFDB, OptixBarsDB, OptixBugLog, OptixDevDump, OptixMeterDB
+## Version: 3.2.0
+## SavedVariables: OptixUFDB, OptixBarsDB, OptixBugLog, OptixDevDump, OptixMeterDB, OptixBagsDB
 ## OptionalDeps: LibSharedMedia-3.0, Clique, Titan
 ## AddonCompartmentFunc: Optix_OnCompartmentClick
 ## IconTexture: Interface\Icons\Spell_Holy_MagicalSentry
@@ -39,5 +39,8 @@ Bars\Options.lua
 Meter\Meter.lua
 Meter\Report.lua
 Meter\Options.lua
+
+Bags\Bags.lua
+Bags\Options.lua
 
 Titan.lua

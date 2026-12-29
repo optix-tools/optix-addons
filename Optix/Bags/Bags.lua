@@ -1,0 +1,882 @@
+-- Optix Bags: every bag in one Optix window, the bank in a second one beside it.
+-- Items are grouped by type (Equipment, Consumables, Trade goods, Quest, Other, Junk), with a
+-- search box that dims what doesn't match, a Clean up button (the game's own sort), and a row of
+-- your bags at the foot: point at a bag and the items in it light up. Every character's bags and
+-- bank are remembered, so you can look through an alt's from anywhere.
+--
+-- The game's own bag and bank windows still open and close as always (the B key, a vendor, the
+-- mailbox, the banker): they're just kept out of sight, and the Optix windows follow them. The item
+-- buttons are the game's own container buttons, so using, moving, and selling items work as usual.
+local ADDON, root = ...
+local K = OptixKit
+local C = K.C
+local B = {}
+root.Bags = B
+
+local A = C.blue
+local floor, max, min = math.floor, math.max, math.min
+local CC = C_Container or {}
+local MEDIA = "Interface\\AddOns\\" .. ADDON .. "\\Media\\"
+
+---------------------------------------------------------------------------
+-- The game's containers
+---------------------------------------------------------------------------
+local BI = Enum and Enum.BagIndex or {}
+local BACKPACK = BI.Backpack or BACKPACK_CONTAINER or 0
+local NBAGS = NUM_BAG_SLOTS or 4
+local BANK = BI.Bank or BANK_CONTAINER or -1
+local NBANK = NUM_BANKBAGSLOTS or 6
+
+function B.BagIDs()
+	local t = {}
+	for i = BACKPACK, BACKPACK + NBAGS do t[#t + 1] = i end
+	return t
+end
+function B.BankIDs()
+	local t = { BANK }
+	for i = NBAGS + 1, NBAGS + NBANK do t[#t + 1] = i end
+	return t
+end
+local function IsBank(bag) return bag == BANK or (bag > NBAGS and bag <= NBAGS + NBANK) end
+
+local function NumSlots(bag)
+	local f = CC.GetContainerNumSlots or GetContainerNumSlots
+	local ok, n = pcall(f, bag)
+	return ok and n or 0
+end
+-- one slot: { icon, count, locked, quality, link, id } or nil when it's empty
+local function SlotInfo(bag, slot)
+	if CC.GetContainerItemInfo then
+		local ok, i = pcall(CC.GetContainerItemInfo, bag, slot)
+		if not ok or type(i) ~= "table" then return nil end
+		return { icon = i.iconFileID, count = i.stackCount or 1, locked = i.isLocked, quality = i.quality,
+			link = i.hyperlink, id = i.itemID }
+	elseif GetContainerItemInfo then
+		local icon, count, locked, quality, _, _, link, _, _, id = GetContainerItemInfo(bag, slot)
+		if not icon then return nil end
+		return { icon = icon, count = count or 1, locked = locked, quality = quality, link = link, id = id }
+	end
+end
+local function QuestItem(bag, slot)
+	local f = CC.GetContainerItemQuestInfo or GetContainerItemQuestInfo
+	if not f then return false end
+	local ok, a, b = pcall(f, bag, slot)
+	if not ok then return false end
+	if type(a) == "table" then return a.isQuestItem or a.questID ~= nil end
+	return a or b ~= nil
+end
+local function BagInv(bag)
+	if bag == BACKPACK or bag == BANK then return nil end
+	local f = CC.ContainerIDToInventoryID or ContainerIDToInventoryID
+	if not f then return nil end
+	local ok, id = pcall(f, bag)
+	return ok and id or nil
+end
+
+---------------------------------------------------------------------------
+-- What an item is: its section
+---------------------------------------------------------------------------
+B.SECTIONS = {
+	{ key = "equip", label = "Equipment" },
+	{ key = "use", label = "Consumables" },
+	{ key = "trade", label = "Trade goods" },
+	{ key = "quest", label = "Quest" },
+	{ key = "other", label = "Other" },
+	{ key = "junk", label = "Junk" },
+	{ key = "empty", label = "Empty" },
+}
+local CLASS = { [2] = "equip", [4] = "equip", [0] = "use", [7] = "trade", [5] = "trade", [3] = "trade", [9] = "trade", [12] = "quest" }
+local function Section(link, quality, quest)
+	if not link then return "empty" end
+	if quality == 0 then return "junk" end
+	if quest then return "quest" end
+	local classID
+	if C_Item and C_Item.GetItemInfoInstant then
+		local ok, _, _, _, _, _, cid = pcall(C_Item.GetItemInfoInstant, link)
+		if ok then classID = cid end
+	elseif GetItemInfoInstant then
+		local _, _, _, _, _, cid = GetItemInfoInstant(link)
+		classID = cid
+	end
+	return CLASS[classID or -1] or "other"
+end
+local function ItemName(link)
+	if not link then return nil end
+	local f = (C_Item and C_Item.GetItemInfo) or GetItemInfo
+	local ok, name = pcall(f, link)
+	if ok and name then return name end
+	return link:match("%[(.-)%]")
+end
+local function Quality(q)
+	local c = q and ITEM_QUALITY_COLORS and ITEM_QUALITY_COLORS[q]
+	if c then return c.r, c.g, c.b end
+	return C.edge[1], C.edge[2], C.edge[3]
+end
+
+---------------------------------------------------------------------------
+-- Every character's bags and bank, remembered
+---------------------------------------------------------------------------
+local function Me() return (UnitName("player") or "?") .. "-" .. (GetRealmName() or "?") end
+B.Me = Me
+local function Store(list, where)
+	local db = B.db
+	if not db then return end
+	db.chars = db.chars or {}
+	local me = db.chars[Me()] or {}
+	db.chars[Me()] = me
+	me.name = UnitName("player")
+	me.realm = GetRealmName()
+	me.class = select(2, UnitClass("player"))
+	me.money = GetMoney()
+	local out = {}
+	for _, bag in ipairs(list) do
+		local n = NumSlots(bag)
+		local items = {}
+		for s = 1, n do
+			local i = SlotInfo(bag, s)
+			if i and i.link then items[s] = { l = i.link, c = i.count, q = i.quality, t = i.icon } end
+		end
+		local inv = BagInv(bag)
+		out[bag] = { size = n, items = items, icon = inv and GetInventoryItemTexture("player", inv) or nil,
+			link = inv and GetInventoryItemLink("player", inv) or nil }
+	end
+	me[where] = out
+	if where == "bank" then me.bankAt = time() end
+end
+function B.SaveBags() Store(B.BagIDs(), "bags") end
+function B.SaveBank() Store(B.BankIDs(), "bank") end
+
+---------------------------------------------------------------------------
+-- Item buttons: the game's container buttons (so clicks use, move, and sell items as always),
+-- in the gear-slot well with the item's quality on the edge
+---------------------------------------------------------------------------
+local holders, buttons, pending = {}, {}, false
+local count = 0
+local function Holder(bag, parent)
+	local h = holders[bag]
+	if not h then
+		h = CreateFrame("Frame", nil, parent)
+		h:SetID(bag)
+		h:SetSize(1, 1)
+		h:SetPoint("TOPLEFT")
+		holders[bag] = h
+	end
+	if h:GetParent() ~= parent then h:SetParent(parent) end
+	return h
+end
+local function Zero(t)
+	if type(t) ~= "table" or not t.SetAlpha then return end
+	t:SetAlpha(0)
+	if t.optixZero then return end
+	t.optixZero = true
+	hooksecurefunc(t, "SetAlpha", function(s, a) if a ~= 0 and not s.optixZeroing then s.optixZeroing = true; s:SetAlpha(0); s.optixZeroing = false end end)
+end
+local function IsTex(x) return type(x) == "table" and x.IsObjectType and x:IsObjectType("Texture") end
+local function IsFS(x) return type(x) == "table" and x.IsObjectType and x:IsObjectType("FontString") end
+local function Dress(b)
+	b:SetSize(B.size, B.size)
+	Zero(b.GetNormalTexture and b:GetNormalTexture())
+	for _, k in ipairs({ "IconBorder", "NewItemTexture", "BattlepayItemTexture", "flash" }) do if IsTex(b[k]) then Zero(b[k]) end end
+	local name = b:GetName()
+	if name then Zero(_G[name .. "NormalTexture"]) end
+	local icon = (IsTex(b.icon) and b.icon) or (IsTex(b.Icon) and b.Icon) or (name and IsTex(_G[name .. "IconTexture"]) and _G[name .. "IconTexture"])
+	if not icon then icon = b:CreateTexture(nil, "ARTWORK"); b.icon = icon end
+	b.optixIcon = icon
+	if icon then
+		icon:ClearAllPoints()
+		icon:SetPoint("TOPLEFT", 2, -2)
+		icon:SetPoint("BOTTOMRIGHT", -2, 2)
+		icon:SetTexCoord(0.08, 0.92, 0.08, 0.92)
+	end
+	local well = K:Round(b, "BACKGROUND", "Fill8", C.well[1], C.well[2], C.well[3], 0.85, -7)
+	well:SetAllPoints()
+	well.optix = true
+	local edge = K:Round(b, "OVERLAY", "Edge8", C.edge[1], C.edge[2], C.edge[3], 0.22, 6)
+	edge:SetAllPoints()
+	edge.optix = true
+	b.optixEdge = edge
+	local cnt = (IsFS(b.Count) and b.Count) or (name and IsFS(_G[name .. "Count"]) and _G[name .. "Count"])
+	if not cnt then cnt = b:CreateFontString(nil, "OVERLAY"); b.Count = cnt end
+	b.optixCount = cnt
+	if cnt then
+		K.SetFont(cnt, "semi", 12, "OUTLINE")
+		cnt:ClearAllPoints()
+		cnt:SetPoint("BOTTOMRIGHT", -3, 3)
+	end
+	local ht = b.GetHighlightTexture and b:GetHighlightTexture()
+	if ht then
+		ht:SetTexture(K.media .. "Fill8.tga")
+		if ht.SetTextureSliceMargins then ht:SetTextureSliceMargins(8, 8, 8, 8) end
+		ht:SetTexCoord(0, 1, 0, 1)
+		ht:SetVertexColor(1, 1, 1, 0.1)
+		ht:SetAllPoints()
+	end
+	local pt = b.GetPushedTexture and b:GetPushedTexture()
+	if pt then Zero(pt) end
+end
+-- the button for a slot, made out of combat (the game's buttons can't be made during one)
+local function Slot(bag, slot, parent)
+	local key = bag * 1000 + slot
+	local b = buttons[key]
+	if b then
+		local h = Holder(bag, parent)
+		if b:GetParent() ~= h then b:SetParent(h) end
+		return b
+	end
+	if InCombatLockdown() then pending = true return nil end
+	count = count + 1
+	local h = Holder(bag, parent)
+	local ok, nb = pcall(CreateFrame, "ItemButton", "OptixBagsSlot" .. count, h, "ContainerFrameItemButtonTemplate")
+	if not ok or not nb then
+		ok, nb = pcall(CreateFrame, "Button", "OptixBagsSlot" .. count, h, "ContainerFrameItemButtonTemplate")
+	end
+	if not ok or not nb then return nil end
+	b = nb
+	b:SetID(slot)
+	b.bag, b.slot = bag, slot
+	Dress(b)
+	buttons[key] = b
+	return b
+end
+B.Slot = Slot
+
+local function Paint(b, info)
+	local icon = b.optixIcon
+	if info then
+		if SetItemButtonTexture then SetItemButtonTexture(b, info.icon) elseif icon then icon:SetTexture(info.icon) end
+		if SetItemButtonCount then SetItemButtonCount(b, info.count)
+		elseif b.optixCount then b.optixCount:SetText((info.count or 1) > 1 and info.count or "") end
+		if SetItemButtonDesaturated then SetItemButtonDesaturated(b, info.locked) end
+		local r, g, bl = Quality(info.quality)
+		if info.quality and info.quality >= 2 then b.optixEdge:SetVertexColor(r, g, bl, 0.9)
+		elseif info.quality == 0 then b.optixEdge:SetVertexColor(0.45, 0.45, 0.45, 0.6)
+		else b.optixEdge:SetVertexColor(C.edge[1], C.edge[2], C.edge[3], 0.3) end
+	else
+		if SetItemButtonTexture then SetItemButtonTexture(b, nil) elseif icon then icon:SetTexture(nil) end
+		if SetItemButtonCount then SetItemButtonCount(b, 0) elseif b.optixCount then b.optixCount:SetText("") end
+		b.optixEdge:SetVertexColor(C.edge[1], C.edge[2], C.edge[3], 0.22)
+	end
+	-- cooldowns
+	local cd = (type(b.Cooldown) == "table" and b.Cooldown) or (b:GetName() and _G[b:GetName() .. "Cooldown"])
+	if cd and CooldownFrame_Set then
+		local f = CC.GetContainerItemCooldown or GetContainerItemCooldown
+		local ok, start, dur, on = pcall(f, b.bag, b.slot)
+		if ok and info and start then CooldownFrame_Set(cd, start, dur, on) else CooldownFrame_Set(cd, 0, 0, 0) end
+	end
+	-- quest items: the game's own mark
+	local qt = (IsTex(b.IconQuestTexture) and b.IconQuestTexture) or (b:GetName() and IsTex(_G[b:GetName() .. "IconQuestTexture"]) and _G[b:GetName() .. "IconQuestTexture"])
+	if qt then qt:SetShown(info and QuestItem(b.bag, b.slot) or false) end
+end
+
+---------------------------------------------------------------------------
+-- Tiles for remembered items (an alt's bags, the bank away from the banker): look, don't touch
+---------------------------------------------------------------------------
+local function Tile(win, i)
+	win.tiles = win.tiles or {}
+	local t = win.tiles[i]
+	if t then return t end
+	t = CreateFrame("Button", nil, win.content)
+	t:SetSize(B.size, B.size)
+	local well = K:Round(t, "BACKGROUND", "Fill8", C.well[1], C.well[2], C.well[3], 0.85, -7)
+	well:SetAllPoints()
+	t.icon = t:CreateTexture(nil, "ARTWORK")
+	t.icon:SetPoint("TOPLEFT", 2, -2)
+	t.icon:SetPoint("BOTTOMRIGHT", -2, 2)
+	t.icon:SetTexCoord(0.08, 0.92, 0.08, 0.92)
+	t.edge = K:Round(t, "OVERLAY", "Edge8", C.edge[1], C.edge[2], C.edge[3], 0.22, 6)
+	t.edge:SetAllPoints()
+	t.count = K:Text(t, "semi", 12, C.text, "OVERLAY")
+	K.SetFont(t.count, "semi", 12, "OUTLINE")
+	t.count:SetPoint("BOTTOMRIGHT", -3, 3)
+	t:SetScript("OnEnter", function(s)
+		if not s.link then return end
+		GameTooltip:SetOwner(s, "ANCHOR_RIGHT")
+		pcall(GameTooltip.SetHyperlink, GameTooltip, s.link)
+		GameTooltip:Show()
+	end)
+	t:SetScript("OnLeave", function() GameTooltip:Hide() end)
+	t:SetScript("OnClick", function(s)
+		if s.link and IsModifiedClick and IsModifiedClick("CHATLINK") and ChatEdit_InsertLink then ChatEdit_InsertLink(s.link) end
+	end)
+	win.tiles[i] = t
+	return t
+end
+
+---------------------------------------------------------------------------
+-- The windows
+---------------------------------------------------------------------------
+local PAD, GAP, HEAD, FOOT, SEC = 14, 4, 92, 44, 22
+
+local function Move(win, key)
+	win:SetMovable(true)
+	win:SetClampedToScreen(true)
+	win:EnableMouse(true)
+	win:RegisterForDrag("LeftButton")
+	win:SetScript("OnDragStart", function(s) s:StartMoving() end)
+	win:SetScript("OnDragStop", function(s)
+		s:StopMovingOrSizing()
+		local x, y = s:GetLeft(), s:GetTop()
+		if x and y then B.db.pos[key] = { x, y } end
+	end)
+end
+local function Place(win, key)
+	local p = B.db.pos[key]
+	win:ClearAllPoints()
+	if p then
+		win:SetPoint("TOPLEFT", UIParent, "BOTTOMLEFT", p[1], p[2])
+	elseif key == "bank" and B.bags and B.bags:IsShown() then
+		win:SetPoint("TOPRIGHT", B.bags, "TOPLEFT", -12, 0)       -- beside the bags
+	elseif key == "bank" then
+		win:SetPoint("TOPLEFT", UIParent, "TOPLEFT", 60, -120)
+	else
+		win:SetPoint("BOTTOMRIGHT", UIParent, "BOTTOMRIGHT", -60, 120)
+	end
+end
+
+local function Window(kind)
+	local win = CreateFrame("Frame", "OptixBags" .. (kind == "bank" and "Bank" or "Inventory"), UIParent)
+	win.kind = kind
+	win:SetFrameStrata("HIGH")
+	win:SetToplevel(true)
+	win:Hide()
+	K:SkinPanel(win, { accent = A, radius = 12 })
+	Move(win, kind)
+	-- title
+	win.title = K:Text(win, "head", 15, C.text)
+	win.title:SetPoint("TOPLEFT", PAD + 2, -16)
+	win.title:SetPoint("RIGHT", win, "RIGHT", -48, 0)
+	win.title:SetJustifyH("LEFT")
+	win.close = K:CloseButton(win, 26, function()
+		if kind == "bank" then
+			win:Hide()
+		else
+			win:Hide()
+		end
+	end)
+	win.close:SetPoint("TOPRIGHT", -10, -10)
+	-- tools: whose bags, search, clean up, (bank)
+	win.who = K:Chip(win, "Me", function(s) B.PickChar(s, win) end, A, 110, 26)
+	win.who:SetPoint("TOPLEFT", PAD, -48)
+	win.search = K:Input(win, 150, "Search")
+	win.search:HookScript("OnTextChanged", function(s)
+		B.find = (s:GetText() or ""):lower()
+		local other = (kind == "bags") and B.bank or B.bags
+		if other and other.search and other.search:GetText() ~= s:GetText() then other.search:SetText(s:GetText()) end
+		B.Dim()
+	end)
+	win.sort = K:Button(win, "Clean up", function() B.Sort(kind) end, 84, false, "Sort these bags (the game's own sort)")
+	win.sort:SetHeight(26)
+	win.sort:SetPoint("TOPRIGHT", -PAD, -48)
+	if kind == "bags" then
+		win.bankChip = K:Chip(win, "Bank", function() B.ToggleBankView() end, A, 60, 26)
+		win.bankChip:SetPoint("RIGHT", win.sort, "LEFT", -6, 0)
+	end
+	-- the search box fills the space between
+	win.search:ClearAllPoints()
+	win.search:SetPoint("TOPLEFT", win.who, "TOPRIGHT", 8, 0)
+	win.search:SetPoint("BOTTOMRIGHT", win.bankChip or win.sort, "BOTTOMLEFT", -8, 0)
+	-- items
+	win.content = CreateFrame("Frame", nil, win)
+	win.content:SetPoint("TOPLEFT", PAD, -HEAD)
+	win.content:SetPoint("TOPRIGHT", -PAD, -HEAD)
+	win.content:SetHeight(10)
+	win.heads = {}
+	-- foot: bag row, free slots, money
+	win.bagRow = CreateFrame("Frame", nil, win)
+	win.bagRow:SetPoint("BOTTOMLEFT", PAD, 10)
+	win.bagRow:SetSize(10, 26)
+	win.bagButtons = {}
+	win.free = K:Text(win, "med", 12, C.muted)
+	win.free:SetPoint("LEFT", win.bagRow, "RIGHT", 10, 0)
+	win.money = K:Text(win, "med", 12, C.text)
+	win.money:SetPoint("BOTTOMRIGHT", -PAD, 16)
+	win:HookScript("OnShow", function(s) Place(s, kind); B.Refresh() end)
+	win:HookScript("OnHide", function()
+		if kind == "bags" then
+			B.hl = nil
+			if B.GameBagsOpen() then CloseAllBags() end
+		elseif B.atBank and CloseBankFrame then
+			CloseBankFrame()                       -- (closing the bank window ends the visit)
+		end
+	end)
+	K:EscapeClose(win)
+	return win
+end
+
+-- a section's header: its name in Optix small caps and a hairline
+local function Head(win, i)
+	local h = win.heads[i]
+	if h then return h end
+	h = CreateFrame("Frame", nil, win.content)
+	h:SetHeight(SEC)
+	h.text = K:Text(h, "head", 11, C.muted)
+	h.text:SetPoint("LEFT", 2, 0)
+	h.line = h:CreateTexture(nil, "ARTWORK")
+	h.line:SetColorTexture(C.edge[1], C.edge[2], C.edge[3], 0.3)
+	h.line:SetHeight(1)
+	h.n = K:Text(h, "body", 11, C.dim)
+	h.n:SetPoint("RIGHT", h, "RIGHT", 0, 0)
+	h.line:SetPoint("LEFT", h.text, "RIGHT", 8, 0)
+	h.line:SetPoint("RIGHT", h.n, "LEFT", -8, 0)
+	win.heads[i] = h
+	return h
+end
+
+-- a bag in the row at the foot: point at it to light up what's in it; click to leave it out
+local function BagButton(win, i)
+	local b = win.bagButtons[i]
+	if b then return b end
+	b = CreateFrame("Button", nil, win.bagRow)
+	b:SetSize(26, 26)
+	b:SetPoint("LEFT", (i - 1) * 30, 0)
+	local well = K:Round(b, "BACKGROUND", "Fill8", C.well[1], C.well[2], C.well[3], 0.85, -7)
+	well:SetAllPoints()
+	b.icon = b:CreateTexture(nil, "ARTWORK")
+	b.icon:SetPoint("TOPLEFT", 2, -2)
+	b.icon:SetPoint("BOTTOMRIGHT", -2, 2)
+	b.icon:SetTexCoord(0.08, 0.92, 0.08, 0.92)
+	b.edge = K:Round(b, "OVERLAY", "Edge8", C.edge[1], C.edge[2], C.edge[3], 0.3, 6)
+	b.edge:SetAllPoints()
+	b:RegisterForClicks("LeftButtonUp", "RightButtonUp")
+	b:RegisterForDrag("LeftButton")
+	b:SetScript("OnEnter", function(s)
+		B.hl = s.bag
+		B.Dim()
+		s.edge:SetVertexColor(A[1], A[2], A[3], 0.8)
+		GameTooltip:SetOwner(s, "ANCHOR_TOP")
+		if s.inv and B.Live(win) then pcall(GameTooltip.SetInventoryItem, GameTooltip, "player", s.inv)
+		elseif s.link then pcall(GameTooltip.SetHyperlink, GameTooltip, s.link)
+		else GameTooltip:SetText(s.bag == BANK and "Bank" or s.bag == BACKPACK and "Backpack" or "Empty bag slot", 1, 1, 1) end
+		GameTooltip:AddLine(B.db.hidden[s.bag] and "Click to show this bag's items." or "Click to leave this bag's items out.", C.muted[1], C.muted[2], C.muted[3])
+		GameTooltip:Show()
+	end)
+	b:SetScript("OnLeave", function(s)
+		B.hl = nil
+		B.Dim()
+		B.PaintBag(s)
+		GameTooltip:Hide()
+	end)
+	b:SetScript("OnClick", function(s)
+		if s.inv and B.Live(win) and CursorHasItem and CursorHasItem() then
+			PutItemInBag(s.inv)
+			return
+		end
+		B.db.hidden[s.bag] = not B.db.hidden[s.bag] or nil
+		B.Refresh()
+	end)
+	b:SetScript("OnDragStart", function(s) if s.inv and B.Live(win) and PickupBagFromSlot then PickupBagFromSlot(s.inv) end end)
+	b:SetScript("OnReceiveDrag", function(s) if s.inv and B.Live(win) and PutItemInBag then PutItemInBag(s.inv) end end)
+	win.bagButtons[i] = b
+	return b
+end
+function B.PaintBag(b)
+	if B.db.hidden[b.bag] then
+		b.icon:SetDesaturated(true); b.icon:SetAlpha(0.4)
+		b.edge:SetVertexColor(C.edge[1], C.edge[2], C.edge[3], 0.2)
+	else
+		b.icon:SetDesaturated(false); b.icon:SetAlpha(1)
+		b.edge:SetVertexColor(C.edge[1], C.edge[2], C.edge[3], 0.3)
+	end
+end
+
+---------------------------------------------------------------------------
+-- What each window shows: live (your own, at hand) or remembered
+---------------------------------------------------------------------------
+B.viewing = nil      -- whose bags (nil: yours)
+function B.Live(win)
+	if B.viewing and B.viewing ~= Me() then return false end
+	if win.kind == "bank" then return B.atBank and true or false end
+	return true
+end
+
+-- the slots a window shows: { bag, slot, link, count, quality, icon, sec, name }
+local function Gather(win)
+	local out, total, free = {}, 0, 0
+	local list = (win.kind == "bank") and B.BankIDs() or B.BagIDs()
+	if B.Live(win) then
+		for _, bag in ipairs(list) do
+			local n = NumSlots(bag)
+			total = total + n
+			for s = 1, n do
+				local i = SlotInfo(bag, s)
+				if not i then free = free + 1 end
+				if not B.db.hidden[bag] then
+					out[#out + 1] = { bag = bag, slot = s, info = i, link = i and i.link, quality = i and i.quality,
+						sec = Section(i and i.link, i and i.quality, i and QuestItem(bag, s)) }
+				end
+			end
+		end
+	else
+		local who = B.db.chars and B.db.chars[B.viewing or Me()]
+		local data = who and who[win.kind == "bank" and "bank" or "bags"] or {}
+		for _, bag in ipairs(list) do
+			local d = data[bag]
+			if d then
+				total = total + (d.size or 0)
+				for s = 1, d.size or 0 do
+					local it = d.items and d.items[s]
+					if not it then free = free + 1 end
+					if not B.db.hidden[bag] then
+						out[#out + 1] = { bag = bag, slot = s, link = it and it.l, count = it and it.c, quality = it and it.q,
+							icon = it and it.t, sec = Section(it and it.l, it and it.q, false) }
+					end
+				end
+			end
+		end
+	end
+	return out, total, free
+end
+
+local function Protected()
+	for _, b in pairs(buttons) do return b:IsProtected() end
+	return false
+end
+function B.Layout(win)
+	if not win or not win:IsShown() then return end
+	local live = B.Live(win)
+	if live and win.laidOut and InCombatLockdown() and Protected() then
+		-- (the game's item buttons can't be moved in a fight: what's in them updates, the layout after)
+		B.afterCombat = true
+		for _, w in ipairs(win.shown or {}) do
+			if w.bag and w.slot then Paint(w, SlotInfo(w.bag, w.slot)) end
+		end
+		B.Dim()
+		return
+	end
+	win.laidOut = live
+	local items, total, free = Gather(win)
+	local cols, S = B.db.columns, B.size
+	local width = cols * S + (cols - 1) * GAP
+	win:SetWidth(width + PAD * 2)
+	-- sort into sections
+	local by = {}
+	for _, e in ipairs(items) do
+		by[e.sec] = by[e.sec] or {}
+		table.insert(by[e.sec], e)
+	end
+	-- hide everything, then place what shows
+	for _, b in pairs(buttons) do if (win.kind == "bank") == IsBank(b.bag) then b:Hide() end end
+	for _, t in ipairs(win.tiles or {}) do t:Hide() end
+	for _, h in ipairs(win.heads) do h:Hide() end
+	local y, hi, ti = 0, 0, 0
+	win.shown = {}
+	for _, sec in ipairs(B.SECTIONS) do
+		local list = by[sec.key]
+		if list and #list > 0 then
+			-- empty slots: one tile with the count (it's a real slot: drop an item on it), unless every one is wanted
+			local empties = sec.key == "empty"
+			if empties and not B.db.allEmpty then list = { list[1], n = #list } end
+			hi = hi + 1
+			local h = Head(win, hi)
+			h:ClearAllPoints()
+			h:SetPoint("TOPLEFT", win.content, "TOPLEFT", 0, -y)
+			h:SetPoint("RIGHT", win.content, "RIGHT", 0, 0)
+			h.text:SetText(sec.label:upper())
+			h.n:SetText(empties and (free .. " free") or tostring(#list))
+			h:Show()
+			y = y + SEC
+			for i, e in ipairs(list) do
+				local col = (i - 1) % cols
+				local row = floor((i - 1) / cols)
+				local x, yy = col * (S + GAP), y + row * (S + GAP)
+				local w
+				if live then
+					w = Slot(e.bag, e.slot, win.content)
+					if w then
+						Paint(w, e.info)
+						if empties and not B.db.allEmpty and w.optixCount then
+							-- the free count on the one empty tile
+							w.optixCount:SetText(free > 1 and tostring(free) or "")
+							w.optixCount:Show()
+						end
+					end
+				else
+					ti = ti + 1
+					w = Tile(win, ti)
+					w.link = e.link
+					w.icon:SetTexture(e.icon)
+					w.count:SetText((e.count and e.count > 1) and e.count or (empties and not B.db.allEmpty and free > 1 and free) or "")
+					local r, g, b = Quality(e.quality)
+					if e.quality and e.quality >= 2 then w.edge:SetVertexColor(r, g, b, 0.9)
+					else w.edge:SetVertexColor(C.edge[1], C.edge[2], C.edge[3], 0.25) end
+				end
+				if w then
+					w:SetSize(S, S)
+					w:ClearAllPoints()
+					w:SetPoint("TOPLEFT", win.content, "TOPLEFT", x, -yy)
+					w:Show()
+					w.optixEntry = e
+					win.shown[#win.shown + 1] = w
+				end
+			end
+			y = y + (floor((#list - 1) / cols) + 1) * (S + GAP) + 6
+		end
+	end
+	win.content:SetHeight(max(10, y))
+	win:SetHeight(HEAD + max(10, y) + FOOT)
+	-- foot
+	local who = (B.viewing and B.db.chars and B.db.chars[B.viewing]) or nil
+	local money = (who and who.money) or GetMoney()
+	local coin = (C_CurrencyInfo and C_CurrencyInfo.GetCoinTextureString and C_CurrencyInfo.GetCoinTextureString(money))
+		or (GetCoinTextureString and GetCoinTextureString(money)) or tostring(money)
+	win.money:SetText(win.kind == "bags" and coin or "")
+	win.free:SetText(free .. " free of " .. total)
+	B.BagRow(win)
+	-- title and tools
+	local name = (who and who.name) or UnitName("player")
+	win.title:SetText(win.kind == "bank" and (name .. "'s bank") or (name .. "'s bags"))
+	local cls = (who and who.class) or select(2, UnitClass("player"))
+	local cc = cls and RAID_CLASS_COLORS and RAID_CLASS_COLORS[cls]
+	win.who.text:SetText(name)
+	if cc then win.who.text:SetTextColor(cc.r, cc.g, cc.b) end
+	win.sort:SetShown(live and ((win.kind == "bags" and CC.SortBags) or (win.kind == "bank" and CC.SortBankBags)) and true or false)
+	if win.bankChip then win.bankChip:SetOn(B.bank and B.bank:IsShown()) end
+	if win.kind == "bank" and not live then
+		local at = who and who.bankAt or (B.db.chars and B.db.chars[Me()] and B.db.chars[Me()].bankAt)
+		win.free:SetText(at and ("as of " .. date("%b %d, %I:%M %p", at)) or "Visit a banker once to see it here")
+	end
+	B.Dim()
+end
+
+-- the foot row of bags
+function B.BagRow(win)
+	local list = (win.kind == "bank") and B.BankIDs() or B.BagIDs()
+	local live = B.Live(win)
+	local who = B.db.chars and B.db.chars[B.viewing or Me()]
+	local data = who and who[win.kind == "bank" and "bank" or "bags"] or {}
+	for i, bag in ipairs(list) do
+		local b = BagButton(win, i)
+		b.bag = bag
+		b.inv = BagInv(bag)
+		b.link = nil
+		local tex
+		if bag == BACKPACK then tex = "Interface\\Buttons\\Button-Backpack-Up"
+		elseif bag == BANK then tex = "Interface\\Icons\\INV_Misc_Bag_10_Blue"
+		elseif live and b.inv then tex = GetInventoryItemTexture("player", b.inv); b.link = GetInventoryItemLink("player", b.inv)
+		else tex = data[bag] and data[bag].icon; b.link = data[bag] and data[bag].link end
+		b.icon:SetTexture(tex or "Interface\\PaperDoll\\UI-PaperDoll-Slot-Bag")
+		B.PaintBag(b)
+		b:Show()
+	end
+	for i = #list + 1, #win.bagButtons do win.bagButtons[i]:Hide() end
+	win.bagRow:SetWidth(#list * 30 - 4)
+end
+
+-- dim what doesn't match the search, or isn't in the bag being pointed at
+function B.Dim()
+	for _, win in ipairs({ B.bags, B.bank }) do
+		if win and win.shown then
+			for _, w in ipairs(win.shown) do
+				local e = w.optixEntry
+				local on = true
+				if B.find and B.find ~= "" then
+					local n = e and e.link and ItemName(e.link)
+					on = n and n:lower():find(B.find, 1, true) and true or false
+				end
+				if B.hl ~= nil and e and e.bag ~= B.hl then on = false end
+				w:SetAlpha(on and 1 or 0.22)
+			end
+		end
+	end
+end
+
+---------------------------------------------------------------------------
+-- Refreshing (a little after the game's updates settle)
+---------------------------------------------------------------------------
+local queued
+function B.Refresh()
+	if queued then return end
+	queued = true
+	C_Timer.After(0.05, function()
+		queued = false
+		if B.bags and B.bags:IsShown() then pcall(B.Layout, B.bags) end
+		if B.bank and B.bank:IsShown() then pcall(B.Layout, B.bank) end
+	end)
+end
+
+function B.Sort(kind)
+	if kind == "bank" then
+		if CC.SortBankBags then CC.SortBankBags() end
+	elseif CC.SortBags then
+		CC.SortBags()
+	end
+end
+
+-- whose bags: every character remembered on this account
+function B.PickChar(anchor, win)
+	local items = {}
+	for key, c in pairs(B.db.chars or {}) do
+		local cc = c.class and RAID_CLASS_COLORS and RAID_CLASS_COLORS[c.class]
+		local hex = cc and string.format("|cff%02x%02x%02x", floor(cc.r * 255), floor(cc.g * 255), floor(cc.b * 255)) or ""
+		items[#items + 1] = { value = key, text = hex .. (c.name or key) .. "|r  " .. (c.realm or ""), sort = (key == Me()) and "" or key }
+	end
+	table.sort(items, function(a, b) return a.sort < b.sort end)
+	K:OpenPopup(anchor, items, B.viewing or Me(), function(v)
+		B.viewing = (v ~= Me()) and v or nil
+		B.Refresh()
+	end)
+end
+
+-- the bank window away from the banker: what it held when you were last there
+function B.ToggleBankView()
+	if not B.bank then return end
+	if B.bank:IsShown() then B.bank:Hide() else B.bank:Show() end
+	if B.bags and B.bags.bankChip then B.bags.bankChip:SetOn(B.bank:IsShown()) end
+end
+
+---------------------------------------------------------------------------
+-- The game's own bag and bank windows: kept, out of sight; ours follow them
+---------------------------------------------------------------------------
+local hider = CreateFrame("Frame")
+hider:Hide()
+local function GameBagFrames()
+	local t = {}
+	if ContainerFrameCombinedBags then t[#t + 1] = ContainerFrameCombinedBags end
+	for i = 1, (NUM_CONTAINER_FRAMES or 13) do
+		local f = _G["ContainerFrame" .. i]
+		if f then t[#t + 1] = f end
+	end
+	return t
+end
+function B.GameBagsOpen()
+	for _, f in ipairs(GameBagFrames()) do
+		if f:IsShown() then
+			local id = f.GetBagID and f:GetBagID() or f:GetID()
+			if id == nil or not IsBank(id) then return true end
+		end
+	end
+	return false
+end
+local function Sync()
+	if not B.bags then return end
+	local open = B.GameBagsOpen()
+	if open and not B.bags:IsShown() then B.bags:Show()
+	elseif not open and B.bags:IsShown() and not B.keepOpen then B.bags:Hide() end
+end
+function B.TakeOver()
+	if B.took then return end
+	B.took = true
+	-- (out of sight their own OnShow and OnHide never run, so ours follow their Show and Hide)
+	local function later() C_Timer.After(0, Sync) end
+	for _, f in ipairs(GameBagFrames()) do
+		f:SetParent(hider)
+		hooksecurefunc(f, "Show", later)
+		hooksecurefunc(f, "Hide", later)
+		hooksecurefunc(f, "SetShown", later)
+	end
+	-- the game's bank window never opens (the banker's own events open ours instead), so it
+	-- doesn't take a place among the windows and push the others aside
+	if BankFrame then
+		BankFrame:UnregisterAllEvents()
+		BankFrame:SetParent(hider)
+	end
+end
+function B.BankOpened()
+	B.atBank = true
+	B.SaveBank()
+	for _, bag in ipairs(B.BankIDs()) do for sl = 1, NumSlots(bag) do Slot(bag, sl, B.bank.content) end end
+	OpenAllBags()
+	if B.bags and not B.bags:IsShown() then B.bags:Show() end
+	B.bank:Show()
+	B.Refresh()
+end
+function B.BankClosed()
+	B.atBank = false
+	if B.bank and B.bank:IsShown() then B.bank:Hide() end
+	B.Refresh()
+end
+
+-- the B key and everything else go through the game's own bag functions; open ours too
+function B.Toggle()
+	if B.bags and B.bags:IsShown() then CloseAllBags(); B.bags:Hide() else OpenAllBags(); if B.bags then B.bags:Show() end end
+end
+
+---------------------------------------------------------------------------
+-- Bagnon: Optix Bags takes over; a note (once a session) offers to turn Bagnon off
+---------------------------------------------------------------------------
+local BAGNON = { "Bagnon", "Bagnon_Config", "Bagnon_GuildBank", "Bagnon_VoidStorage", "BagBrother" }
+local function Loaded(n)
+	local f = (C_AddOns and C_AddOns.IsAddOnLoaded) or IsAddOnLoaded
+	return f and f(n)
+end
+function B.BagnonNote()
+	if not Loaded("Bagnon") or B.db.bagnonOK then return end
+	local f = CreateFrame("Frame", "OptixBagsBagnon", UIParent)
+	f:SetSize(400, 150)
+	f:SetPoint("CENTER", 0, 140)
+	f:SetFrameStrata("DIALOG")
+	f:EnableMouse(true)
+	K:SkinPanel(f, { accent = A, radius = 12, glow = false })
+	local t = K:Text(f, "head", 15, C.text)
+	t:SetPoint("TOP", 0, -18)
+	t:SetText("Optix Bags is ready")
+	local n = K:Text(f, "body", 12, C.muted)
+	n:SetPoint("TOP", t, "BOTTOM", 0, -10)
+	n:SetWidth(360)
+	n:SetJustifyH("CENTER")
+	n:SetText("Bagnon is still on, so both will open with your bags. Turn Bagnon off to use Optix Bags alone (the game reloads).")
+	local off = K:Button(f, "Turn Bagnon off", function()
+		local dis = (C_AddOns and C_AddOns.DisableAddOn) or DisableAddOn
+		for _, a in ipairs(BAGNON) do pcall(dis, a) end
+		ReloadUI()
+	end, 150, true)
+	off:SetPoint("BOTTOMRIGHT", f, "BOTTOM", -6, 16)
+	local later = K:Button(f, "Not now", function() f:Hide() end, 150)
+	later:SetPoint("BOTTOMLEFT", f, "BOTTOM", 6, 16)
+	f:Show()
+end
+
+---------------------------------------------------------------------------
+-- Settings and start-up
+---------------------------------------------------------------------------
+local DEFAULTS = { enabled = true, columns = 10, slot = 36, allEmpty = false, hidden = {}, pos = {}, chars = {} }
+local function Merge(t, d)
+	for k, v in pairs(d) do
+		if t[k] == nil then t[k] = type(v) == "table" and {} or v end
+	end
+	return t
+end
+function B.Apply()
+	B.size = B.db.slot
+	for _, b in pairs(buttons) do b:SetSize(B.size, B.size) end
+	B.Refresh()
+end
+
+local ev = CreateFrame("Frame")
+ev:RegisterEvent("ADDON_LOADED")
+ev:RegisterEvent("PLAYER_LOGIN")
+ev:SetScript("OnEvent", function(_, event, a1, a2)
+	if event == "ADDON_LOADED" then
+		if a1 ~= ADDON then return end
+		OptixBagsDB = Merge(OptixBagsDB or {}, DEFAULTS)
+		B.db = OptixBagsDB
+		B.size = B.db.slot
+	elseif event == "PLAYER_LOGIN" then
+		if not B.db or not B.db.enabled then return end
+		B.on = true
+		B.bags = Window("bags")
+		B.bank = Window("bank")
+		B.TakeOver()
+		-- make the buttons for your bags now, out of combat
+		for _, bag in ipairs(B.BagIDs()) do for s = 1, NumSlots(bag) do Slot(bag, s, B.bags.content) end end
+		B.SaveBags()
+		for _, e in ipairs({ "BAG_UPDATE", "BAG_UPDATE_DELAYED", "ITEM_LOCK_CHANGED", "BAG_UPDATE_COOLDOWN", "PLAYER_MONEY",
+			"PLAYERBANKSLOTS_CHANGED", "PLAYERBANKBAGSLOTS_CHANGED", "GET_ITEM_INFO_RECEIVED", "QUEST_ACCEPTED",
+			"UNIT_QUEST_LOG_CHANGED", "PLAYER_REGEN_ENABLED", "BAG_CONTAINER_UPDATE", "PLAYER_EQUIPMENT_CHANGED",
+			"BANKFRAME_OPENED", "BANKFRAME_CLOSED" }) do
+			pcall(ev.RegisterEvent, ev, e)
+		end
+		C_Timer.After(3, B.BagnonNote)
+	elseif B.on then
+		if event == "BANKFRAME_OPENED" then B.BankOpened() return end
+		if event == "BANKFRAME_CLOSED" then B.BankClosed() return end
+		if event == "PLAYER_REGEN_ENABLED" then
+			pending, B.afterCombat = false, false
+			B.Refresh()
+			return
+		end
+		if event == "BAG_UPDATE_DELAYED" or event == "PLAYER_MONEY" then B.SaveBags() end
+		if (event == "PLAYERBANKSLOTS_CHANGED" or event == "BAG_UPDATE_DELAYED") and B.atBank then B.SaveBank() end
+		B.Refresh()
+	end
+end)

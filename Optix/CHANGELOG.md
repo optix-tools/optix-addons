@@ -1,7 +1,16 @@
-## [3.1.1] - 2026-12-28
+## [3.2.0] - 2026-12-28
 
 ### Added
-- **The game's other windows in the Optix look**, like the character window: professions, the spellbook, talents, friends and guild, vendors, mail, trainers, crafting, inspect, achievements, collections, the dungeon finder, macros, trade, flight maps, books, the dressing room, and the game menu.
+- **Optix Bags: every bag in one Optix window**, replacing the game's bags (and Bagnon). /optix bags to open them; settings under Bags.
+  - Items are grouped by type: Equipment, Consumables, Trade goods, Quest, Other, and Junk, each under a small header with its count.
+  - Each item sits in the gear-slot well, with its quality on the edge. Using, moving, splitting, and selling items work as always (they're the game's own item buttons).
+  - Search dims everything that doesn't match. Clean up sorts your bags with the game's own sort.
+  - Your bags sit in a row at the foot: point at one and the items in it light up; click one to leave its items out. Drop a bag on a slot to equip it.
+  - Empty slots show as one slot with how many are free (drop an item on it), or every one if you'd rather.
+  - At a banker, your bank opens in its own Optix window beside your bags, with the same look, search, and clean up. Away from one, the Bank chip shows what it held when you were last there.
+  - Every character's bags and bank are remembered: click your name at the top to look through an alt's.
+  - The B key, vendors, the mailbox, and the banker open and close it just like the game's bags. If Bagnon is still on, Optix Bags offers to turn it off.
+- **The game's other windows in the Optix look**, like the character window: professions, the spellbook, talents, friends and guild, vendors, mail, trainers, crafting, inspect, achievements, collections, the dungeon finder, macros, trade, flight maps, books, and the dressing room.
   - They stay the game's own windows: every tab, button, and list works as before, and other addons' panels docked on them are left alone.
   - Parchment, stone, and gilded borders give way to the night sky, with the Optix title and close button.
   - Spell, profession, and other icon buttons get rounded wells, and tabs become chips (the open one lit).
