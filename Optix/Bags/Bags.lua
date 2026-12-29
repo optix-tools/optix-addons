@@ -929,7 +929,98 @@ function B.BagRow(win)
 		b:Show()
 	end
 	for i = #list + 1, #win.bagButtons do win.bagButtons[i]:Hide() end
-	win.bagRow:SetWidth(#list * 30 - 4)
+	local shown = #list
+	-- at the bank: one more slot at the end to buy the next bank slot (or tab), when there is one
+	local buy = (win.kind == "bank") and live and B.BankBuyInfo()
+	local bb = B.BuyButton(win)
+	if buy then
+		bb:ClearAllPoints()
+		bb:SetPoint("LEFT", shown * 30, 0)
+		bb.cost = buy.cost
+		bb:Show()
+		shown = shown + 1
+	else
+		bb:Hide()
+	end
+	win.bagRow:SetWidth(shown * 30 - 4)
+end
+
+-- Buying bank space: the next bag slot (or tab) and its price, whichever way this client sells it
+function B.BankBuyInfo()
+	if GetNumBankSlots and GetBankSlotCost then
+		local ok, num, full = pcall(GetNumBankSlots)
+		if ok and type(num) == "number" and not full then
+			local ok2, cost = pcall(GetBankSlotCost, num)
+			if ok2 and type(cost) == "number" and cost > 0 then return { cost = cost, how = "slot" } end
+		end
+	end
+	local bt = Enum and Enum.BankType and Enum.BankType.Character
+	if C_Bank and bt and C_Bank.CanPurchaseBankTab then
+		local ok, can = pcall(C_Bank.CanPurchaseBankTab, bt)
+		if ok and can then
+			local cost
+			if C_Bank.FetchNextPurchasableBankTabData then
+				local ok2, d = pcall(C_Bank.FetchNextPurchasableBankTabData, bt)
+				if ok2 and type(d) == "table" then cost = d.tabCost end
+			end
+			return { cost = cost or 0, how = "tab", type = bt }
+		end
+	end
+end
+
+local function Coins(c)
+	if GetCoinTextureString then return GetCoinTextureString(c) end
+	return format("%dg %ds %dc", floor(c / 10000), floor(c / 100) % 100, c % 100)
+end
+
+StaticPopupDialogs = StaticPopupDialogs or {}
+StaticPopupDialogs["OPTIX_BUY_BANK_SLOT"] = {
+	text = "Buy another bank slot for %s?",
+	button1 = YES or "Yes", button2 = NO or "No",
+	OnAccept = function()
+		local info = B.BankBuyInfo()
+		if not info then return end
+		if info.how == "slot" and PurchaseSlot then PurchaseSlot()
+		elseif info.how == "tab" and C_Bank and C_Bank.PurchaseBankTab then C_Bank.PurchaseBankTab(info.type) end
+		C_Timer.After(0.5, function() B.Refresh() end)
+	end,
+	timeout = 0, whileDead = true, hideOnEscape = true,
+}
+
+function B.BuyButton(win)
+	if win.buyButton then return win.buyButton end
+	local b = CreateFrame("Button", nil, win.bagRow)
+	b:SetSize(26, 26)
+	local well = K:Round(b, "BACKGROUND", "Fill8", C.well[1], C.well[2], C.well[3], 0.85, -7)
+	well:SetAllPoints()
+	b.edge = K:Round(b, "OVERLAY", "Edge8", A[1], A[2], A[3], 0.45, 6)
+	b.edge:SetAllPoints()
+	b.plus = K:Text(b, "semi", 18, A)
+	b.plus:SetPoint("CENTER", 0, 1)
+	b.plus:SetText("+")
+	b:SetScript("OnEnter", function(s)
+		s.edge:SetVertexColor(A[1], A[2], A[3], 0.9)
+		GameTooltip:SetOwner(s, "ANCHOR_TOP")
+		GameTooltip:SetText("Buy another bank slot", 1, 1, 1)
+		if s.cost and s.cost > 0 then GameTooltip:AddLine("Costs " .. Coins(s.cost), C.muted[1], C.muted[2], C.muted[3]) end
+		GameTooltip:AddLine("Click to buy it (you'll be asked first).", C.muted[1], C.muted[2], C.muted[3])
+		GameTooltip:Show()
+	end)
+	b:SetScript("OnLeave", function(s)
+		s.edge:SetVertexColor(A[1], A[2], A[3], 0.45)
+		GameTooltip:Hide()
+	end)
+	b:SetScript("OnClick", function(s)
+		local info = B.BankBuyInfo()
+		if not info then return end
+		if GetMoney and info.cost > GetMoney() then
+			print("|cff5cabffOptix Bags:|r you need " .. Coins(info.cost) .. " to buy the next bank slot.")
+			return
+		end
+		StaticPopup_Show("OPTIX_BUY_BANK_SLOT", Coins(info.cost))
+	end)
+	win.buyButton = b
+	return b
 end
 
 -- dim what doesn't match the search, or isn't in the bag being pointed at
