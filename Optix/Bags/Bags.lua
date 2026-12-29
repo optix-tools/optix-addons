@@ -104,10 +104,11 @@ local function QuestItem(bag, slot)
 end
 local function BagInv(bag)
 	if bag == BACKPACK or bag == BANK or (KEYRING and bag == KEYRING) then return nil end
-	if TABS and IsBank(bag) then return nil end          -- (bank tabs aren't bags you hold)
 	local f = CC.ContainerIDToInventoryID or ContainerIDToInventoryID
 	if not f then return nil end
+	-- bank slots: real bag slots on clients that have them (the game says which); true bank tabs aren't
 	local ok, id = pcall(f, bag)
+	if TABS and IsBank(bag) and not (ok and type(id) == "number" and id > 0) then return nil end
 	return ok and id or nil
 end
 
@@ -910,7 +911,13 @@ function B.BagRow(win)
 	for _, bag in ipairs(all) do
 		local n = live and NumSlots(bag) or (data[bag] and data[bag].size or 0)
 		local isTab = TABS and IsBank(bag)
-		if n > 0 or (not isTab and bag ~= KEYRING) then list[#list + 1] = bag end
+		-- a bought bank bag slot with no bag in it yet still shows, so a bag can be dropped in
+		local bought = false
+		if isTab and live and bag ~= BANK and GetNumBankSlots and BagInv(bag) then
+			local ok, num = pcall(GetNumBankSlots)
+			bought = ok and type(num) == "number" and (bag - FIRSTBANK) <= num
+		end
+		if n > 0 or bought or (not isTab and bag ~= KEYRING) then list[#list + 1] = bag end
 	end
 	for i, bag in ipairs(list) do
 		local b = BagButton(win, i)
@@ -920,9 +927,11 @@ function B.BagRow(win)
 		local tex
 		if bag == BACKPACK then tex = "Interface\\Buttons\\Button-Backpack-Up"
 		elseif KEYRING and bag == KEYRING then tex = "Interface\\Icons\\INV_Misc_Key_14"
-		elseif TABS and IsBank(bag) and bag ~= BANK then tex = "Interface\\Icons\\INV_Misc_Bag_08"
 		elseif bag == BANK then tex = "Interface\\Icons\\INV_Box_04"   -- (the bank's own slots, not a bag)
-		elseif live and b.inv then tex = GetInventoryItemTexture("player", b.inv); b.link = GetInventoryItemLink("player", b.inv)
+		elseif live and b.inv then
+			-- a real bag slot (bank ones too): the bag in it, or the empty bag-slot picture
+			tex = GetInventoryItemTexture("player", b.inv); b.link = GetInventoryItemLink("player", b.inv)
+		elseif TABS and IsBank(bag) then tex = "Interface\\Icons\\INV_Misc_Bag_08"
 		else tex = data[bag] and data[bag].icon; b.link = data[bag] and data[bag].link end
 		b.icon:SetTexture(tex or "Interface\\PaperDoll\\UI-PaperDoll-Slot-Bag")
 		B.PaintBag(b)
