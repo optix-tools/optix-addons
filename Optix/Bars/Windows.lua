@@ -163,7 +163,7 @@ end
 ---------------------------------------------------------------------------
 -- the art layers of a frame: background and border always; big artwork too (parchment,
 -- book pages, class backdrops), never talent branches and arrows or anything small
-local KEEP = { "Branch", "Arrow", "Icon", "icon", "Highlight", "Glow", "Flash", "Shine", "Cooldown", "Check", "Fill", "Flare", "Portrait", "TaxiMap", "RouteMap" }
+local KEEP = { "Branch", "Arrow", "Icon", "icon", "Highlight", "Glow", "Flash", "Shine", "Cooldown", "Check", "Fill", "Flare", "Portrait", "TaxiMap", "RouteMap", "TaxiRoute" }
 local function KeyOf(r)
 	if r.optixKey == nil then
 		r.optixKey = false
@@ -1633,7 +1633,7 @@ end
 function WS.TaxiMap()
 	local f = _G.TaxiFrame
 	if not f then return end
-	for _, m in ipairs({ _G.TaxiMap, f.TaxiMap, f.Map }) do
+	for _, m in ipairs({ f.InsetBg, _G.TaxiMap, f.TaxiMap, f.Map }) do
 		if IsTex(m) then
 			m.optix = true
 			m.optixKeep = true
@@ -1644,6 +1644,13 @@ function WS.TaxiMap()
 	end
 	local r = _G.TaxiRouteMap
 	if r and r.SetFrameLevel then r:SetFrameLevel(f:GetFrameLevel() + 2) end
+	-- the lines showing a flight's route
+	for i = 1, 64 do
+		local t = _G["TaxiRoute" .. i]
+		if not t then break end
+		t.optix, t.optixKeep = true, true
+		t:SetAlpha(1)
+	end
 end
 function WS.RaidManager()
 	local f = _G.CompactRaidFrameManager

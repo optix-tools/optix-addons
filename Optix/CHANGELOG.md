@@ -22,7 +22,7 @@
   - All the text in these windows uses the Optix fonts, and the game's gold text turns to the Optix text color. Numbers on icons (talent ranks, counts) keep their outline.
   - A window's search box and its filter arrow sit together under the close button, lined up with it.
   - `/optix debug` opens the bug report window again (same as `/optix bugs`); the aura diagnostics moved to `/optix debug auras`.
-  - The flight master's map keeps its continent picture inside the Optix window (it was being cleared away with the old frame art).
+  - The flight master's map keeps its continent picture inside the Optix window and its route lines (both were being cleared away with the old frame art).
   - The party and raid tools that slide out from the left edge: Optix panel, group and role filters as Optix chips, raid markers in gear-slot wells, the Unit/Ground tabs, dropdowns, chevrons, check boxes, and Leave buttons all in the Optix look.
   - Tabs widen to fit their names in the Optix font (no more "Guild B..."), and their words stay centered like the Optix chips: muted on the others, white on the open one.
   - The guild bank: its crest above the window comes off, its tab icons are lit blue when open (like the character window's), and its Info text sits in one well filling the page.
