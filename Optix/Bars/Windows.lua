@@ -745,7 +745,7 @@ end
 
 -- a check box: a small rounded well, the check in Optix blue
 local SkinCheck
-function SkinCheck(b)
+function SkinCheck(b, square)
 	if b.optixCheck then return end
 	b.optixCheck = true
 	local nt = b.GetNormalTexture and b:GetNormalTexture()
@@ -764,13 +764,28 @@ function SkinCheck(b)
 	-- a fixed small square, whatever size the game gives the button: dark when off, Optix blue with a
 	-- white check when on
 	local S = 14
-	local box = Mine(K:Round(b, "BACKGROUND", "Fill8", C.well[1], C.well[2], C.well[3], 0.9, -7))
-	box:SetSize(S, S)
-	box:SetPoint("CENTER", nt or b, "CENTER", 0, 0)
-	local edge = Mine(K:Round(b, "BORDER", "Edge8", C.edge[1], C.edge[2], C.edge[3], 0.45, 7))
-	edge:SetAllPoints(box)
+	local box, edge
+	if square then
+		-- plain squares (a 1-pixel edge under a fill), for check boxes in scrolling lists, where the
+		-- rounded art doesn't hold its shape
+		edge = Mine(b:CreateTexture(nil, "BACKGROUND", nil, -8))
+		edge:SetColorTexture(1, 1, 1, 1)
+		edge:SetSize(S, S)
+		edge:SetPoint("CENTER", b, "CENTER", 0, 0)
+		box = Mine(b:CreateTexture(nil, "BACKGROUND", nil, -7))
+		box:SetColorTexture(1, 1, 1, 1)
+		box:SetPoint("TOPLEFT", edge, "TOPLEFT", 1, -1)
+		box:SetPoint("BOTTOMRIGHT", edge, "BOTTOMRIGHT", -1, 1)
+	else
+		box = Mine(K:Round(b, "BACKGROUND", "Fill8", C.well[1], C.well[2], C.well[3], 0.9, -7))
+		box:SetSize(S, S)
+		box:SetPoint("CENTER", nt or b, "CENTER", 0, 0)
+		edge = Mine(K:Round(b, "BORDER", "Edge8", C.edge[1], C.edge[2], C.edge[3], 0.45, 7))
+		edge:SetAllPoints(box)
+	end
 	local ct = b.GetCheckedTexture and b:GetCheckedTexture()
-	if ct then
+	if ct and not ct.optixCheckMark then
+		ct.optixCheckMark = true
 		if ct.SetDesaturated then ct:SetDesaturated(true) end
 		ct:SetVertexColor(1, 1, 1)
 		ct:ClearAllPoints()
@@ -786,7 +801,7 @@ function SkinCheck(b)
 		else
 			box:SetVertexColor(C.well[1], C.well[2], C.well[3], 0.9)
 			if hot then edge:SetVertexColor(A[1], A[2], A[3], 0.8)
-			else edge:SetVertexColor(C.edge[1], C.edge[2], C.edge[3], 0.45) end
+			else edge:SetVertexColor(C.edge[1], C.edge[2], C.edge[3], square and 0.7 or 0.45) end
 		end
 	end
 	b.optixPaintCheck = paint
@@ -1308,6 +1323,7 @@ function Deep(f, depth)
 		if not f.optixTab and AnyAtlas(f, "dropdown") then
 			local w = Size(f)
 			Glyph(f, "down", w >= 50)
+			if WS.HookDropdown then WS.HookDropdown(f) end
 			if w < 50 and WS.cur then WS.cur.optixDrops = WS.cur.optixDrops or {}; WS.cur.optixDrops[f] = true end
 			for _, r in ipairs({ f:GetRegions() }) do if IsFS(r) then Ink(r) end end
 		elseif dir and not Label(f) then
@@ -2520,8 +2536,13 @@ function WS.LFG()
 		local function fix(o, d)
 			if not o or d > 3 or (o.IsForbidden and o:IsForbidden()) then return end
 			if o.GetObjectType and o:GetObjectType() == "CheckButton" then
+				if o.optixSquare then return end
+				o.optixSquare = true
+				for _, r in ipairs({ o:GetRegions() }) do if IsTex(r) and r.optix then r:Hide(); r.optixDead = true end end
 				o.optixCheck, o.optixIcon, o.optixSlot = nil, nil, nil
-				SkinCheck(o)
+				local ct = o.GetCheckedTexture and o:GetCheckedTexture()
+				if ct then ct.optixCheckMark = nil end
+				SkinCheck(o, true)
 				return
 			end
 			if o.GetChildren then for _, c in ipairs({ o:GetChildren() }) do fix(c, d + 1) end end
@@ -2783,7 +2804,6 @@ end
 function WS.StyleMenu(m)
 	if not m or (m.IsForbidden and m:IsForbidden()) then return end
 	if not m.optixMenu then
-		m.optixMenu = true
 		-- its own background art (a texture, or a NineSlice) goes; an Optix panel instead
 		if type(m.NineSlice) == "table" then Gone(m.NineSlice) end
 		for _, r in ipairs({ m:GetRegions() }) do if IsTex(r) and not r.optix then Gone(r) end end
@@ -2798,23 +2818,51 @@ function WS.StyleMenu(m)
 		local edge = K:Round(bg, "BORDER", "Edge8", A[1], A[2], A[3], 0.5, 0)
 		edge:SetAllPoints(bg); edge.optix = true
 		m.optixMenuBg = bg
+		m.optixMenu = true
 	end
 	MenuWalk(m, 0)
 end
+-- finds whichever menu is open (from the dropdown that opened it, or the menu system) and styles it;
+-- what it found goes to /optix debug's notes so a miss can be traced
+local function MenuNote(k, v)
+	_G.OptixDevDump = _G.OptixDevDump or {}
+	local d = _G.OptixDevDump["menus"]
+	if type(d) ~= "table" then d = {}; _G.OptixDevDump["menus"] = d end
+	d[k] = tostring(v)
+end
+local function StyleOpen(from)
+	local mgr = Menu and Menu.GetManager and select(2, pcall(Menu.GetManager))
+	local m = from and from.menu
+	if not m and type(mgr) == "table" and mgr.GetOpenMenu then m = select(2, pcall(mgr.GetOpenMenu, mgr)) end
+	MenuNote("last", (from and "dropdown" or "menu system") .. ": " .. (m and "menu found" or "no menu"))
+	if type(m) == "table" and m.GetRegions then
+		local ok, err = pcall(WS.StyleMenu, m)
+		if not ok then
+			MenuNote("error", err)
+			if K.NoteError then K:NoteError("Optix", "Menu styling: " .. tostring(err), debugstack and debugstack() or nil, "error") end
+		end
+	end
+end
+function WS.HookDropdown(f)
+	if f.optixMenuHook or (f.IsForbidden and f:IsForbidden()) then return end
+	f.optixMenuHook = true
+	local function later() C_Timer.After(0, function() StyleOpen(f) end); C_Timer.After(0.05, function() StyleOpen(f) end) end
+	if type(f.OnMenuOpened) == "function" then hooksecurefunc(f, "OnMenuOpened", later) end
+	f:HookScript("OnMouseDown", later)
+end
 function WS.Menus()
-	if WS.menusHooked or not (Menu and Menu.GetManager) then return end
+	if WS.menusHooked or not (Menu and Menu.GetManager) then MenuNote("manager", Menu and "no GetManager" or "no Menu"); return end
 	local ok, mgr = pcall(Menu.GetManager)
-	if not ok or type(mgr) ~= "table" then return end
+	if not ok or type(mgr) ~= "table" then MenuNote("manager", "GetManager failed"); return end
 	WS.menusHooked = true
 	local function after()
-		C_Timer.After(0, function()
-			local m = mgr.GetOpenMenu and mgr:GetOpenMenu()
-			if m then pcall(WS.StyleMenu, m) end
-		end)
+		C_Timer.After(0, function() StyleOpen(nil) end)
 	end
+	local hooked = {}
 	for _, fn in ipairs({ "OpenMenu", "OpenContextMenu", "OpenSubmenu" }) do
-		if type(mgr[fn]) == "function" then hooksecurefunc(mgr, fn, after) end
+		if type(mgr[fn]) == "function" then hooksecurefunc(mgr, fn, after); hooked[#hooked + 1] = fn end
 	end
+	MenuNote("manager", "hooked " .. table.concat(hooked, ", "))
 end
 
 -- the flight master's map: its picture is a plain texture the game swaps per continent, so it's kept
