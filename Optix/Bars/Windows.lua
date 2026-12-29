@@ -1470,6 +1470,7 @@ function WS.Pass(f)
 		PaintTabs(f)
 		if f == _G.TaxiFrame then WS.TaxiMap() end
 		if f == _G.LootFrame then WS.LootWindow() end
+		if f == _G.TradeFrame then WS.Trade() end
 	end)
 	WS.cur = nil
 	pcall(Header, f)
@@ -1790,6 +1791,83 @@ function WS.LootWindow()
 				if IsFS(row.QualityText) then SetF(row.QualityText, "semi", 10) end
 				if IsFS(row.Text) then SetF(row.Text, "med", 13) end
 			end
+		end
+	end
+end
+
+-- the trade window: the accepted glow as a soft green Optix card, the money boxes as Optix wells,
+-- and the item names in the Optix font
+local function TradeWell(holder, anchor, inset)
+	if not holder or holder.optixTradeWell then return end
+	holder.optixTradeWell = true
+	anchor = anchor or holder
+	inset = inset or 0
+	local w = Mine(K:Round(holder, "BACKGROUND", "Fill8", C.well[1], C.well[2], C.well[3], 0.85, -7))
+	w:SetPoint("TOPLEFT", anchor, "TOPLEFT", -inset, inset)
+	w:SetPoint("BOTTOMRIGHT", anchor, "BOTTOMRIGHT", inset, -inset)
+	local e = Mine(K:Round(holder, "BORDER", "Edge8", C.edge[1], C.edge[2], C.edge[3], 0.22, 7))
+	e:SetAllPoints(w)
+end
+local function CoinOrIcon(r)
+	local t = TexFile(r)
+	if type(t) == "string" and t:lower():find("money") then return true end
+	local a = Atlas(r)
+	if a and a:lower():find("coin") then return true end
+	local w, h = Size(r)
+	return w > 0 and w <= 16 and math.abs(w - h) <= 2
+end
+function WS.Trade()
+	local f = _G.TradeFrame
+	if not f then return end
+	-- the accepted glow
+	for _, n in ipairs({ "TradeHighlightPlayer", "TradeHighlightRecipient", "TradeHighlightPlayerEnchant", "TradeHighlightRecipientEnchant" }) do
+		local h = _G[n]
+		if h and not h.optixGlow then
+			h.optixGlow = true
+			for _, r in ipairs({ h:GetRegions() }) do if IsTex(r) and not r.optix then Gone(r) end end
+			local fill = Mine(K:Round(h, "BACKGROUND", "Fill8", 0.30, 0.85, 0.45, 0.10, -6))
+			fill:SetAllPoints()
+			local edge = Mine(K:Round(h, "BORDER", "Edge8", 0.35, 0.9, 0.5, 0.6, 7))
+			edge:SetAllPoints()
+		end
+	end
+	-- your money: the gold, silver, and copper boxes
+	for _, n in ipairs({ "TradePlayerInputMoneyFrameGold", "TradePlayerInputMoneyFrameSilver", "TradePlayerInputMoneyFrameCopper" }) do
+		local eb = _G[n]
+		if eb and not eb.optixMoney then
+			eb.optixMoney = true
+			for _, r in ipairs({ eb:GetRegions() }) do
+				if IsTex(r) and not r.optix and not CoinOrIcon(r) then Gone(r) end
+			end
+			TradeWell(eb, eb, 2)
+			if eb.GetFontObject then
+				local fs = eb
+				pcall(K.SetFont, fs, "med", 12)
+			end
+		end
+	end
+	-- their money: the box behind it
+	local bg = _G.TradeRecipientMoneyBg
+	if bg and not bg.optixMoney then
+		bg.optixMoney = true
+		if IsTex(bg) then
+			Gone(bg)
+			TradeWell(bg:GetParent() or f, bg)
+		else
+			for _, r in ipairs({ bg:GetRegions() }) do if IsTex(r) and not r.optix then Gone(r) end end
+			TradeWell(bg)
+		end
+	end
+	for _, n in ipairs({ "TradeRecipientMoneyBgLeft", "TradeRecipientMoneyBgMiddle", "TradeRecipientMoneyBgRight" }) do Gone(_G[n]) end
+	-- item names
+	for i = 1, 7 do
+		for _, who in ipairs({ "Player", "Recipient" }) do
+			local name = _G["Trade" .. who .. "Item" .. i .. "Name"]
+			if IsFS(name) and not name.optixTradeFont then
+				name.optixTradeFont = true
+				SetF(name, "med", 12)
+			end
+			Gone(_G["Trade" .. who .. "Item" .. i .. "NameFrame"])
 		end
 	end
 end

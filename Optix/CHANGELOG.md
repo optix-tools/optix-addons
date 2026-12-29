@@ -1,3 +1,8 @@
+## [3.2.2] - 2026-12-28
+
+### Added
+- The trade window: the accepted glow is a soft green Optix card, the gold, silver, and copper boxes and the other player's money are Optix wells, and item names use the Optix font.
+
 ## [3.2.1] - 2026-12-28
 
 ### Added
