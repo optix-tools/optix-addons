@@ -1917,6 +1917,18 @@ function WS.LootWindow()
 		bg:SetAllPoints()
 		local edge = Mine(K:Round(row, "BORDER", "Edge8", C.edge[1], C.edge[2], C.edge[3], 0.18, 7))
 		edge:SetAllPoints()
+		-- the game recolors every texture on a card (at full white) as it reuses cards; the Optix card's
+		-- own colors are put straight back
+		local function hold(t, r, g, b2, a)
+			hooksecurefunc(t, "SetVertexColor", function(s)
+				if s.optixHolding then return end
+				s.optixHolding = true
+				s:SetVertexColor(r, g, b2, a)
+				s.optixHolding = false
+			end)
+		end
+		hold(bg, 1, 1, 1, 0.04)
+		hold(edge, C.edge[1], C.edge[2], C.edge[3], 0.18)
 		if IsFS(row.QualityText) then SetF(row.QualityText, "semi", 10) end
 		if IsFS(row.Text) then SetF(row.Text, "med", 13) end
 	end
