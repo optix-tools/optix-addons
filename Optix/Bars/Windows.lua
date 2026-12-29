@@ -747,6 +747,8 @@ end
 local SkinCheck
 function SkinCheck(b, square)
 	if b.optixCheck then return end
+	local bw = select(1, Size(b))
+	if bw and bw > 40 then return end
 	b.optixCheck = true
 	local nt = b.GetNormalTexture and b:GetNormalTexture()
 	for _, fn in ipairs({ "GetNormalTexture", "GetPushedTexture", "GetHighlightTexture", "GetDisabledTexture" }) do
@@ -2761,6 +2763,10 @@ function WS.Legacy()
 	local f = _G.LegacySystemFrame
 	if not f then return end
 	if type(f.PortraitContainer) == "table" then Gone(f.PortraitContainer) end
+	-- the side tabs sit outside the window, so the walk doesn't reach them
+	for _, k in ipairs({ "LegacyRewardTrackTab", "LegacyChallengeTab", "LegacyTreeTab" }) do
+		if type(f[k]) == "table" then pcall(WS.SideTab, f[k]) end
+	end
 	LegWalk(f, 0)
 	-- the lists make their rows as you scroll: each styled as it's made
 	local function hookBox(box)
@@ -2788,11 +2794,36 @@ local function MenuWalk(o, depth)
 				if al:find("common%-dropdown%-bg") or al:find("^common%-dropdown%-") and (al:find("border") or al:find("bg")) then
 					Gone(r)
 				elseif al:find("ticksquare") or al:find("tickradial") then
-					if r.SetDesaturated then r:SetDesaturated(true) end
-					r:SetVertexColor(0.62, 0.74, 0.92, 0.85)
-				elseif al:find("radialtick") or al:find("checkmark") then
+					-- the game's round or square box becomes an Optix one: a gray ring (or square) on a dark well
+					Gone(r)
+					local host = r:GetParent()
+					if host and not host.optixTick then
+						local round = al:find("radial") ~= nil
+						local well = Mine(host:CreateTexture(nil, "ARTWORK", nil, -2))
+						local edge = Mine(host:CreateTexture(nil, "ARTWORK", nil, -1))
+						if round then
+							well:SetTexture("Interface\\AddOns\\Optix\\Kit\\Circle.tga")
+							well:SetVertexColor(C.well[1], C.well[2], C.well[3], 0.95)
+							edge:SetTexture("Interface\\AddOns\\Optix\\Kit\\Ring.tga")
+							edge:SetVertexColor(C.edge[1], C.edge[2], C.edge[3], 0.8)
+							well:SetSize(13, 13); edge:SetSize(14, 14)
+						else
+							edge:SetColorTexture(C.edge[1], C.edge[2], C.edge[3], 0.7); edge:SetSize(13, 13)
+							well:SetColorTexture(C.well[1], C.well[2], C.well[3], 1); well:SetSize(11, 11)
+						end
+						edge:SetPoint("CENTER", r, "CENTER", 0, 0)
+						well:SetPoint("CENTER", r, "CENTER", 0, 0)
+						host.optixTick = true
+					end
+				elseif al:find("radialtick") or al:find("checkmark") or al:find("tick") then
+					-- the mark on the picked one: Optix blue
 					if r.SetDesaturated then r:SetDesaturated(true) end
 					r:SetVertexColor(A[1] + 0.2, A[2] + 0.2, A[3] + 0.1, 1)
+					r:SetDrawLayer("OVERLAY", 7)
+				elseif TexFile(r) == 136810 and not r.optixHL then
+					-- the gold row glow on hover: a soft Optix blue
+					r.optixHL = true
+					r:SetColorTexture(A[1], A[2], A[3], 0.22)
 				end
 			elseif IsFS(r) then
 				WS.Lift(r)

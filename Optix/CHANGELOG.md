@@ -7,9 +7,10 @@
   - **Reward track:** each reward on a card with its icon in a gear-slot well.
   - **Legacy Tree:** the rings in navy (blue when picked), and each trait's border in Optix colors: green when learned, blue when you can take it, gray when it's locked.
   - The Legacy Points bars as the smooth blue Optix bar, and the gold text in Optix white.
-- **Dropdown menus in the Optix look:** the menu a dropdown opens (like the group finder's playstyle list) is an Optix panel instead of the gold-edged frame, with Optix-colored radio buttons and checks and Optix white text.
+- **Dropdown menus in the Optix look:** the menu a dropdown opens (like the group finder's playstyle list) is an Optix panel instead of the gold-edged frame. Its choices use Optix round and square boxes with a blue mark on the picked one, the row under your mouse glows soft blue instead of gold, and the text is Optix white.
 
 ### Fixed
+- The Legacy window's side tabs have the same navy outline as every other window's side tabs, and the Legacy Tree's three choices on the left keep their pictures.
 - Group finder: the check boxes in the dungeon list are proper Optix check boxes (a small square, blue with a white check when picked) instead of tall dark boxes.
 
 ## [3.2.3] - 2026-12-29
