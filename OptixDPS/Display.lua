@@ -72,6 +72,8 @@ function Display:Create()
 		DPS.db.boxPoint = { p, rp, x, y }
 	end)
 	f:SetScript("OnEnter", function(s)
+		-- (not in combat: the tooltip would sit over the fight)
+		if InCombatLockdown() or UnitAffectingCombat("player") then return end
 		local q = Display.queue
 		GameTooltip:SetOwner(s, "ANCHOR_TOP")
 		GameTooltip:SetText("Optix DPS")
@@ -119,7 +121,7 @@ function Display:Create()
 		c.edge = Border(c, 1, 0.45, 0.25, 1, 1)
 		c:EnableMouse(true)
 		c:SetScript("OnEnter", function(s)
-			if not s.text then return end
+			if not s.text or InCombatLockdown() or UnitAffectingCombat("player") then return end
 			GameTooltip:SetOwner(s, "ANCHOR_TOP")
 			GameTooltip:SetText(s.title or "Check")
 			GameTooltip:AddLine(s.text, 0.85, 0.88, 0.92, true)

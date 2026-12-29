@@ -1,5 +1,10 @@
 # Optix DPS Changelog
 
+## [1.1.2] - 2026-12-29
+
+### Changed
+- **No tooltip in combat.** Pointing at the suggestion box (or its warning marks) during a fight no longer opens the tooltip over the action. Out of combat it still explains the suggestions.
+
 ## [1.1.1] - 2026-12-29
 
 ### Changed
