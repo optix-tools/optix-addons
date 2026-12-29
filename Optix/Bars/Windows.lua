@@ -1831,24 +1831,48 @@ function WS.Trade()
 			edge:SetAllPoints()
 		end
 	end
-	-- your money: the gold, silver, and copper boxes
-	for _, n in ipairs({ "TradePlayerInputMoneyFrameGold", "TradePlayerInputMoneyFrameSilver", "TradePlayerInputMoneyFrameCopper" }) do
-		local eb = _G[n]
-		if eb and not eb.optixMoney then
-			eb.optixMoney = true
-			for _, r in ipairs({ eb:GetRegions() }) do
+	-- the money boxes, found by what they are (any typing box, and the box behind the other player's
+	-- money), skipping the game's protected pieces
+	local function moneyWalk(o, depth)
+		if depth > 6 or not o or (o.IsForbidden and o:IsForbidden()) then return end
+		local t = o.GetObjectType and o:GetObjectType()
+		local name = (o.GetName and o:GetName()) or ""
+		if t == "EditBox" and not o.optixMoney then
+			o.optixMoney = true
+			for _, r in ipairs({ o:GetRegions() }) do
 				if IsTex(r) and not r.optix and not CoinOrIcon(r) then Gone(r) end
 			end
-			TradeWell(eb, eb, 2)
-			if eb.GetFontObject then
-				local fs = eb
-				pcall(K.SetFont, fs, "med", 12)
+			TradeWell(o, o, 2)
+		elseif name:find("MoneyBg") or name:find("MoneyInset") then
+			if not o.optixMoney then
+				o.optixMoney = true
+				if IsTex(o) then
+					Gone(o)
+					TradeWell(o:GetParent() or f, o)
+				else
+					for _, r in ipairs({ o:GetRegions() }) do if IsTex(r) and not r.optix then Gone(r) end end
+					TradeWell(o)
+				end
+			end
+			return
+		end
+		if o.GetRegions and t ~= "EditBox" then
+			for _, r in ipairs({ o:GetRegions() }) do
+				local rn = (r.GetName and r:GetName()) or ""
+				if IsTex(r) and not r.optix and (rn:find("MoneyBg") or rn:find("MoneyInset")) and not r.optixMoney then
+					r.optixMoney = true
+					Gone(r)
+					TradeWell(o, r)
+				end
 			end
 		end
+		if o.GetChildren then
+			for _, c in ipairs({ o:GetChildren() }) do pcall(moneyWalk, c, depth + 1) end
+		end
 	end
-	-- their money: the box behind it
+	pcall(moneyWalk, f, 0)
 	local bg = _G.TradeRecipientMoneyBg
-	if bg and not bg.optixMoney then
+	if bg and not bg.optixMoney and not (bg.IsForbidden and bg:IsForbidden()) then
 		bg.optixMoney = true
 		if IsTex(bg) then
 			Gone(bg)

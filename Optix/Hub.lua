@@ -237,8 +237,15 @@ function root.DumpFrame(f, limit)
 		if not parent then return nil end
 		for k, v in pairs(parent) do if v == obj and type(k) == "string" then return k end end
 	end
-	local function walk(o, parent, depth)
+	local walk
+	local function walk1(o, parent, depth)
 		if n > limit or depth > 9 then return end
+		-- a protected piece (the game's own secure frames) can't be looked into: noted and skipped
+		if o.IsForbidden and o:IsForbidden() then
+			n = n + 1
+			out[#out + 1] = string.rep("  ", depth) .. "(protected piece)"
+			return
+		end
 		n = n + 1
 		local ok, w, h = pcall(function() return o:GetWidth(), o:GetHeight() end)
 		local line = string.rep("  ", depth) .. (o:GetObjectType() or "?") .. " " .. (o:GetName() or ("." .. (keyOf(parent, o) or "?")))
@@ -262,6 +269,10 @@ function root.DumpFrame(f, limit)
 		out[#out + 1] = line
 		if o.GetRegions then for _, r in ipairs({ o:GetRegions() }) do walk(r, o, depth + 1) end end
 		if o.GetChildren then for _, c in ipairs({ o:GetChildren() }) do walk(c, o, depth + 1) end end
+	end
+	function walk(o, parent, depth)
+		local ok, err = pcall(walk1, o, parent, depth)
+		if not ok then out[#out + 1] = string.rep("  ", depth) .. "(couldn't read: " .. tostring(err):sub(1, 80) .. ")" end
 	end
 	walk(f, nil, 0)
 	return out
