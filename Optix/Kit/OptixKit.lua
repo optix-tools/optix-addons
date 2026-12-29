@@ -1862,6 +1862,7 @@ function K:NoteError(addon, msg, stack, kind)
 		if e.msg == msg then
 			e.count = e.count + 1
 			e.last = Clock()
+			if stack then e.stack = stack end   -- the latest context
 			return
 		end
 	end
@@ -1903,7 +1904,30 @@ if not K.errHooked and seterrorhandler and geterrorhandler then
 	ev:SetScript("OnEvent", function(_, event, a1, a2)
 		if event == "ADDON_ACTION_BLOCKED" or event == "ADDON_ACTION_FORBIDDEN" then
 			if type(a1) == "string" and not secret(a1) and a1:match("^Optix") then
-				K:NoteError(a1, (event == "ADDON_ACTION_FORBIDDEN" and "Forbidden action: " or "Blocked action: ") .. tostring(a2), nil, "blocked")
+				-- what was going on when it happened: in combat or not, and which game windows were open
+				local ctx = {}
+				ctx[#ctx + 1] = "in combat: " .. tostring(InCombatLockdown and InCombatLockdown() and true or false)
+				if GetUIPanel then
+					for _, side in ipairs({ "left", "center", "right", "doublewide", "fullscreen" }) do
+						local ok, f = pcall(GetUIPanel, side)
+						if ok and f and f.GetName then ctx[#ctx + 1] = side .. ": " .. tostring(f:GetName()) end
+					end
+				end
+				local open = {}
+				for _, n in ipairs({ "GameMenuFrame", "SettingsPanel", "CharacterFrame", "PlayerSpellsFrame", "LFGParentFrame",
+					"DressUpFrame", "MailFrame", "TradeFrame", "LootFrame", "LegacySystemFrame", "CollectionsJournal",
+					"FriendsFrame", "CommunitiesFrame", "MerchantFrame", "BankFrame", "WorldMapFrame", "QuestLogFrame" }) do
+					local f = _G[n]
+					if f and f.IsShown and f:IsShown() then open[#open + 1] = n end
+				end
+				ctx[#ctx + 1] = "open: " .. (#open > 0 and table.concat(open, ", ") or "none")
+				if Menu and Menu.GetManager then
+					local ok, mgr = pcall(Menu.GetManager)
+					local m = ok and type(mgr) == "table" and mgr.GetOpenMenu and select(2, pcall(mgr.GetOpenMenu, mgr))
+					ctx[#ctx + 1] = "dropdown menu open: " .. tostring(m and true or false)
+				end
+				K:NoteError(a1, (event == "ADDON_ACTION_FORBIDDEN" and "Forbidden action: " or "Blocked action: ") .. tostring(a2),
+					table.concat(ctx, " | ") .. "\n" .. (debugstack and debugstack(2) or ""), "blocked")
 			end
 		elseif event == "ADDON_LOADED" and a1 == "Optix" then
 			-- what went wrong last session, kept by Optix (so a /reload doesn't lose it)
