@@ -768,16 +768,33 @@ function SkinCheck(b, square)
 	local S = 14
 	local box, edge
 	if square then
-		-- plain squares (a 1-pixel edge under a fill), for check boxes in scrolling lists, where the
-		-- rounded art doesn't hold its shape
-		edge = Mine(b:CreateTexture(nil, "BACKGROUND", nil, -8))
-		edge:SetColorTexture(1, 1, 1, 1)
-		edge:SetSize(S, S)
-		edge:SetPoint("CENTER", b, "CENTER", 0, 0)
+		-- plain flat squares for check boxes in scrolling lists, where the rounded art doesn't hold its
+		-- shape: a dark fill with an edge exactly one screen pixel wide on all four sides (pixel-snapped,
+		-- so every side is the same thickness wherever the row scrolls to)
+		local px = 1
+		if PixelUtil and PixelUtil.GetPixelToUIUnitFactor then
+			px = PixelUtil.GetPixelToUIUnitFactor() / math.max(0.01, b:GetEffectiveScale())
+		end
+		local size = math.floor(S / px + 0.5) * px
 		box = Mine(b:CreateTexture(nil, "BACKGROUND", nil, -7))
 		box:SetColorTexture(1, 1, 1, 1)
-		box:SetPoint("TOPLEFT", edge, "TOPLEFT", 1, -1)
-		box:SetPoint("BOTTOMRIGHT", edge, "BOTTOMRIGHT", -1, 1)
+		box:SetSize(size, size)
+		box:SetPoint("CENTER", b, "CENTER", 0, 0)
+		local sides = {}
+		for i, pts in ipairs({ { "TOPLEFT", "TOPRIGHT" }, { "BOTTOMLEFT", "BOTTOMRIGHT" }, { "TOPLEFT", "BOTTOMLEFT" }, { "TOPRIGHT", "BOTTOMRIGHT" } }) do
+			local l = Mine(b:CreateTexture(nil, "BORDER", nil, 7))
+			l:SetColorTexture(1, 1, 1, 1)
+			l:SetPoint(pts[1], box, pts[1], 0, 0)
+			l:SetPoint(pts[2], box, pts[2], 0, 0)
+			if i <= 2 then l:SetHeight(px) else l:SetWidth(px) end
+			for _, t in ipairs({ l, box }) do
+				if t.SetSnapToPixelGrid then t:SetSnapToPixelGrid(true) end
+				if t.SetTexelSnappingBias then t:SetTexelSnappingBias(0) end
+			end
+			sides[i] = l
+		end
+		-- one object that colors all four sides at once, so the paint code below stays the same
+		edge = { SetVertexColor = function(_, r, g, bb, a) for _, l in ipairs(sides) do l:SetVertexColor(r, g, bb, a) end end }
 	else
 		box = Mine(K:Round(b, "BACKGROUND", "Fill8", C.well[1], C.well[2], C.well[3], 0.9, -7))
 		box:SetSize(S, S)
@@ -2812,6 +2829,17 @@ function WS.Legacy()
 	find(f, 0)
 end
 
+-- the menu's own background art, repainted in place (the game won't let addons add art to its menus,
+-- and anything layered separately ends up over the choices): its gold turned Optix blue, its fill navy
+local function MenuBg(t)
+	if t.optixPainting then return end
+	t.optixPainting = true
+	t.optixKeep = true
+	t:SetAlpha(1)
+	if t.SetDesaturated then t:SetDesaturated(true) end
+	t:SetVertexColor(0.36, 0.52, 0.92, 1)
+	t.optixPainting = false
+end
 -- the game's dropdown menus (every dropdown opens one through the same menu system): the gold-edged
 -- frame becomes an Optix panel, radio buttons and check boxes turn Optix gray with blue marks, and the
 -- text is Optix white. Styled each time one opens, since their rows are made fresh.
@@ -2821,8 +2849,8 @@ local function MenuWalk(o, depth)
 		for _, r in ipairs({ o:GetRegions() }) do
 			if IsTex(r) and not r.optix then
 				local al = (Atlas(r) or ""):lower()
-				if al:find("common%-dropdown%-bg") or al:find("^common%-dropdown%-") and (al:find("border") or al:find("bg")) then
-					Gone(r)
+				if al:find("dropdown%-bg") then
+					MenuBg(r)
 				elseif al:find("ticksquare") or al:find("tickradial") then
 					-- the game's round or square box becomes an Optix one. The menu's rows are built by the
 					-- game's own system, which won't let addons add art to them, so the box's own texture is
@@ -2832,7 +2860,7 @@ local function MenuWalk(o, depth)
 						if t.optixPainting then return end
 						t.optixPainting = true
 						if round then
-							t:SetTexture("Interface\\AddOns\\Optix\\Kit\\Ring.tga")
+							t:SetTexture("Interface\\AddOns\\Optix\\Kit\\Ring.tga", nil, nil, "TRILINEAR")
 							t:SetVertexColor(C.edge[1] + 0.25, C.edge[2] + 0.25, C.edge[3] + 0.3, 0.9)
 						else
 							t:SetColorTexture(C.edge[1], C.edge[2], C.edge[3], 0.8)
@@ -2864,29 +2892,14 @@ local function MenuWalk(o, depth)
 end
 function WS.StyleMenu(m)
 	if not m or (m.IsForbidden and m:IsForbidden()) then return end
-	if not m.optixMenu then
-		-- its own background art (a texture, or a NineSlice) goes; an Optix panel instead
-		if type(m.NineSlice) == "table" then Gone(m.NineSlice) end
-		for _, r in ipairs({ m:GetRegions() }) do if IsTex(r) and not r.optix then Gone(r) end end
-		-- the panel is its own frame just under the menu (the game won't let addons add art to the menu
-		-- itself); its level is set again every time the menu opens, so the rows always stay on top
-		local bg = CreateFrame("Frame", nil, m)
-		bg:SetPoint("TOPLEFT", m, "TOPLEFT", 0, 0)
-		bg:SetPoint("BOTTOMRIGHT", m, "BOTTOMRIGHT", 0, 0)
-		bg.optix = true
-		local fill = K:Round(bg, "BACKGROUND", "Fill8", 0.03, 0.05, 0.11, 0.97, -8)
-		fill:SetAllPoints(bg); fill.optix = true
-		local edge = K:Round(bg, "BORDER", "Edge8", A[1], A[2], A[3], 0.5, 0)
-		edge:SetAllPoints(bg); edge.optix = true
-		m.optixMenuBg = bg
-		m.optixMenu = true
-	end
-	if m.optixMenuBg then
-		m.optixMenuBg:SetFrameStrata(m:GetFrameStrata())
-		m.optixMenuBg:SetFrameLevel(math.max(0, m:GetFrameLevel() - 1))
-		local lv = m.optixMenuBg:GetFrameLevel()
-		for _, c in ipairs({ m:GetChildren() }) do
-			if c ~= m.optixMenuBg and c.GetFrameLevel and c:GetFrameLevel() <= lv then pcall(c.SetFrameLevel, c, lv + 1) end
+	for _, r in ipairs({ m:GetRegions() }) do
+		if IsTex(r) and ((Atlas(r) or ""):lower()):find("dropdown%-bg") then
+			if not r.optixMenuBg then
+				r.optixMenuBg = true
+				hooksecurefunc(r, "SetAtlas", MenuBg)
+				hooksecurefunc(r, "SetVertexColor", function(t) if not t.optixPainting then MenuBg(t) end end)
+			end
+			MenuBg(r)
 		end
 	end
 	MenuWalk(m, 0)
