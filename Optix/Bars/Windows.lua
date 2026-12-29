@@ -1177,6 +1177,8 @@ function WS.SideTab(f, black)
 	for _, k in ipairs({ "Background", "Icon", "SelectedTexture", "TabGlow", "HighlightTexture" }) do
 		if IsTex(f[k]) then
 			f[k].optix = true
+			-- kept even if a window-wide pass already turned it off
+			if k ~= "TabGlow" then f[k].optixKeep = true end
 			if k ~= "TabGlow" then f[k]:SetAlpha(1) end
 		end
 	end
@@ -2768,6 +2770,34 @@ function WS.Legacy()
 		if type(f[k]) == "table" then pcall(WS.SideTab, f[k]) end
 	end
 	LegWalk(f, 0)
+	-- the search box sits clear of the close button: moved left by however much they'd overlap
+	local cb = _G.LegacySystemFrameCloseButton
+	local function clear(box)
+		if not (box and cb) or box.optixMoving or InCombatLockdown() then return end
+		local r, l = box:GetRight(), cb:GetLeft()
+		if not (r and l) then return end
+		local over = r - (l - 10)
+		if over <= 0.5 then return end
+		local p, rel, rp, x, y = box:GetPoint(1)
+		if not p then return end
+		box.optixMoving = true
+		box:SetPoint(p, rel, rp, (x or 0) - over, y or 0)
+		box.optixMoving = false
+	end
+	local function findBox(o, depth)
+		if not o or depth > 5 or (o.IsForbidden and o:IsForbidden()) then return end
+		if type(o.SearchBox) == "table" and o.SearchBox.GetRight then
+			local box = o.SearchBox
+			if not box.optixClear then
+				box.optixClear = true
+				hooksecurefunc(box, "SetPoint", function(b) C_Timer.After(0, function() clear(b) end) end)
+				box:HookScript("OnShow", function(b) C_Timer.After(0, function() clear(b) end) end)
+			end
+			clear(box)
+		end
+		if o.GetChildren then for _, c in ipairs({ o:GetChildren() }) do findBox(c, depth + 1) end end
+	end
+	findBox(f, 0)
 	-- the lists make their rows as you scroll: each styled as it's made
 	local function hookBox(box)
 		if not box or box.optixLegHook or not (ScrollUtil and ScrollUtil.AddAcquiredFrameCallback) then return end
