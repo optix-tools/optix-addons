@@ -89,18 +89,39 @@ end
 ---------------------------------------------------------------------------
 -- Creation
 ---------------------------------------------------------------------------
+-- Each Optix button hands its click to the game's own button through the game's secure click
+-- (a "click" action): the game's button runs its own code, untouched. The game's buttons stay
+-- where the game keeps them (hidden); Optix never moves or re-parents them. (It used to lay
+-- them over its own buttons, and a game button sitting on an Optix-made parent made the game's
+-- own code read Optix's frame: windows opened that way carried Optix's mark, which later blocked
+-- the Escape menu and flooded errors from the character window's bars in combat.)
 local function ForwardButton(bar, i, kind, delegate)
-	local b = CreateFrame("Button", bar:GetName() .. "Button" .. i, bar)
+	local b = CreateFrame("Button", bar:GetName() .. "Button" .. i, bar, "SecureActionButtonTemplate")
 	b.kind, b.optixBar, b.delegate = kind, bar, delegate
-	b.origParent = delegate:GetParent()
-	b:EnableMouse(false)   -- the adopted Blizzard button on top takes the mouse
+	b:RegisterForClicks("LeftButtonUp", "RightButtonUp")
+	b:SetAttribute("type", "click")
+	b:SetAttribute("clickbutton", delegate)
+	b:EnableMouse(true)
 	ns:StyleButtonBase(b)
 	b.Icon:SetTexCoord(0.08, 0.92, 0.08, 0.92)
-	-- mirror hover / press feedback from the Blizzard button onto ours
-	delegate:HookScript("OnEnter", function() b.Hover:Show() end)
-	delegate:HookScript("OnLeave", function() b.Hover:Hide() end)
-	delegate:HookScript("OnMouseDown", function() b.Pushed:Show() end)
-	delegate:HookScript("OnMouseUp", function() b.Pushed:Hide() end)
+	b:HookScript("OnEnter", function(s)
+		s.Hover:Show()
+		GameTooltip:SetOwner(s, "ANCHOR_TOP")
+		GameTooltip:SetText(s.label or "", 1, 1, 1)
+		GameTooltip:Show()
+	end)
+	b:HookScript("OnLeave", function(s) s.Hover:Hide(); GameTooltip:Hide() end)
+	b:HookScript("OnMouseDown", function(s) s.Pushed:Show() end)
+	b:HookScript("OnMouseUp", function(s) s.Pushed:Hide() end)
+	if kind == "bag" then
+		-- drop a bag on a bag slot to put it on (the game's own call, which addons may use)
+		b:SetScript("OnReceiveDrag", function(s)
+			if InCombatLockdown() or not s.bagID or s.bagID == 0 then return end
+			local f = (C_Container and C_Container.ContainerIDToInventoryID) or ContainerIDToInventoryID
+			local ok, inv = pcall(f, s.bagID)
+			if ok and inv and PutItemInBag then PutItemInBag(inv) end
+		end)
+	end
 	return b
 end
 
@@ -205,6 +226,7 @@ local function Visible(f)
 end
 
 function ns:Adopt(b)
+	do return true end   -- (no longer: see ForwardButton)
 	local d = b.delegate
 	if not d or InCombatLockdown() then return false end
 	if d:GetParent() == b then
@@ -244,6 +266,7 @@ end
 
 -- Hands a Blizzard button back (when you hide that slot in settings).
 function ns:Release(b)
+	do return end   -- (no longer: see ForwardButton)
 	local d = b.delegate
 	if not d or d:GetParent() ~= b or InCombatLockdown() then return end
 	local parent = b.origParent or UIParent
@@ -264,6 +287,7 @@ function ns:Release(b)
 end
 
 function ns:SyncAdoption(bar, placed)
+	do return end   -- (the game's buttons are no longer moved, so there's nothing to hand back)
 	if bar.def.kind ~= "micro" and bar.def.kind ~= "bags" then return end
 	for _, b in ipairs(bar.buttons) do
 		if not placed[b] then self:Release(b) end
