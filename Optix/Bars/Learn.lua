@@ -296,6 +296,16 @@ local function LearnFromMeter(counted, tries, seconds)
 	local sum = 0
 	for _, v in pairs(totals) do sum = sum + v end
 	report.dps = TeachDPS(sum, seconds)
+	-- the fight's damage by spell, into the fight record (read with the DoT record afterwards)
+	if ns.Record then
+		local parts = {}
+		for name, v in pairs(totals) do parts[#parts + 1] = { name, v } end
+		table.sort(parts, function(x, y) return x[2] > y[2] end)
+		local txt = {}
+		for _, p in ipairs(parts) do txt[#txt + 1] = format("%s %d", p[1], floor(p[2] + 0.5)) end
+		pcall(ns.Record, ns, format("fight end: %s s, total %d, %s dps | %s", seconds and format("%.1f", seconds) or "?",
+			floor(sum + 0.5), seconds and seconds > 0 and format("%.0f", sum / seconds) or "?", table.concat(txt, ", ")), true)
+	end
 	report.seconds = seconds
 	for name, t in pairs(counted) do
 		local dmg = totals[name]
@@ -339,6 +349,7 @@ ev:SetScript("OnEvent", function(_, event, ...)
 		local ok = pcall(L.OnUnitCombat, L, ...)
 	elseif event == "PLAYER_REGEN_DISABLED" then
 		L.fightStart = GetTime()
+		if ns.Record then pcall(ns.Record, ns, "fight start", true) end
 	elseif event == "PLAYER_REGEN_ENABLED" then
 		EndFight()
 	end

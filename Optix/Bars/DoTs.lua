@@ -192,8 +192,8 @@ end
 -- settings when you /reload or log out) so a fight can be looked at afterwards: /optix debug dots
 -- shows the switch. It records only in combat, and only what Optix already sees.
 local LOG_MAX = 800
-function ns:Record(line)
-	if not (InCombatLockdown() or Bool(UnitAffectingCombat, "player")) and not self.traceUntil then return end
+function ns:Record(line, always)
+	if not always and not (InCombatLockdown() or Bool(UnitAffectingCombat, "player")) and not self.traceUntil then return end
 	_G.OptixDevDump = _G.OptixDevDump or {}
 	local log = _G.OptixDevDump["dot log"]
 	if type(log) ~= "table" then log = {}; _G.OptixDevDump["dot log"] = log end
