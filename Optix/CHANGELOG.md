@@ -3,6 +3,8 @@
 ### Added
 - The trade window: the accepted glow is a soft green Optix card, the other player's money sits in an Optix well, and item names use the Optix font. The top matches every other Optix window ("Trade" as the title, no portrait), and like the game's own trade window, each player gets a panel of their own: their name on a header bar, their money, and a bar beside each item slot for the item's name. The other player's panel is a shade lighter, and their money reads "No money offered" until they put some in.
 
+- The mailbox: each mail in the inbox is a whole row you can click anywhere on, with a card that lights blue on hover. The message (writing one or reading one) sits in a darker box like any mail client, clicking anywhere in it starts typing, attachment slots use the gear-slot look, and an open mail's attachments get their own area. Labels and the subject are in Optix white instead of gold.
+
 ### Fixed
 - Window styling skips the game's protected pieces instead of stopping at them, so the whole trade window gets the Optix look. Your own gold, silver, and copper boxes are protected by the game and keep its look.
 - `/optix dump` and the automatic window notes skip the game's protected pieces instead of stopping at the first one.

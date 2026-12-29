@@ -1473,6 +1473,7 @@ function WS.Pass(f)
 		if f == _G.TaxiFrame then WS.TaxiMap() end
 		if f == _G.LootFrame then WS.LootWindow() end
 		if f == _G.TradeFrame then WS.Trade() end
+		if f == _G.MailFrame or f == _G.OpenMailFrame then WS.Mail() end
 	end)
 	WS.cur = nil
 	pcall(Header, f)
@@ -2072,6 +2073,103 @@ function WS.Trade()
 			Gone(_G["Trade" .. who .. "Item" .. i .. "NameFrame"])
 		end
 	end
+end
+
+-- the mailbox: each mail a whole clickable row, the message in a darker box (like any mail client),
+-- attachment slots in gear-slot wells, and the labels in Optix white
+local function MailBox(holder, anchor, inset, alpha)
+	if not holder or holder.optixMailBox then return end
+	holder.optixMailBox = true
+	inset = inset or 0
+	local w = Mine(K:Round(holder, "BACKGROUND", "Fill8", C.well[1], C.well[2], C.well[3], alpha or 0.9, -7))
+	w:SetPoint("TOPLEFT", anchor or holder, "TOPLEFT", -inset, inset)
+	w:SetPoint("BOTTOMRIGHT", anchor or holder, "BOTTOMRIGHT", inset, -inset)
+	local e = Mine(K:Round(holder, "BORDER", "Edge8", C.edge[1], C.edge[2], C.edge[3], 0.25, 7))
+	e:SetAllPoints(w)
+	return w, e
+end
+local function LiftAll(o)
+	if not o or (o.IsForbidden and o:IsForbidden()) or not o.GetRegions then return end
+	for _, r in ipairs({ o:GetRegions() }) do if IsFS(r) then WS.Lift(r) end end
+end
+local function SlotWell(b)
+	if not b or b.optixSlot or (b.IsForbidden and b:IsForbidden()) then return end
+	b.optixSlot = true
+	for _, r in ipairs({ b:GetRegions() }) do
+		if IsTex(r) and not r.optix and r:GetDrawLayer() == "BACKGROUND" then Gone(r) end
+	end
+	-- (the slot's own texture shows the attached item's icon, so it stays)
+	local w = Mine(K:Round(b, "BACKGROUND", "Fill8", C.well[1], C.well[2], C.well[3], 0.85, -7))
+	w:SetPoint("TOPLEFT", -1, 1)
+	w:SetPoint("BOTTOMRIGHT", 1, -1)
+	local e = Mine(K:Round(b, "OVERLAY", "Edge8", C.edge[1], C.edge[2], C.edge[3], 0.22, 6))
+	e:SetAllPoints(w)
+	b:HookScript("OnEnter", function() e:SetVertexColor(A[1], A[2], A[3], 0.7) end)
+	b:HookScript("OnLeave", function() e:SetVertexColor(C.edge[1], C.edge[2], C.edge[3], 0.22) end)
+end
+function WS.Mail()
+	-- the inbox: each mail a row you can click anywhere on
+	for i = 1, 7 do
+		local row, btn = _G["MailItem" .. i], _G["MailItem" .. i .. "Button"]
+		if row and btn and not row.optixMailRow then
+			row.optixMailRow = true
+			local bg = Mine(K:Round(row, "BACKGROUND", "Fill8", 1, 1, 1, 0.035, -6))
+			bg:SetPoint("TOPLEFT", -4, 2)
+			bg:SetPoint("BOTTOMRIGHT", 2, -2)
+			local edge = Mine(K:Round(row, "BORDER", "Edge8", C.edge[1], C.edge[2], C.edge[3], 0.16, -6))
+			edge:SetAllPoints(bg)
+			row.optixBg, row.optixEdge = bg, edge
+			btn:HookScript("OnEnter", function() edge:SetVertexColor(A[1], A[2], A[3], 0.6); bg:SetVertexColor(A[1], A[2], A[3], 0.10) end)
+			btn:HookScript("OnLeave", function() edge:SetVertexColor(C.edge[1], C.edge[2], C.edge[3], 0.16); bg:SetVertexColor(1, 1, 1, 0.035) end)
+		end
+		if row and btn and not InCombatLockdown() then
+			local rw, bw = row:GetWidth(), btn:GetWidth()
+			if rw and bw and rw > bw then btn:SetHitRectInsets(0, -(rw - bw - 6), 0, 0) end
+			-- an empty row shows no card
+			local sender = _G["MailItem" .. i .. "Sender"]
+			local t = IsFS(sender) and sender:GetText()
+			local has = t and not (issecretvalue and issecretvalue(t)) and t ~= ""
+			if row.optixBg then row.optixBg:SetShown(has and true or false); row.optixEdge:SetShown(has and true or false) end
+		end
+	end
+	local inbox = _G.InboxFrame
+	if inbox then LiftAll(inbox.PrevPageButton); LiftAll(inbox.NextPageButton) end
+	-- send mail: the labels, the message box, and the attachment slots
+	LiftAll(_G.SendMailNameEditBox)
+	LiftAll(_G.SendMailSubjectEditBox)
+	local body, scroll = _G.SendMailBodyEditBox, _G.SendMailScrollFrame
+	if body and scroll and not scroll.optixMailBox then
+		for _, r in ipairs({ body:GetRegions() }) do if IsTex(r) and r.optix then r:Hide() end end
+		local bar = scroll.ScrollBar
+		local w = MailBox(scroll, scroll, 4, 0.9)
+		if w and bar then w:SetPoint("BOTTOMRIGHT", bar, "BOTTOMLEFT", -4, -4) end
+		scroll:EnableMouse(true)
+		scroll:HookScript("OnMouseDown", function() body:SetFocus() end)
+	end
+	for i = 1, 16 do SlotWell(_G["SendMailAttachment" .. i]) end
+	-- an open mail: the message in the same darker box, the attachments in their own area
+	for _, n in ipairs({ "OpenMailSenderLabel", "OpenMailSubjectLabel", "OpenMailSubject", "OpenMailAttachmentText" }) do
+		local fs = _G[n]
+		if IsFS(fs) then WS.Lift(fs) end
+	end
+	local oscroll = _G.OpenMailScrollFrame
+	if oscroll and not oscroll.optixMailBox then
+		local bar = oscroll.ScrollBar
+		local w = MailBox(oscroll, oscroll, 4, 0.9)
+		if w and bar then w:SetPoint("BOTTOMRIGHT", bar, "BOTTOMLEFT", -4, -4) end
+	end
+	local at, of = _G.OpenMailAttachmentText, _G.OpenMailFrame
+	if IsFS(at) and of and not of.optixAttachBox then
+		of.optixAttachBox = true
+		local w = Mine(K:Round(of, "BACKGROUND", "Fill8", 1, 1, 1, 0.035, -4))
+		w:SetPoint("TOPLEFT", at, "TOPLEFT", -8, 8)
+		w:SetPoint("RIGHT", oscroll or of, "RIGHT", 4, 0)
+		w:SetHeight(64)
+		local e = Mine(K:Round(of, "BORDER", "Edge8", C.edge[1], C.edge[2], C.edge[3], 0.2, -4))
+		e:SetAllPoints(w)
+		of.optixAttachBox = w
+	end
+	for i = 1, 16 do SlotWell(_G["OpenMailAttachmentButton" .. i]) end
 end
 
 -- the flight master's map: its picture is a plain texture the game swaps per continent, so it's kept
