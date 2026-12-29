@@ -235,7 +235,9 @@ function root.DumpFrame(f, limit)
 	limit = limit or 4000
 	local function keyOf(parent, obj)
 		if not parent then return nil end
-		for k, v in pairs(parent) do if v == obj and type(k) == "string" then return k end end
+		for k, v in pairs(parent) do
+			if type(k) == "string" and not (issecretvalue and (issecretvalue(k) or issecretvalue(v))) and v == obj then return k end
+		end
 	end
 	local walk
 	local function walk1(o, parent, depth)
@@ -253,7 +255,7 @@ function root.DumpFrame(f, limit)
 			.. string.format(" %dx%d", ok and math.floor((w or 0) + 0.5) or -1, ok and math.floor((h or 0) + 0.5) or -1)
 			.. (o:IsShown() and "" or " hidden")
 		local okA, al = pcall(o.GetAlpha, o)
-		if okA and al and al < 0.99 then line = line .. string.format(" a=%.2f", al) end
+		if okA and al and not (issecretvalue and issecretvalue(al)) and al < 0.99 then line = line .. string.format(" a=%.2f", al) end
 		if o.optix then line = line .. " (optix)" end
 		if o.GetDrawLayer then line = line .. " [" .. tostring((o:GetDrawLayer())) .. "]" end
 		if o.GetAtlas and o:GetAtlas() then line = line .. " atlas=" .. tostring(o:GetAtlas())

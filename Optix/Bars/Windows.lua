@@ -92,7 +92,9 @@ local function Theirs(n)
 	return false
 end
 local function Keyed(parent, c)
-	for k, v in pairs(parent) do if v == c and type(k) == "string" then return true end end
+	for k, v in pairs(parent) do
+		if type(k) == "string" and not (issecretvalue and (issecretvalue(k) or issecretvalue(v))) and v == c then return true end
+	end
 	return false
 end
 -- one of the game's own pieces of this window: anything not named for another addon (lists
@@ -141,9 +143,16 @@ local function AutoFont(fs)
 	elseif px >= 14 then SetF(fs, "med", px)
 	else SetF(fs, "body", math.max(10, px)) end
 end
-local function Dark(r, g, b) return r and g and b and (r + g + b) < 1.2 end
+-- (colors the game hides from addons are left alone: comparing them would be an error, and an
+-- error inside the game's own windows marks them as touched by Optix)
+local function Hidden(...)
+	if not issecretvalue then return false end
+	for i = 1, select("#", ...) do if issecretvalue((select(i, ...))) then return true end end
+	return false
+end
+local function Dark(r, g, b) return r and g and b and not Hidden(r, g, b) and (r + g + b) < 1.2 end
 -- the game's gold (normal text) and its bright yellow headers
-local function Gold(r, g, b) return r and g and b and r > 0.9 and g > 0.65 and g < 0.92 and b < 0.25 end
+local function Gold(r, g, b) return r and g and b and not Hidden(r, g, b) and r > 0.9 and g > 0.65 and g < 0.92 and b < 0.25 end
 local function Ink(fs)
 	if fs.optixInk then return end
 	fs.optixInk = true
@@ -172,7 +181,7 @@ local function KeyOf(r)
 	if r.optixKey == nil then
 		r.optixKey = false
 		local p = r.GetParent and r:GetParent()
-		if p then for k, v in pairs(p) do if v == r and type(k) == "string" then r.optixKey = k break end end end
+		if p then for k, v in pairs(p) do if type(k) == "string" and not Hidden(k, v) and v == r then r.optixKey = k break end end end
 	end
 	return r.optixKey or nil
 end
@@ -1046,7 +1055,7 @@ end
 local function ArrowDir(b)
 	local key
 	local p = b.GetParent and b:GetParent()
-	if p then for k, v in pairs(p) do if v == b and type(k) == "string" then key = k break end end end
+	if p then for k, v in pairs(p) do if type(k) == "string" and not Hidden(k, v) and v == b then key = k break end end end
 	local n = (b.GetName and b:GetName() or "") .. (key or "")
 	if n:find("Prev") or n:find("Decrement") then return "prev" end
 	if n:find("Next") or n:find("Increment") then return "next" end
@@ -1274,7 +1283,7 @@ function Deep(f, depth)
 		-- window decorations come off, the red squares go quiet, dark captions turn light
 		local key
 		local par = f:GetParent()
-		if par then for k, v in pairs(par) do if v == f and type(k) == "string" then key = k break end end end
+		if par then for k, v in pairs(par) do if type(k) == "string" and not Hidden(k, v) and v == f then key = k break end end end
 		-- (only the icon-only link button: a link button with its own words, like the dressing room's
 		-- "Link Custom Set", is an ordinary text button)
 		local ownText = f.GetText and f:GetText()

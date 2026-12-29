@@ -1881,6 +1881,7 @@ if not K.errHooked and seterrorhandler and geterrorhandler then
 	seterrorhandler(function(msg, ...)
 		pcall(function()
 			local stack = debugstack and debugstack(3) or ""
+			if secret(stack) then stack = "" end
 			-- the file named in the message decides; only when it names none, the call stack
 			local named = type(msg) == "string" and not secret(msg) and msg:match("AddOns[\\/]([%w_]+)[\\/]")
 			local addon
