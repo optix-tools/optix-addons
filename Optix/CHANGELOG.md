@@ -21,7 +21,7 @@
   - Each profession on the professions overview sits on its own card, so the sections read apart. Profession skill bars are real Optix bars built like the unit frames' bars (a dark border, a dark track, and the smooth fill), with the skill text centered on them in a larger size. Unlearn is a quiet word in the card's corner that turns red when you point at it.
   - All the text in these windows uses the Optix fonts, and the game's gold text turns to the Optix text color. Numbers on icons (talent ranks, counts) keep their outline.
   - A window's search box and its filter arrow sit together under the close button, lined up with it.
-  - Tabs widen to fit their names in the Optix font (no more "Guild B..."), and the open tab's text is Optix white.
+  - Tabs widen to fit their names in the Optix font (no more "Guild B..."), and their words stay centered like the Optix chips: muted on the others, white on the open one.
   - The guild bank: its crest above the window comes off, its tab icons are lit blue when open (like the character window's), and its Info text sits in one well filling the page.
   - The close button is the clean Optix one, set in from the corner on the same line as the title, here and on the character window. The button that links a profession in chat is an Optix "Link" button, the height of the skill bar, right beside it.
   - Each piece of a window is styled on its own, so a problem with one piece can't leave the rest of the window in the game's look.

@@ -529,7 +529,30 @@ local function SkinTab(t)
 			hooksecurefunc(t, "SetWidth", fit)
 		end
 	end
-	t:HookScript("OnEnter", function(s) if not s.optixOn then s.optixBg:SetVertexColor(1, 1, 1, 0.08) end end)
+	t.optixLabel = fs
+	-- the game recolors and nudges a tab's words as it's picked (by swapping the button's font, and
+	-- moving the words down): kept the Optix way, centered, every time
+	local function again() C_Timer.After(0, function() WS.PaintTab(t) end) end
+	for _, fn in ipairs({ "SetNormalFontObject", "SetHighlightFontObject", "SetDisabledFontObject", "Enable", "Disable", "SetEnabled" }) do
+		if t[fn] then hooksecurefunc(t, fn, again) end
+	end
+	if fs and fs.SetPoint then
+		hooksecurefunc(fs, "SetPoint", function(f)
+			if f.optixCentering then return end
+			f.optixCentering = true
+			f:ClearAllPoints()
+			f:SetPoint("CENTER", t, "CENTER", 0, 0)
+			f.optixCentering = false
+		end)
+		fs:ClearAllPoints()
+		fs:SetPoint("CENTER", t, "CENTER", 0, 0)
+	end
+	t:HookScript("OnEnter", function(s)
+		if not s.optixOn then
+			s.optixBg:SetVertexColor(1, 1, 1, 0.08)
+			if s.optixLabel then s.optixLabel:SetTextColor(1, 1, 1) end
+		end
+	end)
 	t:HookScript("OnLeave", function(s) WS.PaintTab(s) end)
 end
 
@@ -538,6 +561,19 @@ function WS.PaintTab(t)
 	local on = t.optixOn
 	t.optixBg:SetVertexColor(on and A[1] or 1, on and A[2] or 1, on and A[3] or 1, on and 0.28 or 0.04)
 	t.optixEdge:SetVertexColor(on and A[1] or C.edge[1], on and A[2] or C.edge[2], on and A[3] or C.edge[3], on and 0.6 or 0.18)
+	-- the words: as on the Optix chips, muted when not open, white when open
+	local fs = t.optixLabel
+	if fs then
+		if fs.optixFont then
+			fs.optixSetting = true
+			K.SetFont(fs, fs.optixFont[1], fs.optixFont[2], fs.optixFont[3])
+			fs.optixSetting = false
+		end
+		local c = on and C.text or C.muted
+		fs.optixLifting = true
+		fs:SetTextColor(c[1], c[2], c[3])
+		fs.optixLifting = false
+	end
 end
 
 -- the tabs of a window: Name..Tab1.., or its Tabs list
