@@ -2898,11 +2898,17 @@ local function PlaceGlow(hl)
 	local m, row = WS.openMenu, hl:GetParent()
 	local bg = m and m.optixMenuBgTex
 	if not (bg and row) then return end
+	local tick = RowTick(row)
+	local text
+	for _, r in ipairs({ row:GetRegions() }) do if IsFS(r) and r:IsShown() then text = r break end end
 	local bl, br, rl, rr = bg:GetLeft(), bg:GetRight(), row:GetLeft(), row:GetRight()
 	if not (bl and br and rl and rr) then return end
+	-- starts at the text (the circle or box stays out of it); rows without a box start at the panel edge
+	local left = bl + 5
+	if tick and tick:GetRight() then left = tick:GetRight() + 2 end
 	hl.optixMoving = true
 	hl:ClearAllPoints()
-	hl:SetPoint("TOPLEFT", row, "TOPLEFT", (bl + 5) - rl, 0)
+	hl:SetPoint("TOPLEFT", row, "TOPLEFT", left - rl, 0)
 	hl:SetPoint("BOTTOMRIGHT", row, "BOTTOMRIGHT", (br - 5) - rr, 0)
 	hl.optixMoving = false
 end
@@ -3006,17 +3012,15 @@ function WS.StyleMenu(m)
 	MenuWalk(m, 0, m)
 	-- rows can arrive or be rebuilt after the menu opens (long lists, scrolling): look again a few
 	-- times a second while it's open
-	if not m.optixMenuTick then
-		m.optixMenuTick = true
-		local acc = 0
-		pcall(m.HookScript, m, "OnUpdate", function(self, dt)
-			acc = acc + dt
-			if acc < 0.15 then return end
-			acc = 0
-			WS.openMenu = self
-			pcall(MenuWalk, self, 0, self)
-		end)
-	end
+	if WS.menuTicker then WS.menuTicker:Cancel() end
+	local n = 0
+	WS.menuTicker = C_Timer.NewTicker(0.1, function(tk)
+		n = n + 1
+		if not m:IsShown() or n > 600 then tk:Cancel(); if WS.menuTicker == tk then WS.menuTicker = nil end return end
+		WS.openMenu = m
+		local ok, err = pcall(MenuWalk, m, 0, m)
+		if not ok and WS.MenuNote then WS.MenuNote("walk error", err) end
+	end)
 end
 -- finds whichever menu is open (from the dropdown that opened it, or the menu system) and styles it;
 -- what it found goes to /optix debug's notes so a miss can be traced
