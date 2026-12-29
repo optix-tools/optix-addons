@@ -1,7 +1,7 @@
 ## [3.2.2] - 2026-12-28
 
 ### Added
-- The trade window: the accepted glow is a soft green Optix card, the other player's money sits in an Optix well, and item names use the Optix font. The top matches every other Optix window: "Trade" as the title, no portrait, and each name as a heading over its own side.
+- The trade window: the accepted glow is a soft green Optix card, the other player's money sits in an Optix well, and item names use the Optix font. The top matches every other Optix window ("Trade" as the title, no portrait), and like the game's own trade window, each player gets a panel of their own: their name on a header bar, their money, and a bar beside each item slot for the item's name. The other player's panel is a shade lighter, and their money reads "No money offered" until they put some in.
 
 ### Fixed
 - Window styling skips the game's protected pieces instead of stopping at them, so the whole trade window gets the Optix look. Your own gold, silver, and copper boxes are protected by the game and keep its look.

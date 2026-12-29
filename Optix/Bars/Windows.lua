@@ -1848,11 +1848,98 @@ function WS.Trade()
 			name:SetTextColor(C.text[1], C.text[2], C.text[3])
 			name.optixLiftFn = function(fs) fs:SetTextColor(C.text[1], C.text[2], C.text[3]) end
 			name:ClearAllPoints()
-			name:SetPoint("BOTTOMLEFT", inset, "TOPLEFT", 2, 6)
-			name:SetPoint("BOTTOMRIGHT", inset, "TOPRIGHT", -2, 6)
-			name:SetJustifyH("LEFT")
+			local bar = inset.optixNameBar
+			if bar then
+				name:SetPoint("LEFT", bar, "LEFT", 8, 0)
+				name:SetPoint("RIGHT", bar, "RIGHT", -8, 0)
+				name:SetJustifyH("CENTER")
+			else
+				name:SetPoint("BOTTOMLEFT", inset, "TOPLEFT", 2, 6)
+				name:SetPoint("BOTTOMRIGHT", inset, "TOPRIGHT", -2, 6)
+				name:SetJustifyH("LEFT")
+			end
 			if name.SetWordWrap then name:SetWordWrap(false) end
 		end
+	end
+	-- yours and theirs: each side on its own card, from its name down to its "will not be traded" slot
+	if not f.optixTradeCards then
+		local sides = {
+			{ "TradePlayerInputMoneyInset", "TradePlayerItem7", 0.03, "TradePlayerItem" },
+			{ "TradeRecipientMoneyInset", "TradeRecipientItem7", 0.065, "TradeRecipientItem" },
+		}
+		local made = 0
+		for _, sd in ipairs(sides) do
+			local top, bottom = _G[sd[1]], _G[sd[2]]
+			if top and bottom and not (top.IsForbidden and top:IsForbidden()) then
+				local card = Mine(K:Round(f, "BACKGROUND", "Fill8", 1, 1, 1, sd[3], -4))
+				card:SetPoint("TOPLEFT", top, "TOPLEFT", -8, 30)
+				card:SetPoint("TOPRIGHT", top, "TOPRIGHT", 6, 30)
+				local edge = Mine(K:Round(f, "BORDER", "Edge8", C.edge[1], C.edge[2], C.edge[3], 0.2, -4))
+				edge:SetAllPoints(card)
+				card.optixTop, card.optixBottom = top, bottom
+				-- the player's name on a section header bar across the card's top
+				local bar = Mine(K:Round(f, "BORDER", "Fill8", A[1], A[2], A[3], 0.12, -3))
+				bar:SetPoint("TOPLEFT", card, "TOPLEFT", 4, -4)
+				bar:SetPoint("TOPRIGHT", card, "TOPRIGHT", -4, -4)
+				bar:SetHeight(22)
+				local barEdge = Mine(K:Round(f, "BORDER", "Edge8", A[1], A[2], A[3], 0.3, -2))
+				barEdge:SetAllPoints(bar)
+				top.optixNameBar = bar
+				-- a quiet bar beside each item slot, where the item's name shows
+				for i = 1, 7 do
+					local row = _G[sd[4] .. i]
+					local btn = _G[sd[4] .. i .. "ItemButton"]
+					if row and btn and not (row.IsForbidden and row:IsForbidden()) and not row.optixRowBar then
+						row.optixRowBar = true
+						local rb = Mine(K:Round(row, "BACKGROUND", "Fill8", 1, 1, 1, 0.04, -6))
+						rb:SetPoint("TOPLEFT", btn, "TOPRIGHT", 4, 0)
+						rb:SetPoint("BOTTOMLEFT", btn, "BOTTOMRIGHT", 4, 0)
+						rb:SetPoint("RIGHT", card, "RIGHT", -6, 0)
+						local re = Mine(K:Round(row, "BORDER", "Edge8", C.edge[1], C.edge[2], C.edge[3], 0.14, -6))
+						re:SetAllPoints(rb)
+						local nm = _G[sd[4] .. i .. "Name"]
+						if IsFS(nm) then
+							nm:ClearAllPoints()
+							nm:SetPoint("LEFT", rb, "LEFT", 8, 0)
+							nm:SetPoint("RIGHT", rb, "RIGHT", -6, 0)
+							nm:SetJustifyH("LEFT")
+						end
+					end
+				end
+				f.optixTradeCardList = f.optixTradeCardList or {}
+				table.insert(f.optixTradeCardList, card)
+				made = made + 1
+			end
+		end
+		f.optixTradeCards = made > 0
+	end
+	-- each card reaches down to its side's last slot
+	for _, card in ipairs(f.optixTradeCardList or {}) do
+		local t, b = card.optixTop:GetTop(), card.optixBottom:GetBottom()
+		if t and b then card:SetHeight(math.max(40, (t + 30) - (b - 8))) end
+	end
+	-- their money: "No money offered" until they put some in
+	local money = _G.TradeRecipientMoneyFrame
+	local well = _G.TradeRecipientMoneyBg or _G.TradeRecipientMoneyInset
+	if money and well and not f.optixNoMoney then
+		local fs = K:Text(f, "body", 12, C.muted)
+		fs:SetPoint("CENTER", well, "CENTER", 0, 0)
+		fs:SetText("No money offered")
+		fs.optix = true
+		f.optixNoMoney = fs
+		local t = 0
+		local watcher = CreateFrame("Frame", nil, f)
+		watcher:SetScript("OnUpdate", function(_, el)
+			t = t + el
+			if t < 0.2 then return end
+			t = 0
+			local any = false
+			for _, k in ipairs({ "Gold", "Silver", "Copper" }) do
+				local b = _G["TradeRecipientMoneyFrame" .. k .. "Button"]
+				if b and b:IsShown() then any = true end
+			end
+			fs:SetShown(not any)
+		end)
 	end
 	-- the accepted glow
 	for _, n in ipairs({ "TradeHighlightPlayer", "TradeHighlightRecipient", "TradeHighlightPlayerEnchant", "TradeHighlightRecipientEnchant" }) do
@@ -1878,7 +1965,20 @@ function WS.Trade()
 				if IsTex(r) and not r.optix and not CoinOrIcon(r) then Gone(r) end
 			end
 			TradeWell(o, o, 2)
-		elseif name:find("MoneyBg") or name:find("MoneyInset") then
+		elseif name:find("MoneyInset") then
+			-- the frame around a money box: its art off, no box of its own (one box per amount)
+			if not o.optixMoney then
+				o.optixMoney = true
+				for _, r in ipairs({ o:GetRegions() }) do if IsTex(r) and not r.optix then Gone(r) end end
+				if o.GetChildren then
+					for _, c in ipairs({ o:GetChildren() }) do
+						if not (c.IsForbidden and c:IsForbidden()) and c.GetRegions and not c.GetText then
+							for _, r in ipairs({ c:GetRegions() }) do if IsTex(r) and not r.optix then Gone(r) end end
+						end
+					end
+				end
+			end
+		elseif name:find("MoneyBg") then
 			if not o.optixMoney then
 				o.optixMoney = true
 				if IsTex(o) then
@@ -1894,7 +1994,7 @@ function WS.Trade()
 		if o.GetRegions and t ~= "EditBox" then
 			for _, r in ipairs({ o:GetRegions() }) do
 				local rn = (r.GetName and r:GetName()) or ""
-				if IsTex(r) and not r.optix and (rn:find("MoneyBg") or rn:find("MoneyInset")) and not r.optixMoney then
+				if IsTex(r) and not r.optix and rn:find("MoneyBg") and not r.optixMoney then
 					r.optixMoney = true
 					Gone(r)
 					TradeWell(o, r)
