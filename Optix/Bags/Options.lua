@@ -42,6 +42,8 @@ K:Register(KEY, {
 	-- /optix bags: open or close them; /optix bags options: this page
 	slash = function(rest)
 		local word = (rest or ""):match("^(%S*)")
-		if word == "options" or word == "config" then K:Open(KEY) else B.Toggle() end
+		if word == "options" or word == "config" then K:Open(KEY)
+		elseif word == "debug" then B.Debug()
+		else B.Toggle() end
 	end,
 })

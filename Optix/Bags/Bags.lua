@@ -862,6 +862,38 @@ function B.Toggle()
 	if B.bags and B.bags:IsShown() then CloseAllBags(); B.bags:Hide() else OpenAllBags(); if B.bags then B.bags:Show() end end
 end
 
+-- /optix bags debug: what the game says about every container (written out on /reload)
+function B.Debug()
+	local out = {}
+	local en = {}
+	for k, v in pairs(BI) do en[#en + 1] = k .. "=" .. tostring(v) end
+	table.sort(en)
+	out[#out + 1] = "BagIndex: " .. table.concat(en, ", ")
+	out[#out + 1] = "NUM_BAG_SLOTS=" .. tostring(NUM_BAG_SLOTS) .. " NUM_REAGENTBAG_SLOTS=" .. tostring(NUM_REAGENTBAG_SLOTS)
+		.. " NUM_BANKBAGSLOTS=" .. tostring(NUM_BANKBAGSLOTS) .. " BANK_CONTAINER=" .. tostring(BANK_CONTAINER) .. " atBank=" .. tostring(B.atBank)
+	out[#out + 1] = "mine: bags " .. table.concat(B.BagIDs(), ",") .. "  bank " .. table.concat(B.BankIDs(), ",")
+	for id = -5, 20 do
+		local n = NumSlots(id)
+		if n and n > 0 then
+			local name = CC.GetBagName and select(2, pcall(CC.GetBagName, id)) or "?"
+			local inv = BagInv(id)
+			local items, first = 0, {}
+			for s = 1, n do
+				local i = SlotInfo(id, s)
+				if i then
+					items = items + 1
+					if #first < 3 and i.link then first[#first + 1] = (i.link:match("%[(.-)%]") or "?") end
+				end
+			end
+			out[#out + 1] = string.format("bag %d: %d slots, %d items, fam %s, inv %s, name %s, first: %s", id, n, items,
+				tostring(Family(id)), tostring(inv), tostring(name), table.concat(first, " / "))
+		end
+	end
+	OptixDevDump = OptixDevDump or {}
+	OptixDevDump["bags debug"] = out
+	print("|cff5cabffOptix Bags:|r noted every container. /reload to write it out.")
+end
+
 ---------------------------------------------------------------------------
 -- Bagnon: Optix Bags takes over; a note (once a session) offers to turn Bagnon off
 ---------------------------------------------------------------------------
