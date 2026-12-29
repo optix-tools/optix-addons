@@ -1873,13 +1873,7 @@ function WS.Trade()
 			if top and bottom and not (top.IsForbidden and top:IsForbidden()) then
 				local card = Mine(K:Round(f, "BACKGROUND", "Fill8", 1, 1, 1, sd[3], -4))
 				-- each side takes its half of the window, under the title and above the buttons
-				if made == 0 then
-					card:SetPoint("TOPLEFT", f, "TOPLEFT", 10, -46)
-					card:SetPoint("BOTTOMRIGHT", f, "BOTTOM", -4, 38)
-				else
-					card:SetPoint("TOPLEFT", f, "TOP", 4, -46)
-					card:SetPoint("BOTTOMRIGHT", f, "BOTTOMRIGHT", -10, 38)
-				end
+				card.optixLeft = made == 0
 				local edge = Mine(K:Round(f, "BORDER", "Edge8", C.edge[1], C.edge[2], C.edge[3], 0.2, -4))
 				edge:SetAllPoints(card)
 				card.optixTop, card.optixBottom = top, bottom
@@ -1887,7 +1881,7 @@ function WS.Trade()
 				local bar = Mine(K:Round(f, "BORDER", "Fill8", A[1], A[2], A[3], 0.12, -3))
 				bar:SetPoint("TOPLEFT", card, "TOPLEFT", 4, -4)
 				bar:SetPoint("TOPRIGHT", card, "TOPRIGHT", -4, -4)
-				bar:SetHeight(22)
+				bar:SetHeight(20)
 				local barEdge = Mine(K:Round(f, "BORDER", "Edge8", A[1], A[2], A[3], 0.3, -2))
 				barEdge:SetAllPoints(bar)
 				top.optixNameBar = bar
@@ -1918,6 +1912,22 @@ function WS.Trade()
 			end
 		end
 		f.optixTradeCards = made > 0
+	end
+	-- the panels start just above the name bars, which sit just above the money (the game fixes where
+	-- the money goes, and your side's boxes can't be moved), and reach down to just above the buttons
+	local ref = _G.TradeRecipientMoneyInset
+	if ref and ref:GetTop() and f:GetTop() then
+		local y = math.floor(ref:GetTop() - f:GetTop() + 28 + 0.5)
+		for _, card in ipairs(f.optixTradeCardList or {}) do
+			card:ClearAllPoints()
+			if card.optixLeft then
+				card:SetPoint("TOPLEFT", f, "TOPLEFT", 6, y)
+				card:SetPoint("BOTTOMRIGHT", f, "BOTTOM", -4, 32)
+			else
+				card:SetPoint("TOPLEFT", f, "TOP", 4, y)
+				card:SetPoint("BOTTOMRIGHT", f, "BOTTOMRIGHT", -6, 32)
+			end
+		end
 	end
 
 	-- their money: "No money offered" until they put some in
