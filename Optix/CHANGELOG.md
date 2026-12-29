@@ -7,7 +7,7 @@
 
 - Window tabs along the bottom (Inbox and Send Mail, the character and guild bank tabs, and the rest) are solid instead of see-through: the open one in Optix blue with a bright edge, the others in dark navy, so it's clear at a glance which is open.
 
-- The group finder: its title in the Optix title font, no eye portrait, the role buttons as Optix rings around flat role icons (blue when picked), Optix lines for the separators, and the group list as Optix rows (blue when picked) under an Optix header, in its own box that ends above the Send Message and Group Invite buttons.
+- The group finder: its title in the Optix title font, no eye portrait, the role buttons as Optix rings around flat role icons (blue when picked), Optix lines for the separators, and the group list as Optix rows (blue when picked) under an Optix header, in its own box that ends above the Send Message and Group Invite buttons. The Who List page matches: Optix title, Optix gray search icon, and its results as Optix rows with Optix gray invite buttons.
 - Check boxes everywhere are a fixed small Optix square, dark when off and Optix blue with a white check when on, instead of stretching with the button.
 
 ### Fixed

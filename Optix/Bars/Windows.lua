@@ -2412,11 +2412,43 @@ local function LFGRow(row)
 	paint()
 	for _, k in ipairs({ "Name", "ActivityName", "PlaystyleLabel" }) do if IsFS(row[k]) then WS.Lift(row[k]) end end
 end
+-- a who list row: an Optix card that lights on hover, and its small buttons (invite) in the Optix gray
+local function WhoRow(row)
+	if not row or row.optixWho then return end
+	row.optixWho = true
+	for _, r in ipairs({ row:GetRegions() }) do
+		if IsTex(r) then
+			local at = Atlas(r)
+			local w = Size(r)
+			if r.optix then r:Hide()
+			elseif (at and at:find("^common%-button%-list")) or (r:GetDrawLayer() == "BACKGROUND" and w > 150) then Gone(r) end
+		end
+	end
+	row.optix, row.optixRow = true, true
+	local bg = Mine(K:Round(row, "BACKGROUND", "Fill8", 1, 1, 1, 0.035, -6))
+	bg:SetPoint("TOPLEFT", 3, -2)
+	bg:SetPoint("BOTTOMRIGHT", -3, 2)
+	local e = Mine(K:Round(row, "BORDER", "Edge8", C.edge[1], C.edge[2], C.edge[3], 0.16, -6))
+	e:SetAllPoints(bg)
+	row:HookScript("OnEnter", function() bg:SetVertexColor(A[1], A[2], A[3], 0.10); e:SetVertexColor(A[1], A[2], A[3], 0.5) end)
+	row:HookScript("OnLeave", function() bg:SetVertexColor(1, 1, 1, 0.035); e:SetVertexColor(C.edge[1], C.edge[2], C.edge[3], 0.16) end)
+	for _, c in ipairs({ row:GetChildren() }) do
+		local cw = c.GetWidth and c:GetWidth()
+		if cw and cw <= 40 and c.GetRegions and not (c.IsForbidden and c:IsForbidden()) then
+			for _, r in ipairs({ c:GetRegions() }) do
+				if IsTex(r) and not r.optix and r:GetDrawLayer() ~= "HIGHLIGHT" then
+					if r.SetDesaturated then r:SetDesaturated(true) end
+					r:SetVertexColor(0.62, 0.74, 0.92)
+				end
+			end
+		end
+	end
+end
 function WS.LFG()
 	local f = _G.LFGParentFrame
 	if not f then return end
 	-- the titles belong to the inner pages: the Optix title, where every window has it
-	for _, n in ipairs({ "LFGListingFrameTitleText", "LFGBrowseFrameTitleText", "LFGWhoFrameTitleText" }) do
+	for _, n in ipairs({ "LFGListingFrameTitleText", "LFGBrowseFrameTitleText", "LFGWhoListFrameTitleText" }) do
 		local t = _G[n]
 		if IsFS(t) then
 			SetF(t, "head", 15)
@@ -2426,7 +2458,7 @@ function WS.LFG()
 		end
 	end
 	if _G.LFGParentFramePortrait then Gone(_G.LFGParentFramePortrait) end
-	for _, n in ipairs({ "LFGListingFrame", "LFGBrowseFrame" }) do
+	for _, n in ipairs({ "LFGListingFrame", "LFGBrowseFrame", "LFGWhoListFrame" }) do
 		local pg = _G[n]
 		if pg and type(pg.PortraitContainer) == "table" then Gone(pg.PortraitContainer) end
 	end
@@ -2473,6 +2505,24 @@ function WS.LFG()
 		rb.optixQuietIcon = true
 		if rb.Icon.SetDesaturated then rb.Icon:SetDesaturated(true) end
 		rb.Icon:SetVertexColor(0.62, 0.74, 0.92)
+	end
+	-- the who list: its search icon in the Optix gray, and its results as Optix rows
+	local who = _G.LFGWhoListFrame
+	if who then
+		local ws = who.WhoSearch
+		if ws and ws.Icon and not ws.optixQuietIcon then
+			ws.optixQuietIcon = true
+			if ws.Icon.SetDesaturated then ws.Icon:SetDesaturated(true) end
+			ws.Icon:SetVertexColor(0.62, 0.74, 0.92)
+		end
+		local wbox = who.ScrollBox
+		if wbox and not wbox.optixWhoHook then
+			wbox.optixWhoHook = true
+			if ScrollUtil and ScrollUtil.AddAcquiredFrameCallback then
+				ScrollUtil.AddAcquiredFrameCallback(wbox, function(_, row) C_Timer.After(0, function() pcall(WhoRow, row) end) end, wbox, true)
+			end
+		end
+		if wbox and wbox.ForEachFrame then pcall(wbox.ForEachFrame, wbox, function(row) pcall(WhoRow, row) end) end
 	end
 	-- the group list in its own box, ending above the Send Message and Group Invite buttons
 	local list, bar, btn, page = _G.LFGBrowseFrameScrollBox, _G.LFGBrowseFrameScrollBar, _G.LFGBrowseFrameSendMessageButton, _G.LFGBrowseFrame
