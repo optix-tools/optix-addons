@@ -2978,6 +2978,20 @@ local function PaintTick(t, atlas)
 		elseif a:find("square") or a:find("checkmark") or a:find("check") then t.optixRound = false end
 	end
 	local on = t.optixOn
+	-- check menus: the game draws an empty box and lays a separate check mark over it when picked.
+	-- Both keep the game's own shape and size (so every row matches); the box turns Optix gray and
+	-- the check Optix blue.
+	if not t.optixRound then
+		t:SetTexCoord(0, 1, 0, 1)
+		if t.SetDesaturated then t:SetDesaturated(true) end
+		if a:find("checkmark") or a:find("check") and not a:find("ticksquare") then
+			t:SetVertexColor(A[1] + 0.25, A[2] + 0.25, A[3] + 0.05, 1)
+		else
+			t:SetVertexColor(0.62, 0.74, 0.92, 0.85)
+		end
+		t.optixPainting = false
+		return
+	end
 	-- The box keeps the size and place the game gives it (the game lines the text up against it, and
 	-- moving either one comes undone when the menu is reused). The Optix art is drawn smaller inside
 	-- that space instead, which also leaves a gap before the text.
