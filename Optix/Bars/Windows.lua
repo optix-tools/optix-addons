@@ -226,7 +226,7 @@ end
 -- a gilded divider becomes a thin Optix line
 local function Line(r)
 	local a = Atlas(r)
-	if not (a and a:lower():find("divider")) then return false end
+	if not (a and (a:lower():find("divider") or a:lower():find("scrollline"))) then return false end
 	if r.optixLine then return true end
 	r.optixLine = true
 	local w, h = Size(r)
@@ -736,18 +736,41 @@ local function SkinCheck(b)
 		local a = IsTex(r) and r ~= ct0 and Atlas(r)
 		if a and a:find("checkbox") and not a:find("check$") then Gone(r) end
 	end
-	local box = Mine(K:Round(b, "BACKGROUND", "Fill8", 1, 1, 1, 0.07, -7))
-	box:SetPoint("TOPLEFT", nt or b, "TOPLEFT", 4, -4)
-	box:SetPoint("BOTTOMRIGHT", nt or b, "BOTTOMRIGHT", -4, 4)
-	local edge = Mine(K:Round(b, "BORDER", "Edge8", C.edge[1], C.edge[2], C.edge[3], 0.4, 7))
+	-- a fixed small square, whatever size the game gives the button: dark when off, Optix blue with a
+	-- white check when on
+	local S = 14
+	local box = Mine(K:Round(b, "BACKGROUND", "Fill8", C.well[1], C.well[2], C.well[3], 0.9, -7))
+	box:SetSize(S, S)
+	box:SetPoint("CENTER", nt or b, "CENTER", 0, 0)
+	local edge = Mine(K:Round(b, "BORDER", "Edge8", C.edge[1], C.edge[2], C.edge[3], 0.45, 7))
 	edge:SetAllPoints(box)
-	b:HookScript("OnEnter", function() edge:SetVertexColor(A[1], A[2], A[3], 0.8) end)
-	b:HookScript("OnLeave", function() edge:SetVertexColor(C.edge[1], C.edge[2], C.edge[3], 0.4) end)
 	local ct = b.GetCheckedTexture and b:GetCheckedTexture()
 	if ct then
 		if ct.SetDesaturated then ct:SetDesaturated(true) end
-		ct:SetVertexColor(math.min(1, A[1] * 1.3), math.min(1, A[2] * 1.3), math.min(1, A[3] * 1.3))
+		ct:SetVertexColor(1, 1, 1)
+		ct:ClearAllPoints()
+		ct:SetPoint("CENTER", box, "CENTER", 1, 1)
+		ct:SetSize(S + 4, S + 4)
+		ct:SetDrawLayer("OVERLAY", 7)
 	end
+	local function paint(hot)
+		local on = b.GetChecked and b:GetChecked()
+		if on then
+			box:SetVertexColor(0.16, 0.33, 0.62, 1)
+			edge:SetVertexColor(A[1], A[2], A[3], 0.95)
+		else
+			box:SetVertexColor(C.well[1], C.well[2], C.well[3], 0.9)
+			if hot then edge:SetVertexColor(A[1], A[2], A[3], 0.8)
+			else edge:SetVertexColor(C.edge[1], C.edge[2], C.edge[3], 0.45) end
+		end
+	end
+	b.optixPaintCheck = paint
+	hooksecurefunc(b, "SetChecked", function() paint() end)
+	b:HookScript("OnClick", function() paint() end)
+	b:HookScript("OnShow", function() paint() end)
+	b:HookScript("OnEnter", function() paint(true) end)
+	b:HookScript("OnLeave", function() paint() end)
+	paint()
 	for _, r in ipairs({ b:GetRegions() }) do if IsFS(r) then Ink(r) end end
 end
 
@@ -1486,6 +1509,7 @@ function WS.Pass(f)
 		if f == _G.LootFrame then WS.LootWindow() end
 		if f == _G.TradeFrame then WS.Trade() end
 		if f == _G.MailFrame or f == _G.OpenMailFrame then WS.Mail() end
+		if f == _G.LFGParentFrame then WS.LFG() end
 	end)
 	WS.cur = nil
 	pcall(Header, f)
@@ -2321,6 +2345,124 @@ function WS.Mail()
 		end
 	end
 	for i = 1, 16 do SlotWell(_G["OpenMailAttachmentButton" .. i]) end
+end
+
+-- the group finder: its own titles in the Optix title font, no eye portrait, the role buttons as
+-- Optix rings around the flat role icons, and the group list as Optix rows under an Optix header
+local ROLE_FLAT = { Tank = "groupfinder-icon-role-large-tank", Healer = "groupfinder-icon-role-large-heal", DPS = "groupfinder-icon-role-large-dps" }
+local function LFGRow(row)
+	if not row or row.optixLFG or not row.ResultBG then return end
+	row.optixLFG = true
+	-- this row is styled here: anything the general row styling added is cleared, and it's left alone after
+	for _, r in ipairs({ row:GetRegions() }) do if IsTex(r) and r.optix then r:Hide() end end
+	row.optix, row.optixRow = true, true
+	local header = row.CategoryLabel ~= nil
+	for _, k in ipairs({ "ResultBG", "Highlight", "Selected" }) do Gone(row[k]) end
+	if header then
+		local bg = Mine(K:Round(row, "BACKGROUND", "Fill8", A[1], A[2], A[3], 0.12, -6))
+		bg:SetPoint("TOPLEFT", 3, -3)
+		bg:SetPoint("BOTTOMRIGHT", -3, 3)
+		local e = Mine(K:Round(row, "BORDER", "Edge8", A[1], A[2], A[3], 0.3, -6))
+		e:SetAllPoints(bg)
+		for _, k in ipairs({ "ExpandIcon", "CollapseIcon" }) do if IsTex(row[k]) then WS.Mark(row[k]) end end
+		if IsFS(row.CategoryLabel) then SetF(row.CategoryLabel, "semi", 13); WS.Lift(row.CategoryLabel) end
+		return
+	end
+	local bg = Mine(K:Round(row, "BACKGROUND", "Fill8", 1, 1, 1, 0.035, -6))
+	bg:SetPoint("TOPLEFT", 3, -2)
+	bg:SetPoint("BOTTOMRIGHT", -3, 2)
+	local e = Mine(K:Round(row, "BORDER", "Edge8", C.edge[1], C.edge[2], C.edge[3], 0.16, -6))
+	e:SetAllPoints(bg)
+	local function paint()
+		local sel = row.Selected and row.Selected:IsShown()
+		local hot = row:IsMouseOver()
+		if sel then
+			bg:SetVertexColor(A[1], A[2], A[3], 0.18); e:SetVertexColor(A[1], A[2], A[3], 0.7)
+		elseif hot then
+			bg:SetVertexColor(A[1], A[2], A[3], 0.10); e:SetVertexColor(A[1], A[2], A[3], 0.5)
+		else
+			bg:SetVertexColor(1, 1, 1, 0.035); e:SetVertexColor(C.edge[1], C.edge[2], C.edge[3], 0.16)
+		end
+	end
+	if row.Selected then
+		for _, fn in ipairs({ "Show", "Hide", "SetShown" }) do hooksecurefunc(row.Selected, fn, function() C_Timer.After(0, paint) end) end
+	end
+	row:HookScript("OnEnter", paint)
+	row:HookScript("OnLeave", paint)
+	paint()
+	for _, k in ipairs({ "Name", "ActivityName", "PlaystyleLabel" }) do if IsFS(row[k]) then WS.Lift(row[k]) end end
+end
+function WS.LFG()
+	local f = _G.LFGParentFrame
+	if not f then return end
+	-- the titles belong to the inner pages: the Optix title, where every window has it
+	for _, n in ipairs({ "LFGListingFrameTitleText", "LFGBrowseFrameTitleText", "LFGWhoFrameTitleText" }) do
+		local t = _G[n]
+		if IsFS(t) then
+			SetF(t, "head", 15)
+			t:SetTextColor(C.text[1], C.text[2], C.text[3])
+			t:ClearAllPoints()
+			t:SetPoint("TOP", f, "TOP", 0, -17)
+		end
+	end
+	if _G.LFGParentFramePortrait then Gone(_G.LFGParentFramePortrait) end
+	for _, n in ipairs({ "LFGListingFrame", "LFGBrowseFrame" }) do
+		local pg = _G[n]
+		if pg and type(pg.PortraitContainer) == "table" then Gone(pg.PortraitContainer) end
+	end
+	-- the role buttons
+	for _, role in ipairs({ "Tank", "Healer", "DPS" }) do
+		local b = _G["LFGListingFrameSoloRoleButtonsRoleButton" .. role]
+		if b and not b.optixRole then
+			b.optixRole = true
+			Gone(_G["LFGListingFrameSoloRoleButtonsRoleButton" .. role .. "Background"])
+			for _, r in ipairs({ b:GetRegions() }) do
+				local at = IsTex(r) and Atlas(r)
+				if at and at:find("^UI%-LFG%-RoleIcon") then
+					r:SetAtlas(ROLE_FLAT[role])
+					r:ClearAllPoints()
+					r:SetPoint("CENTER", b, "CENTER", 0, 0)
+					r:SetSize(34, 34)
+				end
+			end
+			local well = Mine(b:CreateTexture(nil, "BACKGROUND", nil, -7))
+			well:SetTexture("Interface\\AddOns\\Optix\\Kit\\Circle.tga")
+			well:SetVertexColor(C.well[1], C.well[2], C.well[3], 0.9)
+			well:SetSize(54, 54)
+			well:SetPoint("CENTER")
+			local ring = Mine(b:CreateTexture(nil, "BORDER", nil, 7))
+			ring:SetTexture("Interface\\AddOns\\Optix\\Kit\\Ring.tga")
+			ring:SetSize(56, 56)
+			ring:SetPoint("CENTER")
+			local cb = b.CheckButton
+			local function paint()
+				local on = cb and cb.GetChecked and cb:GetChecked()
+				if on then ring:SetVertexColor(A[1], A[2], A[3], 0.95) else ring:SetVertexColor(C.edge[1], C.edge[2], C.edge[3], 0.45) end
+			end
+			if cb then
+				hooksecurefunc(cb, "SetChecked", paint)
+				cb:HookScript("OnClick", paint)
+			end
+			b:HookScript("OnClick", function() C_Timer.After(0, paint) end)
+			paint()
+		end
+	end
+	-- the refresh button's icon in the Optix gray
+	local rb = _G.LFGBrowseFrameRefreshButton
+	if rb and rb.Icon and not rb.optixQuietIcon then
+		rb.optixQuietIcon = true
+		if rb.Icon.SetDesaturated then rb.Icon:SetDesaturated(true) end
+		rb.Icon:SetVertexColor(0.62, 0.74, 0.92)
+	end
+	-- the group list: rows as they're made
+	local box = _G.LFGBrowseFrameScrollBox
+	if box and not box.optixLFGHook then
+		box.optixLFGHook = true
+		if ScrollUtil and ScrollUtil.AddAcquiredFrameCallback then
+			ScrollUtil.AddAcquiredFrameCallback(box, function(_, row) C_Timer.After(0, function() pcall(LFGRow, row) end) end, box, true)
+		end
+	end
+	if box and box.ForEachFrame then pcall(box.ForEachFrame, box, function(row) pcall(LFGRow, row) end) end
 end
 
 -- the flight master's map: its picture is a plain texture the game swaps per continent, so it's kept
