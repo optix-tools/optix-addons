@@ -297,8 +297,23 @@ local function Record(c, msg, r, g, b)
 end
 
 -- a line from one of the game's chat windows
+-- Each kind of chat (raid, guild, a numbered channel...) is taken from one of the game's chat
+-- windows only: the first window that delivers it. Any other window showing the same kind would
+-- hand Optix a second copy of every line, and in a boss fight the game hides the words, so the
+-- copies can't be told apart by what they say.
+W.kindOwner = {}
+function W.ResetOwners() wipe(W.kindOwner) end
 function W.Receive(frame, msg, r, g, b, id, kind, chan)
 	if type(msg) ~= "string" then return end
+	if type(kind) == "string" and frame then
+		local k = kind .. (chan and (":" .. chan) or "")
+		local owner = W.kindOwner[k]
+		if owner == nil then
+			W.kindOwner[k] = frame
+		elseif owner ~= frame then
+			return
+		end
+	end
 	if Seen(kind or id, msg, frame) then return end
 	local c, t = Classify(msg, id, kind, chan)
 	local line = msg
@@ -1163,6 +1178,7 @@ function W.Init()
 			C_Timer.After(0.5, Channels)
 		end
 		if e == "UPDATE_CHAT_WINDOWS" or e == "PLAYER_ENTERING_WORLD" then W.HideGame() end
+		if e == "UPDATE_CHAT_WINDOWS" then W.ResetOwners() end   -- chat window settings changed
 		W.Dirty()
 	end)
 	-- the first time you whisper someone (typing /w), their conversation opens too

@@ -3,7 +3,7 @@
 ## [0.2.5] - 2026-12-29
 
 ### Fixed
-- **Raid chat (and other chat) no longer shows each line twice.** When more than one of the game's chat windows shows the same channel, the line reached Optix Chat from each of them and was shown twice. Now the same line said by the same person within half a second is shown once; someone really repeating themselves is still shown.
+- **Raid chat (and other chat) no longer shows each line twice.** When more than one of the game's chat windows shows the same channel, the line reached Optix Chat from each of them and was shown twice. Now each kind of chat is taken from just one of the game's chat windows, which works even in boss fights, where the game hides the words from addons. Outside fights, the same line said by the same person within half a second is also shown once. Someone really repeating themselves is still shown.
 
 ## [0.2.4] - 2026-12-28
 
