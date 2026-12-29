@@ -3,6 +3,7 @@
 ## [1.1.2] - 2026-12-28
 
 ### Fixed
+- **Battleground rewards follow the PvP rep switch.** The six battleground quartermasters (Samuel Hawke, Rutherford Twing, Illiyana Moonblaze, Kelm Hargunth, Thanthaldis Snowgleam, Jekyll Flandring) stand outside the battlegrounds, so what they sell (Highlander's Epaulets, Dryad's Wrist Bindings, Advisor's Ring and the rest) was counted as an ordinary vendor item and showed up with PvP rep off.
 - **The Raids switch brings in raid gear.** Where gear comes from is learned from what you've seen drop, GearQuest, and Forever Leveling BiS, and none of them covers raids, so raid gear had no source and was always left out. Bind-on-pickup epics at level 60 from the raid tier (item level 65 and up, above every dungeon's epics) now count as raid drops when nothing else is known about them, so turning Raids on fills Best in slot with raid gear. Anything with a known source keeps it.
 - **Every item in Best in slot shows its icon again**, not a red question mark. Once an item's stats were saved between sessions, its icon was no longer read; icons now come from the item's ID, which the game knows even for gear you've never seen.
 - **No more repeats in a slot's choices.** The item lists can hold several versions of the same item under one name (Dryad's Wrist Bindings came up three times with different stats); only the best of them is listed now.

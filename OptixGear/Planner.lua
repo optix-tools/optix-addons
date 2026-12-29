@@ -35,6 +35,9 @@ P.KINDS = {
 P.DEFAULT_KINDS = { dungeon = true, raid = false, crafted = true, boe = true, quest = true, vendor = true, pvp = false }
 P.PVP_REP = { ["The League of Arathor"] = true, ["The Defilers"] = true, ["Stormpike Guard"] = true,
 	["Frostwolf Clan"] = true, ["Silverwing Sentinels"] = true, ["Warsong Outriders"] = true }
+-- the battleground quartermasters: whatever they sell is a PvP reputation reward, wherever they stand
+P.PVP_NPC = { ["Samuel Hawke"] = true, ["Rutherford Twing"] = true, ["Illiyana Moonblaze"] = true,
+	["Kelm Hargunth"] = true, ["Thanthaldis Snowgleam"] = true, ["Jekyll Flandring"] = true }
 
 local GQ_SLOT = { Back = 15, Chest = 5, Feet = 8, Finger = 11, Hands = 10, Head = 1, Legs = 7, MainHand = 16, Neck = 2,
 	Ranged = 18, SecondaryHand = 17, Shoulder = 3, Trinket = 13, Waist = 6, Wrist = 9 }
@@ -112,6 +115,7 @@ local function Kind(f)
 			if r[1] and P.PVP_REP[r[1]] then return "pvp" end
 		end
 		if f.zone == "Alterac Valley" or f.zone == "Arathi Basin" or f.zone == "Warsong Gulch" then return "pvp" end
+		if f.npc and P.PVP_NPC[f.npc] then return "pvp" end
 		return "vendor"
 	end
 	return "other"

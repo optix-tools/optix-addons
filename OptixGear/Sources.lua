@@ -131,7 +131,7 @@ function S:For(id, e, fact, P)
 	for _, R in ipairs({ log, ship }) do
 		for npc, v in pairs((R.vendor or {})[id] or {}) do
 			if not v.f or v.f == mine then
-				local pvp = PVP_ZONES[v.z or ""] or (v.c and v.c:find("x[^+]*Honor"))
+				local pvp = PVP_ZONES[v.z or ""] or (v.c and v.c:find("x[^+]*Honor")) or (P and P.PVP_NPC and v.n and P.PVP_NPC[v.n])
 				out[#out + 1] = { kind = pvp and "pvp" or "vendor", zone = v.z, from = "seen",
 					line = "Vendor: " .. (v.n or ("#" .. npc)) .. (v.z and (", " .. v.z) or "") ..
 						((CostText(v.c) and ("  " .. CostText(v.c))) or "") }
