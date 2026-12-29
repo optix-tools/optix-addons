@@ -1,7 +1,7 @@
 ## [3.2.1] - 2026-12-28
 
 ### Added
-- The loot window (Items) in the Optix look: Optix panel, title, and close button, with each item in a gear-slot well. It still opens where the game puts it.
+- The loot window (Items) in the Optix look: Optix panel, title, and close button, with each item in a gear-slot well. It still opens where the game puts it. The panel reaches up to make a proper header, so the title and the X no longer sit on its edge, and each item gets a quiet card that lights blue on hover.
 
 ### Fixed
 - The damage meter's per-second numbers (DPS, HPS) show one decimal place (429.9) during a fight, instead of long decimals like 429.94049904031.

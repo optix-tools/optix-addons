@@ -953,10 +953,47 @@ local function HookCombatLog()
 	local loaded = (C_AddOns and C_AddOns.IsAddOnLoaded) or IsAddOnLoaded
 	if load and loaded and not loaded("Blizzard_CombatLog") then pcall(load, "Blizzard_CombatLog") end
 	local f = _G.COMBATLOG or ChatFrame2
-	if not f or f.optixCombat or type(f.AddMessage) ~= "function" then return end
+	if not f or f.optixCombat then return end
 	f.optixCombat = true
-	hooksecurefunc(f, "AddMessage", function(_, msg, r, g, b)
-		if CH.db.mode == "window" then W.ReceiveCombat(msg, r, g, b) end
+	-- the game adds its combat log lines without going through the frame's AddMessage, so instead
+	-- its line buffer is read a few times a second and the new lines are passed on
+	local buf = f.historyBuffer
+	if not (buf and buf.GetEntryAtIndex and buf.GetNumElements) then
+		W.combatErr = "no line buffer on " .. tostring(f:GetName())
+		return
+	end
+	local last = buf:GetNumElements() > 0 and buf:GetEntryAtIndex(1) or nil
+	local function newestFirst()
+		local n = buf:GetNumElements()
+		if n < 2 then return true end
+		local a, z = buf:GetEntryAtIndex(1), buf:GetEntryAtIndex(n)
+		local ta, tz = type(a) == "table" and a.timestamp, type(z) == "table" and z.timestamp
+		if type(ta) == "number" and type(tz) == "number" and not Secret(ta) and not Secret(tz) then return ta >= tz end
+		return true
+	end
+	local first = true
+	C_Timer.NewTicker(0.2, function()
+		local n = buf:GetNumElements()
+		if n == 0 then return end
+		local nf = newestFirst()
+		if first then
+			first = false
+			last = buf:GetEntryAtIndex(nf and 1 or n)
+			return
+		end
+		local fresh = {}
+		for k = 1, math.min(n, 200) do
+			local e = buf:GetEntryAtIndex(nf and k or (n - k + 1))
+			if e == last then break end
+			fresh[#fresh + 1] = e
+		end
+		if #fresh == 0 then return end
+		last = fresh[1]
+		if CH.db.mode ~= "window" then return end
+		for k = #fresh, 1, -1 do
+			local e = fresh[k]
+			if type(e) == "table" then W.ReceiveCombat(e.message, e.r, e.g, e.b) end
+		end
 	end)
 end
 

@@ -1469,6 +1469,7 @@ function WS.Pass(f)
 		end
 		PaintTabs(f)
 		if f == _G.TaxiFrame then WS.TaxiMap() end
+		if f == _G.LootFrame then WS.LootWindow() end
 	end)
 	WS.cur = nil
 	pcall(Header, f)
@@ -1732,6 +1733,63 @@ function WS.LootAll()
 			f.optixLootHook = true
 			f:HookScript("OnShow", function(s) C_Timer.After(0, function() pcall(WS.Loot, s) end) end)
 			if f:IsShown() then pcall(WS.Loot, f) end
+		end
+	end
+end
+
+-- the loot window: short, with its title on a strip above the items, so the Optix panel reaches up
+-- to make a header for the title and the X; each item gets a quiet card that lights on hover
+function WS.LootWindow()
+	local f = _G.LootFrame
+	if not f then return end
+	local HEAD = 16
+	-- the header's middle: between the panel's top and the top of the items
+	local mid = (HEAD - 20) / 2
+	local box0 = f.ScrollBox
+	if box0 and box0.GetTop and box0:GetTop() and f:GetTop() then mid = (HEAD - (f:GetTop() - box0:GetTop())) / 2 end
+	if not f.optixLootHead then
+		f.optixLootHead = true
+		for _, r in ipairs({ f:GetRegions() }) do
+			if IsTex(r) and r.optix and r ~= f.skinGlow then
+				r:ClearAllPoints()
+				if r == f.skinStars then
+					r:SetPoint("TOPLEFT", f, "TOPLEFT", 6, HEAD - 6)
+					r:SetPoint("BOTTOMRIGHT", f, "BOTTOMRIGHT", -6, 6)
+				else
+					r:SetPoint("TOPLEFT", f, "TOPLEFT", 0, HEAD)
+					r:SetPoint("BOTTOMRIGHT", f, "BOTTOMRIGHT", 0, 0)
+				end
+			end
+		end
+		if f.skinGlow then f.skinGlow:Hide() end
+		if type(f.ClosePanelButton) == "table" then Close(f.ClosePanelButton, f) end
+	end
+	local title = _G.LootFrameTitleText or (f.TitleContainer and f.TitleContainer.TitleText)
+	if IsFS(title) then
+		title:ClearAllPoints()
+		title:SetPoint("CENTER", f, "TOP", 0, mid)
+	end
+	local b = f.ClosePanelButton
+	if type(b) == "table" and not (b:IsProtected() and InCombatLockdown()) then
+		b:ClearAllPoints()
+		b:SetPoint("CENTER", f, "TOPRIGHT", -18, mid)
+	end
+	-- the item cards
+	local box = f.ScrollBox
+	local target = box and box.ScrollTarget
+	if target then
+		for _, row in ipairs({ target:GetChildren() }) do
+			if not row.optixCard and row.NameFrame then
+				row.optixCard = true
+				local bg = Mine(K:Round(row, "BACKGROUND", "Fill8", 1, 1, 1, 0.04, -7))
+				bg:SetAllPoints()
+				local edge = Mine(K:Round(row, "BORDER", "Edge8", C.edge[1], C.edge[2], C.edge[3], 0.18, 7))
+				edge:SetAllPoints()
+				local hl = row.HighlightNameFrame
+				if IsTex(hl) then hl:SetDesaturated(true); hl:SetVertexColor(A[1], A[2], A[3]); hl.optix = true end
+				if IsFS(row.QualityText) then SetF(row.QualityText, "semi", 10) end
+				if IsFS(row.Text) then SetF(row.Text, "med", 13) end
+			end
 		end
 	end
 end

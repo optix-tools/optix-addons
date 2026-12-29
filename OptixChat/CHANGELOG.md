@@ -3,7 +3,7 @@
 ## [0.2.3] - 2026-12-28
 
 - **Every roll goes to Loot.** Typed rolls ("Zell rolls 45 (1-100)") now land in Loot with the need and greed rolls, instead of System.
-- The Combat channel makes sure the game's combat log is running, so its lines reach Combat.
+- **The Combat channel fills in again.** The game adds its combat log lines in a way the chat couldn't see, so Combat now reads them straight from the game's combat log a few times a second.
 
 ## [0.2.2] - 2026-12-28
 
