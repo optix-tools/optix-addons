@@ -4,6 +4,7 @@
 
 - **Combat shows everyone.** A new setting (Messages > Combat channel) picks what Combat shows: Everyone (all damage, healing, and casts in the combat log, the new default), My actions, or Done to me. It sets the game's own combat log filter, adding an "Everyone (Optix)" filter to the game's list.
 - Combat lines show up as they happen, instead of in bursts.
+- Select no longer fills with question marks on Combat: the game protects combat log text so addons can't read it, so those lines are left out of the selectable text, with a note saying how many.
 
 ## [0.2.3] - 2026-12-28
 

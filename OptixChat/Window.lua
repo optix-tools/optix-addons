@@ -617,10 +617,21 @@ function W.ToggleSelect(on)
 		W.PaintHeader()
 		return
 	end
-	local lines = {}
+	local lines, sealed = {}, 0
 	for i = 1, c.pane:GetNumMessages() do
 		local t = c.pane:GetMessageInfo(i)
-		if type(t) == "string" and not Secret(t) then lines[#lines + 1] = CH.Copy.Plain(t) end
+		if type(t) == "string" and not Secret(t) then
+			-- lines the game seals (combat log text comes as |K...|k) can be shown but not read
+			local plain = not t:find("|K", 1, true) and CH.Copy.Plain(t) or nil
+			if plain and plain:match("%S") then lines[#lines + 1] = plain
+			else sealed = sealed + 1 end
+		else
+			sealed = sealed + 1
+		end
+	end
+	if sealed > 0 then
+		table.insert(lines, 1, string.format("(%d line%s the game protects, like combat log text, can't be copied and %s left out.)",
+			sealed, sealed == 1 and "" or "s", sealed == 1 and "is" or "are"))
 	end
 	local text = table.concat(lines, "\n")
 	local se = win.selEdit
