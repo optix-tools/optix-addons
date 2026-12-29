@@ -12,7 +12,7 @@
   - At a banker, your bank opens in its own Optix window beside your bags, with the same look, search, and clean up. Away from one, the Bank chip shows what it held when you were last there.
   - Every character's bags and bank are remembered: click your name at the top to look through an alt's.
   - The B key, vendors, the mailbox, and the banker open and close it just like the game's bags. If Bagnon is still on, Optix Bags offers to turn it off.
-- **The game's other windows in the Optix look**, like the character window: professions, the spellbook, talents, friends and guild, vendors, mail, trainers, crafting, inspect, achievements, collections, the dungeon finder, macros, trade, flight maps, books, and the dressing room.
+- **The game's other windows in the Optix look**, like the character window: professions, the spellbook, talents, friends and guild, the guild bank, vendors, mail, trainers, crafting, inspect, achievements, collections, the dungeon finder, macros, trade, flight maps, books, and the dressing room.
   - They stay the game's own windows: every tab, button, and list works as before, and other addons' panels docked on them are left alone.
   - Parchment, stone, and gilded borders give way to the night sky, with the Optix title and close button.
   - Spell, profession, and other icon buttons get rounded wells, and tabs become chips (the open one lit).

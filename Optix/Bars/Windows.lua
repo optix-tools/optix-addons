@@ -28,6 +28,7 @@ local WINDOWS = {
 	{ "ClassTalentFrame", "Blizzard_ClassTalentUI" },
 	{ "FriendsFrame" },
 	{ "MerchantFrame" },
+	{ "GuildBankFrame", "Blizzard_GuildBankUI" },
 	{ "MailFrame" },
 	{ "OpenMailFrame" },
 	{ "ClassTrainerFrame", "Blizzard_TrainerUI" },
