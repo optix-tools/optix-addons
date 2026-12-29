@@ -22,6 +22,7 @@
   - All the text in these windows uses the Optix fonts, and the game's gold text turns to the Optix text color. Numbers on icons (talent ranks, counts) keep their outline.
   - A window's search box and its filter arrow sit together under the close button, lined up with it.
   - `/optix debug` opens the bug report window again (same as `/optix bugs`); the aura diagnostics moved to `/optix debug auras`.
+  - Loot rolls (need, greed, pass): Optix panels edged in the item's quality color, the item in a gear-slot well, the Optix font, the smooth blue timer bar, and the roll buttons in quiet Optix squares.
   - The flight master's map keeps its continent picture inside the Optix window and its route lines (both were being cleared away with the old frame art). The map now sits below a proper header, so the title and close button line up as on every other Optix window.
   - The party and raid tools that slide out from the left edge: Optix panel, group and role filters as Optix chips, raid markers in gear-slot wells, the Unit/Ground tabs, dropdowns, chevrons, check boxes, and Leave buttons all in the Optix look.
   - Tabs widen to fit their names in the Optix font (no more "Guild B..."), and their words stay centered like the Optix chips: muted on the others, white on the open one.

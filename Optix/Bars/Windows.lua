@@ -1628,6 +1628,110 @@ local function RaidWalk(o, depth)
 		for _, c in ipairs({ o:GetChildren() }) do RaidWalk(c, depth + 1) end
 	end
 end
+-- the loot roll frames (need, greed, pass): an Optix panel edged in the item's quality color, the
+-- item in a gear-slot well, the Optix font, the smooth blue timer bar, and the roll buttons in quiet
+-- Optix squares (keeping the game's dice, coin and X so they read at a glance)
+local function QualityColor(f)
+	local q
+	if f.rollID and GetLootRollItemInfo then
+		local ok, _, _, _, quality = pcall(GetLootRollItemInfo, f.rollID)
+		if ok then q = quality end
+	end
+	local c = q and ((C_Item and C_Item.GetItemQualityColor and { C_Item.GetItemQualityColor(q) }) or nil)
+	if c and c[1] then return c[1], c[2], c[3] end
+	c = q and ITEM_QUALITY_COLORS and ITEM_QUALITY_COLORS[q]
+	if c then return c.r, c.g, c.b end
+	return C.edge[1], C.edge[2], C.edge[3]
+end
+local function RollButton(b)
+	if not b or b.optixRoll then return end
+	b.optixRoll = true
+	local well = Mine(K:Round(b, "BACKGROUND", "Fill8", 1, 1, 1, 0.06, -7))
+	well:SetPoint("TOPLEFT", -2, 2)
+	well:SetPoint("BOTTOMRIGHT", 2, -2)
+	local edge = Mine(K:Round(b, "BORDER", "Edge8", C.edge[1], C.edge[2], C.edge[3], 0.5, 7))
+	edge:SetAllPoints(well)
+	b:HookScript("OnEnter", function() edge:SetVertexColor(A[1], A[2], A[3], 1); well:SetVertexColor(A[1], A[2], A[3], 0.22) end)
+	b:HookScript("OnLeave", function() edge:SetVertexColor(C.edge[1], C.edge[2], C.edge[3], 0.5); well:SetVertexColor(1, 1, 1, 0.06) end)
+end
+function WS.Loot(f)
+	if not f then return end
+	local name = f:GetName() or ""
+	local function part(key, suffix) local v = f[key]; if type(v) ~= "table" then v = _G[name .. (suffix or key)] end; return type(v) == "table" and v or nil end
+	local iconFrame = part("IconFrame")
+	local icon = iconFrame and (iconFrame.Icon or _G[name .. "IconFrameIcon"])
+	local count = iconFrame and (iconFrame.Count or _G[name .. "IconFrameCount"])
+	local label = part("Name")
+	local timer = part("Timer")
+	local buttons = { part("NeedButton", "RollButton") or part("RollButton"), part("GreedButton"), part("DisenchantButton"), part("PassButton") }
+	if not f.optixLoot then
+		f.optixLoot = true
+		Note(f, "before")
+		StripAll(f)
+		local nameFrame = part("NameFrame")
+		if nameFrame then if IsTex(nameFrame) then Gone(nameFrame) else StripAll(nameFrame) end end
+		-- every other decoration piece (corners, borders, glows): off
+		local skip = { [iconFrame or 0] = true, [timer or 0] = true }
+		for i = 1, 4 do if buttons[i] then skip[buttons[i]] = true end end
+		for _, c in ipairs({ f:GetChildren() }) do
+			if not skip[c] and c.GetObjectType and c:GetObjectType() ~= "Button" then StripAll(c) end
+		end
+		local before = {}
+		for _, r in ipairs({ f:GetRegions() }) do before[r] = true end
+		K:SkinPanel(f, { accent = A, radius = 12, glow = false, stars = false })
+		for _, r in ipairs({ f:GetRegions() }) do if not before[r] then r.optix = true end end
+		-- the item, in the gear-slot well
+		if iconFrame and IsTex(icon) then
+			for _, r in ipairs({ iconFrame:GetRegions() }) do if IsTex(r) and r ~= icon then Gone(r) end end
+			icon:SetTexCoord(0.08, 0.92, 0.08, 0.92)
+			icon:ClearAllPoints()
+			icon:SetPoint("TOPLEFT", iconFrame, "TOPLEFT", 3, -3)
+			icon:SetPoint("BOTTOMRIGHT", iconFrame, "BOTTOMRIGHT", -3, 3)
+			local well = Mine(K:Round(iconFrame, "BACKGROUND", "Fill8", C.well[1], C.well[2], C.well[3], 0.85, -7))
+			well:SetAllPoints()
+			f.optixIconEdge = Mine(K:Round(iconFrame, "OVERLAY", "Edge8", C.edge[1], C.edge[2], C.edge[3], 0.7, 6))
+			f.optixIconEdge:SetAllPoints()
+		end
+		if IsFS(count) then SetF(count, "semi", 12, "OUTLINE") end
+		if IsFS(label) then SetF(label, "med", 13) end
+		-- the timer: the smooth blue bar, on a dark track with a quiet edge
+		if timer and timer.SetStatusBarTexture then
+			local bar = timer:GetStatusBarTexture()
+			for _, r in ipairs({ timer:GetRegions() }) do if IsTex(r) and r ~= bar then Gone(r) end end
+			timer:SetStatusBarTexture(WS.SMOOTH)
+			timer:SetStatusBarColor(WS.BAR[1], WS.BAR[2], WS.BAR[3])
+			local nb = timer:GetStatusBarTexture()
+			if nb then nb.optix = true; nb.optixKeep = true end
+			local track = timer:CreateTexture(nil, "BACKGROUND", nil, -8)
+			track:SetColorTexture(0, 0, 0, 0.55)
+			track:SetPoint("TOPLEFT", -1, 1)
+			track:SetPoint("BOTTOMRIGHT", 1, -1)
+			track.optix = true
+			hooksecurefunc(timer, "SetStatusBarColor", function(t, r, g, b)
+				if t.optixColoring then return end
+				t.optixColoring = true
+				t:SetStatusBarColor(WS.BAR[1], WS.BAR[2], WS.BAR[3])
+				t.optixColoring = false
+			end)
+		end
+		for i = 1, 4 do RollButton(buttons[i]) end
+	end
+	-- the item's quality: the panel's edge and the icon's edge
+	local r, g, b = QualityColor(f)
+	if f.skinEdge then f.skinEdge:SetVertexColor(r, g, b, 0.7) end
+	if f.optixIconEdge then f.optixIconEdge:SetVertexColor(r, g, b, 0.9) end
+end
+function WS.LootAll()
+	for i = 1, (NUM_GROUP_LOOT_FRAMES or 4) do
+		local f = _G["GroupLootFrame" .. i]
+		if f and not f.optixLootHook then
+			f.optixLootHook = true
+			f:HookScript("OnShow", function(s) C_Timer.After(0, function() pcall(WS.Loot, s) end) end)
+			if f:IsShown() then pcall(WS.Loot, f) end
+		end
+	end
+end
+
 -- the flight master's map: its picture is a plain texture the game swaps per continent, so it's kept
 -- (never stripped) and lifted above the Optix panel
 function WS.TaxiMap()
@@ -1726,6 +1830,7 @@ function WS.HookAll()
 	pcall(WS.Tips)
 	pcall(WS.Shard)
 	pcall(WS.RaidManager)
+	pcall(WS.LootAll)
 	-- the refresh banner's pieces are made only when a refresh is coming: look for them now and then
 	-- (and the party and raid tools change as the group does)
 	if not WS.lateTicker and C_Timer and C_Timer.NewTicker then
