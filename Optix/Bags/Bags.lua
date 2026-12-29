@@ -532,7 +532,14 @@ local function BagButton(win, i)
 		B.db.hidden[s.bag] = not B.db.hidden[s.bag] or nil
 		B.Refresh()
 	end)
-	b:SetScript("OnDragStart", function(s) if s.inv and B.Live(win) and PickupBagFromSlot then PickupBagFromSlot(s.inv) end end)
+	b:SetScript("OnDragStart", function(s)
+		if s.inv and B.Live(win) and PickupBagFromSlot then
+			PickupBagFromSlot(s.inv)
+			-- while it's on the cursor, the empty tile points at a slot in some other bag
+			B.draggingBag = s.bag
+			B.Refresh()
+		end
+	end)
 	b:SetScript("OnReceiveDrag", function(s) if s.inv and B.Live(win) and PutItemInBag then PutItemInBag(s.inv) end end)
 	win.bagButtons[i] = b
 	return b
@@ -778,7 +785,19 @@ function B.Layout(win)
 				elseif gaps[1] then gaps[1].freeTile = #gaps; items[#items + 1] = gaps[1] end
 				list = items
 			end
-			if empties and not B.db.allEmpty then list = { list[1], n = #list } end
+			if empties and not B.db.allEmpty then
+				-- the one tile is a real slot: take it from your fullest bag, and never from a bag you're
+				-- holding on the cursor (a bag can't go inside itself, and an emptied bag is all free slots)
+				local free = {}
+				for _, e in ipairs(list) do free[e.bag] = (free[e.bag] or 0) + 1 end
+				local pick
+				for _, e in ipairs(list) do
+					if e.bag ~= B.draggingBag then
+						if not pick or free[e.bag] < free[pick.bag] or (free[e.bag] == free[pick.bag] and e.bag < pick.bag) then pick = e end
+					end
+				end
+				list = { pick or list[1], n = #list }
+			end
 			hi = hi + 1
 			local h = Head(win, hi)
 			h:ClearAllPoints()
@@ -1146,11 +1165,16 @@ ev:SetScript("OnEvent", function(_, event, a1, a2)
 		for _, e in ipairs({ "BAG_UPDATE", "BAG_UPDATE_DELAYED", "ITEM_LOCK_CHANGED", "BAG_UPDATE_COOLDOWN", "PLAYER_MONEY",
 			"PLAYERBANKSLOTS_CHANGED", "PLAYERBANKBAGSLOTS_CHANGED", "GET_ITEM_INFO_RECEIVED", "QUEST_ACCEPTED",
 			"UNIT_QUEST_LOG_CHANGED", "PLAYER_REGEN_ENABLED", "BAG_CONTAINER_UPDATE", "PLAYER_EQUIPMENT_CHANGED",
-			"BANKFRAME_OPENED", "BANKFRAME_CLOSED" }) do
+			"BANKFRAME_OPENED", "BANKFRAME_CLOSED", "CURSOR_CHANGED" }) do
 			pcall(ev.RegisterEvent, ev, e)
 		end
 		C_Timer.After(3, B.BagnonNote)
 	elseif B.on then
+		if event == "CURSOR_CHANGED" then
+			-- the bag you were holding was put down (or dropped back)
+			if B.draggingBag and not (CursorHasItem and CursorHasItem()) then B.draggingBag = nil; B.Refresh() end
+			return
+		end
 		if event == "BANKFRAME_OPENED" then B.BankOpened() return end
 		if event == "BANKFRAME_CLOSED" then B.BankClosed() return end
 		if event == "PLAYER_REGEN_ENABLED" then
