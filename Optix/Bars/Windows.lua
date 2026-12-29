@@ -1434,13 +1434,26 @@ end
 -- and silver border. What they say, and their colors, stay the game's.
 local TIPS = { "GameTooltip", "ItemRefTooltip", "ShoppingTooltip1", "ShoppingTooltip2", "ItemRefShoppingTooltip1",
 	"ItemRefShoppingTooltip2", "EmbeddedItemTooltip", "WorldMapTooltip", "SmallTextTooltip" }
+-- the game's own frame on a tooltip, off (it's drawn again each time a tooltip opens)
+local function TipArt(t)
+	Gone(t.NineSlice)
+	for _, k in ipairs({ "TopLeftCorner", "TopRightCorner", "BottomLeftCorner", "BottomRightCorner", "TopEdge",
+		"BottomEdge", "LeftEdge", "RightEdge", "Center", "Background", "Bg" }) do Gone(t[k]) end
+	for _, r in ipairs({ t:GetRegions() }) do
+		if IsTex(r) and not r.optix then
+			local layer = r:GetDrawLayer()
+			if layer == "BACKGROUND" or layer == "BORDER" then Gone(r) end
+		end
+	end
+end
 function WS.Tip(t)
 	if not t or t.optixTip then return end
 	t.optixTip = true
-	Gone(t.NineSlice)
-	if t.SetBackdrop then pcall(t.SetBackdrop, t, nil) end
-	for _, k in ipairs({ "TopLeftCorner", "TopRightCorner", "BottomLeftCorner", "BottomRightCorner", "TopEdge",
-		"BottomEdge", "LeftEdge", "RightEdge", "Center", "Background", "Bg" }) do Gone(t[k]) end
+	TipArt(t)
+	t:HookScript("OnShow", TipArt)
+	if t.SetBackdrop then hooksecurefunc(t, "SetBackdrop", TipArt) end
+	if t.ApplyBackdrop then hooksecurefunc(t, "ApplyBackdrop", TipArt) end
+	if t.NineSlice and t.NineSlice.Show then hooksecurefunc(t.NineSlice, "Show", function() Gone(t.NineSlice) end) end
 	local before = {}
 	for _, r in ipairs({ t:GetRegions() }) do before[r] = true end
 	K:SkinPanel(t, { accent = A, radius = 8, glow = false, stars = false })
@@ -1486,6 +1499,22 @@ end
 function WS.HookAll()
 	pcall(WS.Tips)
 	pcall(WS.Shard)
+	-- the refresh banner's pieces are made only when a refresh is coming: look for them now and then
+	if not WS.lateTicker and C_Timer and C_Timer.NewTicker then
+		WS.lateTicker = C_Timer.NewTicker(2, function()
+			pcall(WS.Shard)
+			pcall(WS.Tips)
+			local f, mb = _G.ShardTransferImminentFrame, _G.ShardTransferImminentMinimizeButton
+			if f and not f.optixShardHook then
+				f.optixShardHook = true
+				f:HookScript("OnShow", function() pcall(WS.Shard) end)
+			end
+			if mb and not mb.optixShardHook then
+				mb.optixShardHook = true
+				mb:HookScript("OnShow", function() pcall(WS.Shard) end)
+			end
+		end)
+	end
 	if _G.ShardTransferImminentFrame and not WS.shardHook then
 		WS.shardHook = true
 		_G.ShardTransferImminentFrame:HookScript("OnShow", function() pcall(WS.Shard) end)
