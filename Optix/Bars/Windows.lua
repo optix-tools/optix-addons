@@ -1831,6 +1831,29 @@ function WS.Trade()
 			end
 		end)
 	end
+	-- the header like every Optix window: "Trade" as the title, no portrait, and each name as the
+	-- heading over its own side (money, then items)
+	if type(f.RecipientOverlay) == "table" then Gone(f.RecipientOverlay) end
+	if type(f.PortraitContainer) == "table" then Gone(f.PortraitContainer) end
+	local title = _G.TradeFrameTitleText
+	if IsFS(title) then
+		local t = title:GetText()
+		if not t or (not (issecretvalue and issecretvalue(t)) and t == "") then title:SetText(TRADE or "Trade") end
+		title:SetHeight(20)
+	end
+	for _, side in ipairs({ { "TradeFramePlayerNameText", "TradePlayerInputMoneyInset" }, { "TradeFrameRecipientNameText", "TradeRecipientMoneyInset" } }) do
+		local name, inset = _G[side[1]], _G[side[2]]
+		if IsFS(name) and inset and not (inset.IsForbidden and inset:IsForbidden()) then
+			SetF(name, "semi", 13)
+			name:SetTextColor(C.text[1], C.text[2], C.text[3])
+			name.optixLiftFn = function(fs) fs:SetTextColor(C.text[1], C.text[2], C.text[3]) end
+			name:ClearAllPoints()
+			name:SetPoint("BOTTOMLEFT", inset, "TOPLEFT", 2, 6)
+			name:SetPoint("BOTTOMRIGHT", inset, "TOPRIGHT", -2, 6)
+			name:SetJustifyH("LEFT")
+			if name.SetWordWrap then name:SetWordWrap(false) end
+		end
+	end
 	-- the accepted glow
 	for _, n in ipairs({ "TradeHighlightPlayer", "TradeHighlightRecipient", "TradeHighlightPlayerEnchant", "TradeHighlightRecipientEnchant" }) do
 		local h = _G[n]
