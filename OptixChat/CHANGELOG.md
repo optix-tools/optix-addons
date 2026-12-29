@@ -1,5 +1,10 @@
 # Optix Chat
 
+## [0.2.5] - 2026-12-29
+
+### Fixed
+- **Raid chat (and other chat) no longer shows each line twice.** When more than one of the game's chat windows shows the same channel, the line reached Optix Chat from each of them and was shown twice. Now the same line said by the same person within half a second is shown once; someone really repeating themselves is still shown.
+
 ## [0.2.4] - 2026-12-28
 
 - **Combat shows everyone.** A new setting (Messages > Combat channel) picks what Combat shows: Everyone (all damage, healing, and casts in the combat log, the new default), My actions, or Done to me. It sets the game's own combat log filter (adding an "Everyone (Optix)" filter to the game's list), which takes effect after a /reload.

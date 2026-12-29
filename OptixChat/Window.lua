@@ -217,15 +217,29 @@ end
 
 -- one line can reach several of the game's chat windows at once
 local recent, recentN = {}, 0
-local function Seen(id, msg)
+-- The same line reaching Optix from two of the game's chat windows (both showing raid chat, say)
+-- is shown once. Lines are compared as plain words, so a window that adds a timestamp or colors
+-- its channel differently still counts as the same line, and so does one that arrives a frame
+-- later (sorted without its chat event). Someone really saying the same thing again takes longer
+-- than half a second, so it's kept.
+local function Normal(msg)
+	local ok, plain = pcall(function() return CH.Copy and CH.Copy.Plain and CH.Copy.Plain(msg) or msg end)
+	local t = (ok and type(plain) == "string") and plain or msg
+	t = t:gsub("^%s*%[?%d%d?:%d%d[:%d]*%s*[AaPp]?[Mm]?%]?%s*", "")   -- a leading timestamp
+	return t
+end
+local function Seen(id, msg, frame)
 	if Secret(msg) or Secret(id) then return false end
-	local key = tostring(id) .. "\1" .. msg
+	-- only lines someone said (loot and system lines can repeat for real, like two of the same item)
+	if not msg:find("|Hplayer:[^|]*|h%[.-%]|h:") then return false end   -- "[Name]: what they said"
+	local key = Normal(msg)
 	local now = GetTime()
-	if recent[key] and now - recent[key] < 0.1 then return true end
-	recent[key] = now
+	local prev = recent[key]
+	if prev and now - prev.t < 0.5 then return true end
+	recent[key] = { t = now, frame = frame }
 	recentN = recentN + 1
 	if recentN > 200 then
-		for k, v in pairs(recent) do if now - v > 1 then recent[k] = nil end end
+		for k, v in pairs(recent) do if now - v.t > 1 then recent[k] = nil end end
 		recentN = 0
 	end
 	return false
@@ -285,7 +299,7 @@ end
 -- a line from one of the game's chat windows
 function W.Receive(frame, msg, r, g, b, id, kind, chan)
 	if type(msg) ~= "string" then return end
-	if Seen(kind or id, msg) then return end
+	if Seen(kind or id, msg, frame) then return end
 	local c, t = Classify(msg, id, kind, chan)
 	local line = msg
 	if not Secret(msg) then
