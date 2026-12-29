@@ -9,6 +9,8 @@
   - The Legacy Points bars as the smooth blue Optix bar, and the gold text in Optix white.
 - **Dropdown menus in the Optix look:** the menu a dropdown opens (like the group finder's playstyle list) is navy with an Optix blue edge instead of gold. Its choices use Optix round and square boxes with a blue mark on the picked one, the row under your mouse glows soft blue instead of gold, and the text is Optix white.
 
+- **A fight record for DoT tracking.** In combat, Optix keeps a short running record of your DoT casts, what the game reports on your target (hits, misses, and resists), and each change in what your action buttons show. It's saved with Optix's settings when you /reload, so a fight where the DoT timers went wrong can be looked at afterwards.
+
 ### Fixed
 - The Legacy window's side tabs have the same navy bevel as every other window's side tabs, the search box no longer overlaps the close button, and the Legacy Tree's three choices on the left keep their pictures.
 - The loot window: every item gets the Optix card, however many there are. Before, items past the second could show the game's white card.

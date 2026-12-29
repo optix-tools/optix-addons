@@ -188,9 +188,24 @@ function ns:OnUIError(message)
 end
 
 -- /optix debug casts: a running log of what Optix sees for your casts
+-- Every line is also kept in a short running record (the last 800 lines, saved with Optix's
+-- settings when you /reload or log out) so a fight can be looked at afterwards: /optix debug dots
+-- shows the switch. It records only in combat, and only what Optix already sees.
+local LOG_MAX = 800
+function ns:Record(line)
+	if not (InCombatLockdown() or Bool(UnitAffectingCombat, "player")) and not self.traceUntil then return end
+	_G.OptixDevDump = _G.OptixDevDump or {}
+	local log = _G.OptixDevDump["dot log"]
+	if type(log) ~= "table" then log = {}; _G.OptixDevDump["dot log"] = log end
+	log[#log + 1] = format("%.2f %s", GetTime(), line)
+	if #log > LOG_MAX then table.remove(log, 1) end
+end
 function ns:Trace(fmt, ...)
+	local ok, line = pcall(format, fmt, ...)
+	if not ok then return end
+	self:Record(line)
 	if not self.traceUntil or GetTime() > self.traceUntil then return end
-	print("|cff5cabffOptix|r |cff8a93a6" .. format("%.1f", GetTime() % 1000) .. "|r " .. format(fmt, ...))
+	print("|cff5cabffOptix|r |cff8a93a6" .. format("%.1f", GetTime() % 1000) .. "|r " .. line)
 end
 
 local function Show(v)
@@ -481,6 +496,16 @@ function ns:UpdateDots()
 		end
 	end
 	self.dotTimes[key] = times
+	-- note each change in what the bars show (not every tick)
+	ns.dotShown = ns.dotShown or {}
+	for name, st in pairs(now) do
+		local sig = st.present and (st.estimated and "on (from cast)" or "on (game)") or "missing"
+		local prev = ns.dotShown[name]
+		if not prev or prev.sig ~= sig or prev.key ~= key then
+			ns.dotShown[name] = { sig = sig, key = key }
+			ns:Trace("bars: %s %s%s, target %s", name, sig, st.remain and format(" %.1fs", st.remain) or "", tostring(key))
+		end
+	end
 	self:ForEachAction(function(b) ns:ShowDot(b) end)
 end
 
