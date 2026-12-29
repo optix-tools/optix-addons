@@ -2925,19 +2925,21 @@ local function PaintTick(t, atlas)
 		elseif a:find("square") or a:find("checkmark") or a:find("check") then t.optixRound = false end
 	end
 	local on = t.optixOn
-	if t.optixRound then
-		if on then
-			t:SetTexture("Interface\\AddOns\\Optix\\Kit\\Circle.tga", nil, nil, "TRILINEAR")
-			t:SetVertexColor(A[1], A[2], A[3], 1)
-		else
-			t:SetTexture("Interface\\AddOns\\Optix\\Kit\\Ring.tga", nil, nil, "TRILINEAR")
-			t:SetVertexColor(C.edge[1] + 0.25, C.edge[2] + 0.25, C.edge[3] + 0.3, 0.9)
-		end
+	-- The box keeps the size and place the game gives it (the game lines the text up against it, and
+	-- moving either one comes undone when the menu is reused). The Optix art is drawn smaller inside
+	-- that space instead, which also leaves a gap before the text.
+	local file = t.optixRound and (on and "Circle.tga" or "Ring.tga") or "Fill8"
+	t:SetTexture("Interface\\AddOns\\Optix\\Kit\\" .. file, "CLAMPTOBLACKADDITIVE", "CLAMPTOBLACKADDITIVE", "TRILINEAR")
+	if t.SetTextureSliceMargins then pcall(t.ClearTextureSlice, t) end
+	local pad = 0.17
+	t:SetTexCoord(-pad, 1 + pad, -pad, 1 + pad)
+	if on then
+		t:SetVertexColor(A[1], A[2], A[3], 1)
+	elseif t.optixRound then
+		t:SetVertexColor(C.edge[1] + 0.25, C.edge[2] + 0.25, C.edge[3] + 0.3, 0.9)
 	else
-		if on then t:SetColorTexture(A[1], A[2], A[3], 1)
-		else t:SetColorTexture(C.edge[1], C.edge[2], C.edge[3], 0.8) end
+		t:SetVertexColor(C.edge[1], C.edge[2], C.edge[3], 0.8)
 	end
-	t:SetSize(13, 13)
 	t.optixPainting = false
 end
 local function MenuWalk(o, depth, menu)
@@ -2975,11 +2977,7 @@ local function MenuWalk(o, depth, menu)
 		for _, r in ipairs({ o:GetRegions() }) do
 			if IsFS(r) then
 				Ink(r)
-				if not r.optixGap then
-					r.optixGap = true
-					hooksecurefunc(r, "SetPoint", PlaceText)
-				end
-				if hasTick then PlaceText(r) end
+
 			end
 		end
 	end
