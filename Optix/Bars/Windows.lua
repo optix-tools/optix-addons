@@ -1303,7 +1303,7 @@ end
 
 -- panels that aren't windows (the party and raid tools that slide out from the left edge): the
 -- Optix look, but no title line, close button or dragging of their own
-local LITE = { CompactRaidFrameManager = true }
+local LITE = {}
 local function Window(f)
 	if f.optixWindow then return end
 	f.optixWindow = true
@@ -1544,6 +1544,103 @@ function WS.Tips()
 	for _, n in ipairs(TIPS) do pcall(WS.Tip, _G[n]) end
 end
 
+-- the party and raid tools that slide out from the left edge (CompactRaidFrameManager), built from
+-- the game's group manager art: the Optix panel, its filters and tabs as Optix chips, the markers in
+-- gear-slot wells, Optix buttons, chevrons and check boxes
+local function RaidChip(b, tex)
+	if not b or b.optixChip then return end
+	b.optixChip = true
+	Gone(tex)
+	local bg = Mine(K:Round(b, "BACKGROUND", "Fill8", 1, 1, 1, 0.04, -7))
+	bg:SetPoint("TOPLEFT", 2, -2)
+	bg:SetPoint("BOTTOMRIGHT", -2, 2)
+	local edge = Mine(K:Round(b, "BORDER", "Edge8", C.edge[1], C.edge[2], C.edge[3], 0.18, 7))
+	edge:SetAllPoints(bg)
+	local function paint()
+		local a = (Atlas(tex) or ""):lower()
+		local on = a:find("selected") ~= nil
+		bg:SetVertexColor(on and A[1] or 1, on and A[2] or 1, on and A[3] or 1, on and 0.28 or 0.04)
+		edge:SetVertexColor(on and A[1] or C.edge[1], on and A[2] or C.edge[2], on and A[3] or C.edge[3], on and 0.6 or 0.18)
+		for _, r in ipairs({ b:GetRegions() }) do
+			if IsFS(r) then
+				local c = on and C.text or C.muted
+				r.optixLifting = true
+				r:SetTextColor(c[1], c[2], c[3])
+				r.optixLifting = false
+			end
+		end
+	end
+	hooksecurefunc(tex, "SetAtlas", function() C_Timer.After(0, paint) end)
+	b:HookScript("OnEnter", function() edge:SetVertexColor(A[1], A[2], A[3], 0.7) end)
+	b:HookScript("OnLeave", paint)
+	paint()
+end
+local function RaidMarker(b, tex)
+	if not b or b.optixMarker then return end
+	b.optixMarker = true
+	Gone(tex)
+	local well = Mine(K:Round(b, "BACKGROUND", "Fill8", C.well[1], C.well[2], C.well[3], 0.85, -7))
+	well:SetPoint("TOPLEFT", 1, -1)
+	well:SetPoint("BOTTOMRIGHT", -1, 1)
+	local edge = Mine(K:Round(b, "OVERLAY", "Edge8", C.edge[1], C.edge[2], C.edge[3], 0.3, 6))
+	edge:SetAllPoints(well)
+	local function paint()
+		local on = ((Atlas(tex) or ""):find("available")) ~= nil
+		edge:SetVertexColor(C.edge[1], C.edge[2], C.edge[3], on and 0.45 or 0.18)
+	end
+	hooksecurefunc(tex, "SetAtlas", function() C_Timer.After(0, paint) end)
+	b:HookScript("OnEnter", function() edge:SetVertexColor(A[1], A[2], A[3], 0.7) end)
+	b:HookScript("OnLeave", paint)
+	paint()
+end
+local function RaidWalk(o, depth)
+	if depth > 8 or not o or o.optix then return end
+	local t = o.GetObjectType and o:GetObjectType()
+	if t == "Button" or t == "CheckButton" then
+		if t == "CheckButton" and not IconOf(o) and not o.optixCheck then
+			local any = false
+			for _, r in ipairs({ o:GetRegions() }) do if IsTex(r) and TexFile(r) == 130755 then any = true end end
+			if any then SkinCheck(o) end
+		end
+		SkinButton(o)
+	end
+	if o.GetRegions then
+		for _, r in ipairs({ o:GetRegions() }) do
+			if IsTex(r) and not r.optix then
+				local a = Atlas(r)
+				local al = a and a:lower() or ""
+				if al:find("^gm%-bgopen%-regulars") or al == "gm-tab-body" then Gone(r)
+				elseif al:find("divider") then Line(r)
+				elseif al:find("common%-button%-tertiary") or al:find("^gm%-tab%-") then RaidChip(o, r)
+				elseif al:find("^gm%-button%-marker") then RaidMarker(o, r)
+				elseif al:find("^gm%-btnforward") or al:find("^gm%-btnback") then
+					if not o.optixGlyph then Glyph(o, al:find("forward") and "next" or "prev") end
+				elseif al:find("common%-dropdown") then
+					if not o.optixGlyph then Glyph(o, "down", (Size(o)) >= 50) end
+				end
+			elseif IsFS(r) then
+				Ink(r)
+			end
+		end
+	end
+	if o.GetChildren then
+		for _, c in ipairs({ o:GetChildren() }) do RaidWalk(c, depth + 1) end
+	end
+end
+function WS.RaidManager()
+	local f = _G.CompactRaidFrameManager
+	if not f then return end
+	if not f.optixPanel then
+		f.optixPanel = true
+		Gone(f.Background)
+		local before = {}
+		for _, r in ipairs({ f:GetRegions() }) do before[r] = true end
+		K:SkinPanel(f, { accent = A, radius = 10, glow = false })
+		for _, r in ipairs({ f:GetRegions() }) do if not before[r] then r.optix = true end end
+	end
+	RaidWalk(f, 0)
+end
+
 local EDGES = { "TopLeftCorner", "TopRightCorner", "BottomLeftCorner", "BottomRightCorner", "TopEdge",
 	"BottomEdge", "LeftEdge", "RightEdge", "Center" }
 -- the game's "World refresh in 7 Minutes" banner: the Optix panel and fonts, its glow in Optix blue
@@ -1580,9 +1677,13 @@ end
 function WS.HookAll()
 	pcall(WS.Tips)
 	pcall(WS.Shard)
+	pcall(WS.RaidManager)
 	-- the refresh banner's pieces are made only when a refresh is coming: look for them now and then
+	-- (and the party and raid tools change as the group does)
 	if not WS.lateTicker and C_Timer and C_Timer.NewTicker then
 		WS.lateTicker = C_Timer.NewTicker(2, function()
+			local rm = _G.CompactRaidFrameManager
+			if rm and rm:IsShown() then pcall(WS.RaidManager) end
 			pcall(WS.Shard)
 			pcall(WS.Tips)
 			local f, mb = _G.ShardTransferImminentFrame, _G.ShardTransferImminentMinimizeButton
