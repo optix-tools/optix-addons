@@ -1,5 +1,10 @@
 # Optix Chat
 
+## [0.2.3] - 2026-12-28
+
+- **Every roll goes to Loot.** Typed rolls ("Zell rolls 45 (1-100)") now land in Loot with the need and greed rolls, instead of System.
+- The Combat channel makes sure the game's combat log is running, so its lines reach Combat.
+
 ## [0.2.2] - 2026-12-28
 
 - American spelling throughout ("Class colors for names").

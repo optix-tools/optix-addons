@@ -1,3 +1,9 @@
+## [3.2.1] - 2026-12-28
+
+### Fixed
+- The damage meter's per-second numbers (DPS, HPS) are whole numbers again during a fight, instead of long decimals like 429.94049904031.
+- The meter's title no longer runs under the fight button: when "Damage per second" doesn't fit, it shows "DPS" (and the like).
+
 ## [3.2.0] - 2026-12-28
 
 ### Added

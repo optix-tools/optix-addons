@@ -392,9 +392,14 @@ function MT:Build()
 	return w
 end
 
-local function SetSecretText(fs, v, fmt)
+local function SetSecretText(fs, v, fmt, whole)
 	if v == nil then fs:SetText("") return end
 	if not secret(v) then fs:SetText(fmt and fmt(v) or tostring(v)) return end
+	-- a sealed per-second number: whole, since the game's short format keeps every decimal under 1,000
+	if whole then
+		local ok, s = pcall(string.format, "%.0f", v)
+		if ok and s ~= nil then fs:SetText(s) return end
+	end
 	-- sealed: the game's own short format if it takes a sealed number, else the number as is
 	local ok, s = pcall(AbbreviateNumbers, v)
 	if ok and s ~= nil then fs:SetText(s) else pcall(fs.SetText, fs, v) end
@@ -406,10 +411,13 @@ function MT:Update()
 	local kind = Find(self.KINDS, db.kind) or self.KINDS[1]
 	local fight = self:Fight(db.fight)
 	if not fight then db.fight = "current"; fight = self.FIGHTS[1] end      -- (that fight is gone)
-	w.title.text:SetText(kind.title)
-	w.title:SetWidth(w.title.text:GetStringWidth() + 16)
 	w.fight.text:SetText(fight.label)
 	w.fight:SetWidth(math.max(40, math.floor(w.fight.text:GetStringWidth() + 18)))
+	-- the full name ("Damage per second") when it fits before the buttons, else the short one ("DPS")
+	w.title.text:SetText(kind.title)
+	local l, r = w.title:GetLeft(), w.fight:GetLeft()
+	if l and r and w.title.text:GetStringWidth() + 22 > r - l then w.title.text:SetText(kind.label or kind.title) end
+	w.title:SetWidth(w.title.text:GetStringWidth() + 16)
 	local rh, gap = db.rowHeight, 2
 	local fits = math.max(1, math.floor((w.body:GetHeight() + gap) / (rh + gap)))
 	local rows, s, _, _, st, total, dur = self:Rows(db.kind, db.fight)
@@ -453,7 +461,7 @@ function MT:Update()
 					local name = d.src.name
 					if secret(name) then pcall(r.left.SetText, r.left, name)
 					else r.left:SetText((db.showRank and (rank .. ". ") or "") .. (Ambiguate and Ambiguate(name or "?", "short") or name or "?")) end
-					SetSecretText(r.right, v, kind.count and tostring or MT.Short)
+					SetSecretText(r.right, v, kind.count and tostring or MT.Short, kind.rate)
 					r.data = nil
 				else
 					local v = kind.rate and d.rate or d.amount

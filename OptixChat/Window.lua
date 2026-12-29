@@ -163,6 +163,18 @@ local function BuildIDs()
 	end
 end
 
+-- typed rolls ("Zell rolls 45 (1-100)") come as plain system lines: they go to Loot with the
+-- need and greed rolls, so every roll is in one place
+local ROLL
+local function IsRoll(msg)
+	if not ROLL then
+		local f = type(RANDOM_ROLL_RESULT) == "string" and RANDOM_ROLL_RESULT or "%s rolls %d (%d-%d)"
+		f = f:gsub("([%(%)%.%[%]%-%+%*%?%^%$])", "%%%1"):gsub("%%s", ".+"):gsub("%%d", "%%d+")
+		ROLL = "^" .. f .. "$"
+	end
+	return msg:gsub("|c%x%x%x%x%x%x%x%x", ""):gsub("|r", ""):gsub("|H.-|h(.-)|h", "%1"):match(ROLL) ~= nil
+end
+
 local function Classify(msg, id, kind, chan)
 	local t = kind
 	if t == "CHANNEL" then t = (type(chan) == "number" and chan > 0) and ("CHANNEL" .. chan) or nil end
@@ -199,6 +211,7 @@ local function Classify(msg, id, kind, chan)
 		end
 		return WhisperConv(name, BN[t] or msg:match("|HBNplayer:") ~= nil), t
 	end
+	if t == "SYSTEM" and plain and IsRoll(msg) then return W.Conv("loot"), "LOOT" end
 	return W.Conv(ROUTE[t] or "system"), t
 end
 
@@ -330,9 +343,17 @@ end
 flusher:SetScript("OnUpdate", W.FlushAll)
 
 -- a line from the combat log window
+W.combatSeen, W.combatFailed = 0, 0
 function W.ReceiveCombat(msg, r, g, b)
+	W.combatSeen = W.combatSeen + 1
 	local c = W.Conv("combat")
-	if c.pane then pcall(c.pane.AddMessage, c.pane, msg, r, g, b) end
+	if c.pane then
+		local ok, err = pcall(c.pane.AddMessage, c.pane, msg, r, g, b)
+		if not ok then
+			W.combatFailed = W.combatFailed + 1
+			W.combatErr = tostring(err)
+		end
+	end
 end
 
 ---------------------------------------------------------------------------
@@ -927,6 +948,10 @@ function W.HideGame()
 end
 
 local function HookCombatLog()
+	-- the game fills its combat log window only once its combat log addon is loaded
+	local load = (C_AddOns and C_AddOns.LoadAddOn) or LoadAddOn
+	local loaded = (C_AddOns and C_AddOns.IsAddOnLoaded) or IsAddOnLoaded
+	if load and loaded and not loaded("Blizzard_CombatLog") then pcall(load, "Blizzard_CombatLog") end
 	local f = _G.COMBATLOG or ChatFrame2
 	if not f or f.optixCombat or type(f.AddMessage) ~= "function" then return end
 	f.optixCombat = true
@@ -973,7 +998,22 @@ function W.Init()
 	local ev = CreateFrame("Frame")
 	for _, e in ipairs({ "CHANNEL_UI_UPDATE", "CHAT_MSG_CHANNEL_NOTICE", "PLAYER_ENTERING_WORLD", "GROUP_ROSTER_UPDATE",
 		"PLAYER_GUILD_UPDATE", "GUILD_ROSTER_UPDATE", "ADDON_LOADED", "UPDATE_CHAT_WINDOWS" }) do pcall(ev.RegisterEvent, ev, e) end
+	pcall(ev.RegisterEvent, ev, "PLAYER_LOGOUT")
 	ev:SetScript("OnEvent", function(_, e, arg)
+		if e == "PLAYER_LOGOUT" then
+			-- how the combat log fared this session, saved for working on it (/reload writes it out)
+			local loaded = (C_AddOns and C_AddOns.IsAddOnLoaded) or IsAddOnLoaded
+			local f = _G.COMBATLOG or ChatFrame2
+			OptixDevDump = OptixDevDump or {}
+			OptixDevDump["chat combat"] = {
+				"Blizzard_CombatLog loaded: " .. tostring(loaded and loaded("Blizzard_CombatLog")),
+				"COMBATLOG: " .. tostring(_G.COMBATLOG and (_G.COMBATLOG:GetName() or "unnamed")),
+				"hooked frame: " .. tostring(f and f:GetName()) .. ", hooked " .. tostring(f and f.optixCombat),
+				"lines seen " .. W.combatSeen .. ", failed " .. W.combatFailed .. ", last error " .. tostring(W.combatErr),
+				"frame lines: " .. tostring(f and f.GetNumMessages and f:GetNumMessages()),
+			}
+			return
+		end
 		if e == "ADDON_LOADED" then
 			if arg == "Blizzard_CombatLog" then HookCombatLog() end
 			return

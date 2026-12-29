@@ -2,7 +2,7 @@
 ## Title: |cff5cabffOptix|r
 ## Notes: Clean, modern unit frames, action bars, bags, and windows for WoW Forever. /optix to configure.
 ## Author: Alex Levy
-## Version: 3.2.0
+## Version: 3.2.1
 ## SavedVariables: OptixUFDB, OptixBarsDB, OptixBugLog, OptixDevDump, OptixMeterDB, OptixBagsDB
 ## OptionalDeps: LibSharedMedia-3.0, Clique, Titan
 ## AddonCompartmentFunc: Optix_OnCompartmentClick
