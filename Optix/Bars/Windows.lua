@@ -3081,13 +3081,8 @@ local function MenuWalk(o, depth, menu)
 				end
 			end
 		end
-		-- the row's text: Optix font, a fixed gap to the right of its box
-		for _, r in ipairs({ o:GetRegions() }) do
-			if IsFS(r) then
-				Ink(r)
-
-			end
-		end
+		-- (the row's text is left as the game draws it: the game doesn't let addons change fonts in
+		-- its menus, and trying taints them)
 	end
 	if o.GetChildren then for _, c in ipairs({ o:GetChildren() }) do MenuWalk(c, depth + 1, menu) end end
 end
