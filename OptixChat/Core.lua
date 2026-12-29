@@ -15,6 +15,7 @@ local DEFAULTS = {
 	win = { point = "BOTTOMLEFT", rel = "BOTTOMLEFT", x = 16, y = 40, w = 620, h = 380, scale = 1, locked = false },
 	fontSize = 13,
 	quietUnread = false,    -- count unread in Loot, Combat, and System too
+	combatView = "everyone", -- what the Combat channel shows: everyone, mine, or me
 	collapsed = {},
 	skin = true,            -- night-sky background, tabs, and edit box
 	bgAlpha = 0.55,         -- how solid the window background is

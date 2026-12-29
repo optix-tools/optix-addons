@@ -996,6 +996,53 @@ local function HookCombatLog()
 	end)
 end
 
+-- what the Combat channel shows: the game's combat log filter. "Everyone" is a filter Optix Chat adds
+-- to the game's list (every kind of line, from anyone); the other two are the game's own.
+local EVERYONE = "Everyone (Optix)"
+local VIEW_NAMES = { mine = "My actions", me = "What happened to me?" }
+local function Copy(t)
+	if CopyTable then return CopyTable(t) end
+	local o = {}
+	for k, v in pairs(t) do o[k] = type(v) == "table" and Copy(v) or v end
+	return o
+end
+function W.CombatView()
+	local F = rawget(_G, "Blizzard_CombatLog_Filters")
+	if type(F) ~= "table" or type(F.filters) ~= "table" or not F.filters[1] then return end
+	local want = CH.db.combatView or "everyone"
+	local idx
+	if want == "everyone" then
+		for i, f in ipairs(F.filters) do if f.name == EVERYONE then idx = i end end
+		if not idx then
+			local events = {}
+			for _, f in ipairs(F.filters) do
+				for _, sub in ipairs(f.filters or {}) do
+					for ev in pairs(sub.eventList or {}) do events[ev] = true end
+				end
+			end
+			local copy = Copy(F.filters[1])
+			copy.name, copy.quickButtonName = EVERYONE, "Everyone"
+			copy.tooltip = "Everything in the combat log, from everyone (added by Optix Chat)."
+			copy.onQuickBar = false
+			copy.filters = { { eventList = events } }
+			F.filters[#F.filters + 1] = copy
+			idx = #F.filters
+		end
+	else
+		for i, f in ipairs(F.filters) do if f.name == VIEW_NAMES[want] then idx = i end end
+	end
+	if not idx or (F.currentFilter == idx and W.viewApplied) then return end
+	W.viewApplied = true
+	if type(Blizzard_CombatLog_QuickButton_OnClick) == "function" then
+		pcall(Blizzard_CombatLog_QuickButton_OnClick, idx)
+	else
+		F.currentFilter = idx
+		Blizzard_CombatLog_CurrentSettings = F.filters[idx]
+		if Blizzard_CombatLog_ApplyFilters then pcall(Blizzard_CombatLog_ApplyFilters, F.filters[idx]) end
+		if Blizzard_CombatLog_Refilter then pcall(Blizzard_CombatLog_Refilter) end
+	end
+end
+
 function W.Replay()
 	W.PruneHistory()
 	local H = CH.history.convs
@@ -1027,6 +1074,7 @@ function W.Init()
 	if ChatFrame1 then AddGroups(ChatFrame1) end
 	Channels()
 	HookCombatLog()
+	C_Timer.After(1, function() pcall(W.CombatView) end)
 	W.Replay()
 	local start = W.convs[CH.db.selected or ""] or W.convs.nearby
 	W.Select(start)
@@ -1052,7 +1100,7 @@ function W.Init()
 			return
 		end
 		if e == "ADDON_LOADED" then
-			if arg == "Blizzard_CombatLog" then HookCombatLog() end
+			if arg == "Blizzard_CombatLog" then HookCombatLog(); C_Timer.After(1, function() pcall(W.CombatView) end) end
 			return
 		end
 		if e == "CHANNEL_UI_UPDATE" or e == "CHAT_MSG_CHANNEL_NOTICE" or e == "PLAYER_ENTERING_WORLD" then
