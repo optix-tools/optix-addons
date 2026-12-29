@@ -552,7 +552,7 @@ local function SkinTab(t)
 	end
 	t:HookScript("OnEnter", function(s)
 		if not s.optixOn then
-			s.optixBg:SetVertexColor(1, 1, 1, 0.08)
+			s.optixBg:SetVertexColor(0.07, 0.12, 0.22, 0.96)
 			if s.optixLabel then s.optixLabel:SetTextColor(1, 1, 1) end
 		end
 	end)
@@ -562,8 +562,14 @@ end
 function WS.PaintTab(t)
 	if not t.optixBg then return end
 	local on = t.optixOn
-	t.optixBg:SetVertexColor(on and A[1] or 1, on and A[2] or 1, on and A[3] or 1, on and 0.28 or 0.04)
-	t.optixEdge:SetVertexColor(on and A[1] or C.edge[1], on and A[2] or C.edge[2], on and A[3] or C.edge[3], on and 0.6 or 0.18)
+	-- solid, so the world behind doesn't wash them out: the open one Optix blue, the others dark navy
+	if on then
+		t.optixBg:SetVertexColor(0.13, 0.25, 0.48, 0.96)
+		t.optixEdge:SetVertexColor(A[1], A[2], A[3], 0.85)
+	else
+		t.optixBg:SetVertexColor(0.03, 0.05, 0.11, 0.94)
+		t.optixEdge:SetVertexColor(C.edge[1], C.edge[2], C.edge[3], 0.3)
+	end
 	-- the words: as on the Optix chips, muted when not open, white when open
 	local fs = t.optixLabel
 	if fs then

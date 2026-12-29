@@ -5,6 +5,8 @@
 
 - The mailbox: each mail in the inbox is a whole row you can click anywhere on, with a card that lights blue on hover. The message (writing one or reading one) sits in a darker box like any mail client, clicking anywhere in it starts typing, attachment slots use the gear-slot look, and an open mail is laid out like a mail client: From and Subject on a card under the title, then the message, then the attachments, all on the same edges. On Send Mail the title and the X sit a little higher, clear of the To row. Labels and the subject are in Optix white instead of gold.
 
+- Window tabs along the bottom (Inbox and Send Mail, the character and guild bank tabs, and the rest) are solid instead of see-through: the open one in Optix blue with a bright edge, the others in dark navy, so it's clear at a glance which is open.
+
 ### Fixed
 - Window styling skips the game's protected pieces instead of stopping at them, so the whole trade window gets the Optix look. Your own gold, silver, and copper boxes are protected by the game and keep its look.
 - `/optix dump` and the automatic window notes skip the game's protected pieces instead of stopping at the first one.
