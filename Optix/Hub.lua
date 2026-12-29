@@ -223,7 +223,7 @@ SlashCmdList.OPTIX = function(msg)
 		Print(#out .. " lines noted for " .. (f:GetName() or name) .. ". Type /reload to write them out.")
 	elseif msg == "help" then
 		K:Help()
-		Print("/optix  settings | bug (report a bug) | unlock | lock | kb (keybinds) | test (frame preview) | reset | debug | debug bags | debug enemies | debug dots | debug forecast | debug casts | debug click | learn | learn reset | mem (addon memory)")
+		Print("/optix  settings | unlock / lock (move frames) | kb (keybinds) | test (frame preview) | reset (positions) | bags (open your bags) | meter (meter settings) | meter report (send the meter to chat) | debug or bug (bug report window) | dump <window> or dump mouse (note a window's layout) | mem (addon memory) | learn (spell timings)")
 	elseif not K:Route(msg) then
 		Print("unknown command. |cff5cabff/optix help|r lists them.")
 	end

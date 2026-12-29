@@ -11,6 +11,7 @@
 - Check boxes everywhere are a fixed small Optix square, dark when off and Optix blue with a white check when on, instead of stretching with the button.
 
 ### Fixed
+- `/optix bags` opens your bags (it opened the Bags settings); the settings are `/optix bags options`. `/optix help` lists every command.
 - No more stray vertical line through the group finder: the game's tall section divider is hidden instead of drawn as a line.
 - Window styling skips the game's protected pieces instead of stopping at them, so the whole trade window gets the Optix look. Your own gold, silver, and copper boxes are protected by the game and keep its look.
 - `/optix dump` and the automatic window notes skip the game's protected pieces instead of stopping at the first one.

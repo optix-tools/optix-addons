@@ -29,6 +29,15 @@ local function Build()
 	return p
 end
 
+-- /optix bags opens your bags (the settings are /optix bags options)
+local function Slash(rest)
+	local word = (rest or ""):match("^(%S*)")
+	if word == "options" or word == "config" or word == "settings" then K:Open(KEY)
+	elseif word == "debug" then B.Debug()
+	else B.Toggle() end
+end
+K:Command("bags", Slash)
+
 K:Register(KEY, {
 	title = "Bags", order = 18, slashWord = "bags", accent = K.C.blue, version = root.version,
 	canOpen = function() return B.db ~= nil end,
@@ -40,10 +49,5 @@ K:Register(KEY, {
 		{ text = "Open or close your bags", onClick = function() B.Toggle() end },
 	},
 	-- /optix bags: open or close them; /optix bags options: this page
-	slash = function(rest)
-		local word = (rest or ""):match("^(%S*)")
-		if word == "options" or word == "config" then K:Open(KEY)
-		elseif word == "debug" then B.Debug()
-		else B.Toggle() end
-	end,
+	slash = Slash,
 })
