@@ -57,6 +57,10 @@ end
 -- a bar of the game's stat-bar art (reputation standing, skill ranks): the unit frames' smooth bar
 -- in Optix blue on a dark track, as on the professions window
 local function StatBar(r, a)
+	-- (drawn on the background and border layers, which the window's art clean-up clears:
+	-- marked as ours so it stays, and shown again if it was already cleared)
+	r.optix = true
+	r:SetAlpha(1)
 	if r.optixStat then return end
 	r.optixStat = true
 	local W = ns.Windows
@@ -102,6 +106,8 @@ local function Decor(f)
 		HeaderBar(f)
 	end
 	for _, r in ipairs({ f:GetRegions() }) do
+		local sa = IsTex(r) and not r.optixStat and Atlas(r)
+		if sa and sa:find("^common%-stat%-bar%-") and not sa:find("Mask") then StatBar(r, sa) end
 		if IsTex(r) and not r.optix then
 			local a = Atlas(r)
 			if W and W.Mark and W.Mark(r) then
