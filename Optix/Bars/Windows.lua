@@ -2824,27 +2824,27 @@ local function MenuWalk(o, depth)
 				if al:find("common%-dropdown%-bg") or al:find("^common%-dropdown%-") and (al:find("border") or al:find("bg")) then
 					Gone(r)
 				elseif al:find("ticksquare") or al:find("tickradial") then
-					-- the game's round or square box becomes an Optix one: a gray ring (or square) on a dark well
-					Gone(r)
-					local host = r:GetParent()
-					if host and not host.optixTick then
-						local round = al:find("radial") ~= nil
-						local well = Mine(host:CreateTexture(nil, "ARTWORK", nil, -2))
-						local edge = Mine(host:CreateTexture(nil, "ARTWORK", nil, -1))
+					-- the game's round or square box becomes an Optix one. The menu's rows are built by the
+					-- game's own system, which won't let addons add art to them, so the box's own texture is
+					-- repainted (and repainted again whenever the game sets it back)
+					local round = al:find("radial") ~= nil
+					local function paint(t)
+						if t.optixPainting then return end
+						t.optixPainting = true
 						if round then
-							well:SetTexture("Interface\\AddOns\\Optix\\Kit\\Circle.tga")
-							well:SetVertexColor(C.well[1], C.well[2], C.well[3], 0.95)
-							edge:SetTexture("Interface\\AddOns\\Optix\\Kit\\Ring.tga")
-							edge:SetVertexColor(C.edge[1], C.edge[2], C.edge[3], 0.8)
-							well:SetSize(13, 13); edge:SetSize(14, 14)
+							t:SetTexture("Interface\\AddOns\\Optix\\Kit\\Ring.tga")
+							t:SetVertexColor(C.edge[1] + 0.25, C.edge[2] + 0.25, C.edge[3] + 0.3, 0.9)
 						else
-							edge:SetColorTexture(C.edge[1], C.edge[2], C.edge[3], 0.7); edge:SetSize(13, 13)
-							well:SetColorTexture(C.well[1], C.well[2], C.well[3], 1); well:SetSize(11, 11)
+							t:SetColorTexture(C.edge[1], C.edge[2], C.edge[3], 0.8)
 						end
-						edge:SetPoint("CENTER", r, "CENTER", 0, 0)
-						well:SetPoint("CENTER", r, "CENTER", 0, 0)
-						host.optixTick = true
+						t:SetSize(13, 13)
+						t.optixPainting = false
 					end
+					if not r.optixTick then
+						r.optixTick = true
+						hooksecurefunc(r, "SetAtlas", function(t) paint(t) end)
+					end
+					paint(r)
 				elseif al:find("radialtick") or al:find("checkmark") or al:find("tick") then
 					-- the mark on the picked one: Optix blue
 					if r.SetDesaturated then r:SetDesaturated(true) end
@@ -2868,14 +2868,26 @@ function WS.StyleMenu(m)
 		-- its own background art (a texture, or a NineSlice) goes; an Optix panel instead
 		if type(m.NineSlice) == "table" then Gone(m.NineSlice) end
 		for _, r in ipairs({ m:GetRegions() }) do if IsTex(r) and not r.optix then Gone(r) end end
-		-- the panel is drawn on the menu itself, at the very bottom of its art, so its rows always sit on top
-		local fill = Mine(K:Round(m, "BACKGROUND", "Fill8", 0.03, 0.05, 0.11, 0.97, -8))
-		fill:SetAllPoints(m)
-		local edge = Mine(K:Round(m, "BACKGROUND", "Edge8", A[1], A[2], A[3], 0.5, -7))
-		edge:SetAllPoints(m)
-		local bg = fill
+		-- the panel is its own frame just under the menu (the game won't let addons add art to the menu
+		-- itself); its level is set again every time the menu opens, so the rows always stay on top
+		local bg = CreateFrame("Frame", nil, m)
+		bg:SetPoint("TOPLEFT", m, "TOPLEFT", 0, 0)
+		bg:SetPoint("BOTTOMRIGHT", m, "BOTTOMRIGHT", 0, 0)
+		bg.optix = true
+		local fill = K:Round(bg, "BACKGROUND", "Fill8", 0.03, 0.05, 0.11, 0.97, -8)
+		fill:SetAllPoints(bg); fill.optix = true
+		local edge = K:Round(bg, "BORDER", "Edge8", A[1], A[2], A[3], 0.5, 0)
+		edge:SetAllPoints(bg); edge.optix = true
 		m.optixMenuBg = bg
 		m.optixMenu = true
+	end
+	if m.optixMenuBg then
+		m.optixMenuBg:SetFrameStrata(m:GetFrameStrata())
+		m.optixMenuBg:SetFrameLevel(math.max(0, m:GetFrameLevel() - 1))
+		local lv = m.optixMenuBg:GetFrameLevel()
+		for _, c in ipairs({ m:GetChildren() }) do
+			if c ~= m.optixMenuBg and c.GetFrameLevel and c:GetFrameLevel() <= lv then pcall(c.SetFrameLevel, c, lv + 1) end
+		end
 	end
 	MenuWalk(m, 0)
 end
