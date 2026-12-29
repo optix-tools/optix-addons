@@ -2870,7 +2870,15 @@ function WS.DressUp()
 				for _, r in ipairs({ p:GetRegions() }) do
 					if IsTex(r) and not r.optix then Gone(r) end
 				end
+				local before = {}
+				for _, r in ipairs({ p:GetRegions() }) do before[r] = true end
 				K:SkinPanel(p, { accent = A, radius = 12, glow = false })
+				-- the panel's own art is Optix's: kept when the window is styled again
+				for _, r in ipairs({ p:GetRegions() }) do
+					if not before[r] then r.optix = true; r.optixKeep = true end
+				end
+				if p.optixGone then p.optixKeep = true end
+				p:SetAlpha(1)
 			end
 			local function walk(o, d)
 				if not o or d > 4 then return end
