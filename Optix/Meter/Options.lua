@@ -31,6 +31,8 @@ local function Build()
 	p:Add(K:Switch(F, "Per second (or total, on DPS and HPS)", DB("showRate")))
 	p:Add(K:Switch(F, "Share of the total", DB("showPercent")))
 
+	p:Add(K:Switch(F, "Start fresh in each new instance", DB("resetOnInstance")))
+
 	p:Header("Showing")
 	local kinds = {}
 	for _, k in ipairs(MT.KINDS) do if MT.KindOK(k) then kinds[#kinds + 1] = { value = k.key, text = k.title } end end

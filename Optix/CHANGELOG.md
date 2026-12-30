@@ -15,6 +15,8 @@
 - **Optix Bags: buy bank slots.** At the bank, a **+** slot at the end of the bag row buys your next bank bag slot. Its tooltip shows the price, and an Optix box asks you to confirm before it spends anything.
 - **Optix Bags: putting a bag away.** The Empty tile now points at a free slot in your fullest bag, never in a bag you're holding. Dragging an emptied bag from the bag row onto the Empty tile no longer says "I can't put that there" (it was trying to put the bag inside itself).
 
+- **The meter starts fresh in each new instance.** Entering a dungeon or raid clears the meter, so the numbers are for this run. Going back into the same instance within 30 minutes of leaving it (a corpse run, or a repair trip mid-raid) keeps them. It's on by default; turn it off with **Start fresh in each new instance** in /optix meter.
+
 - **Ready check window.** When a ready check starts, an Optix window opens with everyone in the group by party, each with a mark for ready, not ready, or still deciding, plus a count ("18 of 20 ready") and a bar for the time left. It stays a few seconds after the check ends, can be dragged anywhere, and remembers where you put it. The hidden game raid frames no longer show through: their ready check marks and their target and threat boxes are hidden too.
 
 ### Fixed

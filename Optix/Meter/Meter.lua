@@ -158,7 +158,7 @@ local DEFAULTS = {
 	enabled = true, locked = false, kind = "damage", fight = "current",
 	width = 260, height = 170, point = { "BOTTOMRIGHT", "BOTTOMRIGHT", -30, 220 },
 	rowHeight = 18, fontSize = 12, classColors = true, showRank = true, showRate = true, showPercent = true,
-	alpha = 0.92, scale = 1, hideOutOfGroup = false, hideOutOfCombat = false,
+	alpha = 0.92, scale = 1, hideOutOfGroup = false, hideOutOfCombat = false, resetOnInstance = true,
 	report = { kind = "damage", fight = "current", channel = "PARTY", count = 5 },
 }
 local function Merge(dst, src)
@@ -540,6 +540,30 @@ function MT:Toggle()
 	self:Apply()
 end
 
+-- A fresh meter for each new instance run. Going back into the same instance within 30 minutes
+-- of leaving it (a corpse run, a repair trip mid-raid) keeps the numbers.
+local inside, pendingReset
+function MT:CheckInstance()
+	if not (self.db and self.db.resetOnInstance) then return end
+	local okI, inInst, kind = pcall(IsInInstance)
+	if not okI then return end
+	if not inInst or kind == "none" then
+		if inside then self.db.leftAt = time() end
+		inside = nil
+		return
+	end
+	local okG, _, _, diff, _, _, _, _, id = pcall(GetInstanceInfo)
+	if not okG or not id then return end
+	local key = tostring(id) .. ":" .. tostring(diff)
+	if inside == key then return end
+	inside = key
+	local same = self.db.lastInstance == key and self.db.leftAt and (time() - self.db.leftAt) < 1800
+	self.db.lastInstance = key
+	if same then return end
+	if InCombatLockdown() then pendingReset = true return end
+	self:Reset()
+end
+
 ---------------------------------------------------------------------------
 -- Start
 ---------------------------------------------------------------------------
@@ -549,7 +573,17 @@ ev:RegisterEvent("PLAYER_LOGIN")
 ev:RegisterEvent("GROUP_ROSTER_UPDATE")
 ev:RegisterEvent("PLAYER_REGEN_DISABLED")
 ev:RegisterEvent("PLAYER_REGEN_ENABLED")
+ev:RegisterEvent("PLAYER_ENTERING_WORLD")
+ev:RegisterEvent("ZONE_CHANGED_NEW_AREA")
 ev:SetScript("OnEvent", function(_, event, arg)
+	if event == "PLAYER_ENTERING_WORLD" or event == "ZONE_CHANGED_NEW_AREA" then
+		C_Timer.After(1, function() MT:CheckInstance() end)
+		return
+	end
+	if event == "PLAYER_REGEN_ENABLED" and pendingReset then
+		pendingReset = nil
+		C_Timer.After(0.5, function() MT:Reset() end)
+	end
 	if event == "ADDON_LOADED" then
 		if arg ~= ADDON then return end
 		OptixMeterDB = Merge(OptixMeterDB or {}, DEFAULTS)
