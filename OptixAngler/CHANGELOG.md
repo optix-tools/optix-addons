@@ -2,6 +2,12 @@
 
 All notable changes to Optix Angler, a fishing helper for World of Warcraft: Forever.
 
+## [2.1.1] - 2026-12-30
+
+### Changed
+- The settings code Optix Angler shares with the other Optix addons matches theirs again, including a check Optix Map's right-click uses.
+- American spelling in the settings and changelog.
+
 ## [2.1.0] - 2026-12-28
 
 ### Added
