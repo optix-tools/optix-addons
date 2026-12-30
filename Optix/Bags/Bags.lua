@@ -129,17 +129,19 @@ local function Section(link, quality, quest)
 	if not link then return "empty" end
 	if quality == 0 then return "junk" end
 	if quest then return "quest" end
-	local classID
+	local classID, subID
 	if C_Item and C_Item.GetItemInfoInstant then
-		local ok, _, _, _, _, _, cid = pcall(C_Item.GetItemInfoInstant, link)
-		if ok then classID = cid end
+		local ok, _, _, _, _, _, cid, sid = pcall(C_Item.GetItemInfoInstant, link)
+		if ok then classID, subID = cid, sid end
 	elseif GetItemInfoInstant then
-		local _, _, _, _, _, cid = GetItemInfoInstant(link)
-		classID = cid
+		local _, _, _, _, _, cid, sid = GetItemInfoInstant(link)
+		classID, subID = cid, sid
 	end
 	-- a trade good you use from your bags (a mana oil, say: the game files it with materials, while its
 	-- twin, wizard oil, is a consumable) goes with the consumables; materials have no use
-	if classID == 7 then
+	-- Enchanting and elemental materials stay with the trade goods even though some have a "use":
+	-- that use only combines them (three lesser essences into a greater one, motes into a primal)
+	if classID == 7 and subID ~= 12 and subID ~= 10 then
 		local spell = (C_Item and C_Item.GetItemSpell and C_Item.GetItemSpell(link)) or (GetItemSpell and GetItemSpell(link))
 		if spell then return "use" end
 	end
