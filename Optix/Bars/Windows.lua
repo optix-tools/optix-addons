@@ -3026,7 +3026,11 @@ local function PlaceText(fs)
 end
 local function PlaceGlow(hl)
 	if hl.optixMoving then return end
-	local m, row = WS.openMenu, hl:GetParent()
+	local row = hl:GetParent()
+	-- the menu this row is in (a submenu has its own panel)
+	local m = row
+	while m and not m.optixMenuBgTex do m = m.GetParent and m:GetParent() end
+	m = m or WS.openMenu
 	local bg = m and m.optixMenuBgTex
 	if not (bg and row) then return end
 	local tick = RowTick(row)
@@ -3132,7 +3136,24 @@ local function MenuWalk(o, depth, menu)
 	end
 	if o.GetChildren then for _, c in ipairs({ o:GetChildren() }) do MenuWalk(c, depth + 1, menu) end end
 end
-function WS.StyleMenu(m)
+-- submenus (like Target Marker Icon) are menus of their own beside the first one, under the same
+-- parent: any newly shown one gets the same styling
+local function Submenus(root)
+	local par = root.GetParent and root:GetParent()
+	if not par then return end
+	for _, c in ipairs({ par:GetChildren() }) do
+		if c ~= root and c:IsShown() and not (c.IsForbidden and c:IsForbidden()) and c.GetRegions then
+			if c.optixMenuBgTex then
+				MenuWalk(c, 0, c)
+			elseif c:GetFrameStrata() == root:GetFrameStrata() then
+				for _, r in ipairs({ c:GetRegions() }) do
+					if IsTex(r) and ((Atlas(r) or ""):lower()):find("dropdown%-bg") then WS.StyleMenu(c, true) break end
+				end
+			end
+		end
+	end
+end
+function WS.StyleMenu(m, sub)
 	if not m or (m.IsForbidden and m:IsForbidden()) then return end
 	for _, r in ipairs({ m:GetRegions() }) do
 		if IsTex(r) and ((Atlas(r) or ""):lower()):find("dropdown%-bg") then
@@ -3162,8 +3183,9 @@ function WS.StyleMenu(m)
 			e:Show()
 		end
 	end
-	WS.openMenu = m
 	MenuWalk(m, 0, m)
+	if sub then return end
+	WS.openMenu = m
 	-- rows can arrive or be rebuilt after the menu opens (long lists, scrolling): look again a few
 	-- times a second while it's open
 	if WS.menuTicker then WS.menuTicker:Cancel() end
@@ -3176,6 +3198,8 @@ function WS.StyleMenu(m)
 		WS.openMenu = m
 		local ok, err = pcall(MenuWalk, m, 0, m)
 		if not ok and WS.MenuNote then WS.MenuNote("walk error", err) end
+		ok, err = pcall(Submenus, m)
+		if not ok and WS.MenuNote then WS.MenuNote("submenu error", err) end
 	end)
 end
 -- finds whichever menu is open (from the dropdown that opened it, or the menu system) and styles it;
