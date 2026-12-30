@@ -324,6 +324,15 @@ local function Lift(f)
 	if not (f.GetFrameStrata and f.SetFrameStrata) then return end
 	local okP, prot = pcall(f.IsProtected, f)
 	if okP and prot then return end
+	-- A window with pieces the game pins to their own layer (the macro window's icon grid and
+	-- buttons) isn't lifted: raised past them, the window's own background would cover them.
+	local okS0, own = pcall(f.GetFrameStrata, f)
+	if okS0 and f.GetChildren then
+		for _, c in ipairs({ f:GetChildren() }) do
+			local okC, cs = pcall(c.GetFrameStrata, c)
+			if okC and cs ~= own then return end
+		end
+	end
 	local ok, strata = pcall(f.GetFrameStrata, f)
 	if not ok or strata == "DIALOG" or strata == "FULLSCREEN" or strata == "FULLSCREEN_DIALOG" or strata == "TOOLTIP" then return end
 	if pcall(f.SetFrameStrata, f, "DIALOG") then lifted[f] = strata end

@@ -1587,6 +1587,7 @@ function WS.Pass(f)
 		if f == _G.LFGParentFrame then WS.LFG() end
 		if f == _G.LegacySystemFrame then WS.Legacy() end
 		if f == _G.DressUpFrame then WS.DressUp() end
+		if f == _G.MacroFrame then WS.Macro() end
 	end)
 	WS.cur = nil
 	pcall(Header, f)
@@ -2898,6 +2899,31 @@ function WS.DressUp()
 			end
 			walk(p, 0)
 		end
+	end
+end
+
+-- The macro window: its title ("Create Macros") is a plain text line of its own rather than the
+-- window template's title, so it gets the Optix title font here. The tabs sit right under the top
+-- edge, so the close button moves up onto the title line, clear of them.
+function WS.Macro()
+	local f = _G.MacroFrame
+	if not f then return end
+	for _, r in ipairs({ f:GetRegions() }) do
+		if IsFS(r) and not r.optix then
+			local t = r:GetText()
+			if t and not (issecretvalue and issecretvalue(t)) and t == (CREATE_MACROS or "Create Macros") then
+				SetF(r, "head", 15)
+				r:SetTextColor(C.text[1], C.text[2], C.text[3])
+				r:ClearAllPoints()
+				r:SetPoint("TOP", f, "TOP", 0, -8)
+			end
+		end
+	end
+	local cb = f.CloseButton or _G.MacroFrameCloseButton
+	if cb and not (cb:IsProtected() and InCombatLockdown()) then
+		cb:SetSize(22, 22)
+		cb:ClearAllPoints()
+		cb:SetPoint("TOPRIGHT", f, "TOPRIGHT", -6, -4)
 	end
 end
 
