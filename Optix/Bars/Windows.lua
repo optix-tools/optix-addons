@@ -3049,6 +3049,15 @@ local function PaintTick(t, atlas)
 	if t.optixPainting then return end
 	t.optixPainting = true
 	local a = (atlas or ""):lower()
+	-- the menu system hands its textures from row to row: one that's now something else (a raid
+	-- marker's icon, say) goes back to the game's own colors
+	if a ~= "" and not (a:find("dropdown") and (a:find("tick") or a:find("check"))) then
+		if t.SetDesaturated then t:SetDesaturated(false) end
+		t:SetVertexColor(1, 1, 1, 1)
+		t:SetTexCoord(0, 1, 0, 1)
+		t.optixPainting = false
+		return
+	end
 	if a ~= "" then
 		t.optixOn = not a:find("tickradial") and not a:find("ticksquare")
 		-- the same texture is reused between radio and check menus, so its shape is read each time too
@@ -3134,16 +3143,23 @@ function WS.StyleMenu(m)
 			end
 			MenuBg(r)
 			m.optixMenuBgTex = r
-			if not m.optixMenuEdge then
-				local e = CreateFrame("Frame", nil, m)
-				e:SetAllPoints(r)
+			-- The blue edge lives on a frame of Optix's own over the menu, not inside it: a frame added
+			-- inside a menu gets counted in the menu's layout, and submenus (like Target Marker Icon)
+			-- then open squashed to nothing.
+			WS.menuEdges = WS.menuEdges or setmetatable({}, { __mode = "k" })
+			local e = WS.menuEdges[m]
+			if not e then
+				e = CreateFrame("Frame", nil, UIParent)
 				e:EnableMouse(false)
 				local t = K:Round(e, "OVERLAY", "Edge8", A[1], A[2], A[3], 0.55, 7)
 				t:SetAllPoints(e); t.optix = true
-				m.optixMenuEdge = e
+				WS.menuEdges[m] = e
 			end
-			m.optixMenuEdge:SetFrameStrata(m:GetFrameStrata())
-			m.optixMenuEdge:SetFrameLevel(m:GetFrameLevel() + 20)
+			e:ClearAllPoints()
+			e:SetAllPoints(r)
+			e:SetFrameStrata(m:GetFrameStrata())
+			e:SetFrameLevel(m:GetFrameLevel() + 20)
+			e:Show()
 		end
 	end
 	WS.openMenu = m
@@ -3154,6 +3170,8 @@ function WS.StyleMenu(m)
 	local n = 0
 	WS.menuTicker = C_Timer.NewTicker(0.1, function(tk)
 		n = n + 1
+		-- menus that have closed lose their edge (submenus included)
+		for menu, e in pairs(WS.menuEdges or {}) do if not menu:IsShown() then e:Hide() end end
 		if not m:IsShown() or n > 600 then tk:Cancel(); if WS.menuTicker == tk then WS.menuTicker = nil end return end
 		WS.openMenu = m
 		local ok, err = pcall(MenuWalk, m, 0, m)
