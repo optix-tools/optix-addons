@@ -257,6 +257,10 @@ function root.DumpFrame(f, limit)
 		local okA, al = pcall(o.GetAlpha, o)
 		if okA and al and not (issecretvalue and issecretvalue(al)) and al < 0.99 then line = line .. string.format(" a=%.2f", al) end
 		if o.optix then line = line .. " (optix)" end
+		if o.GetFrameStrata then
+			local okS, st, lv = pcall(function() return o:GetFrameStrata(), o:GetFrameLevel() end)
+			if okS then line = line .. " {" .. tostring(st) .. " " .. tostring(lv) .. "}" end
+		end
 		if o.GetDrawLayer then line = line .. " [" .. tostring((o:GetDrawLayer())) .. "]" end
 		if o.GetAtlas and o:GetAtlas() then line = line .. " atlas=" .. tostring(o:GetAtlas())
 		elseif o.GetTexture and o:GetObjectType() == "Texture" then line = line .. " tex=" .. tostring(o:GetTexture()) end
