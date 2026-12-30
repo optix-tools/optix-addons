@@ -34,6 +34,7 @@ Optix replaces Blizzard's default frames, bars, bags, and windows with a sleek, 
 * Damage, DPS, healing, HPS, absorbs, damage taken, interrupts, and dispels, for this fight, overall, or any past fight
 * Class colors, ranks, percentages, and per-second numbers
 * **Report to chat:** send the top of the meter to party, raid, instance, guild, officer, say, or a whisper
+* **Starts fresh in each new instance,** so the numbers are for this run (a corpse run or a repair trip keeps them)
 
 ## Optix Bags
 
@@ -42,10 +43,16 @@ Optix replaces Blizzard's default frames, bars, bags, and windows with a sleek, 
 * **Hover a bag** to light up what's in it
 * **The bank in a second window** beside your bags
 * **Your alts:** look through any character's bags and bank, anywhere
+* **Empty bag:** right-click a bag and Optix moves everything out of it into your other bags, so you can swap it for a bigger one
+* **Buy bank slots** right from the bank window
+
+## Raid Leading
+
+* **Ready check window:** everyone in the group by party, with a mark for ready, not ready, or still deciding, a count ("18 of 20 ready"), and a bar for the time left. Drag it anywhere.
 
 ## Every Blizzard Window, Restyled
 
-The character window, spellbook, talents, professions, mail, trade, loot and loot rolls, group finder, guild bank, flight map, party and raid tools, tooltips, and popups all get the Optix look, so no old Blizzard art is left.
+The character window, spellbook, talents, professions, macros, mail, trade, loot and loot rolls, group finder, the Legacy window, the dressing room, guild bank, flight map, party and raid tools, dropdown and right-click menus, tooltips, and popups all get the Optix look, so no old Blizzard art is left.
 
 ## Fully Customizable
 
