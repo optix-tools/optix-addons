@@ -2,6 +2,11 @@
 
 All notable changes to Optix Questline, a Questie companion for World of Warcraft: Forever.
 
+## [2.3.1] - 2026-12-29
+
+### Fixed
+- Clearing a waypoint from the arrow's right-click menu also takes its mark off Optix Map.
+
 ## [2.3.0] - 2026-12-28
 
 ### Fixed

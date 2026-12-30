@@ -165,7 +165,13 @@ function AR.Remove(p, arrived)
 	for i = #list, 1, -1 do if list[i] == p then table.remove(list, i) end end
 	if AR.cur == p then
 		AR.cur = nil
-		if arrived then AR.PickNext() else AR.Show() end
+		if arrived then AR.PickNext()
+		else
+			-- cleared by hand: its mark comes off Optix Map too
+			local om = rawget(_G, "OptixMap")
+			if om and om.Unmark then pcall(om.Unmark) end
+			AR.Show()
+		end
 	end
 end
 

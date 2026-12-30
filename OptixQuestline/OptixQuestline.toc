@@ -2,7 +2,7 @@
 ## Title: |cff5cabffOptix|r Questline
 ## Notes: Your fastest questing route, an Optix quest tracker and waypoint arrow (/way), quest chain trees, missing quests, and where to level for the most XP. Requires Questie. /questline
 ## Author: Alex Levy
-## Version: 2.3.0
+## Version: 2.3.1
 ## Dependencies: Questie
 ## SavedVariables: OptixQuestlineDB
 ## AddonCompartmentFunc: OptixQuestline_OnCompartmentClick
