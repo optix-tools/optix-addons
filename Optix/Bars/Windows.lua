@@ -1250,8 +1250,10 @@ local function HookBox(f)
 	f.optixBoxHook = true
 	if ScrollUtil and ScrollUtil.AddAcquiredFrameCallback then
 		-- (the game hands a row over before filling it in: styled right after, once it's filled)
-		pcall(ScrollUtil.AddAcquiredFrameCallback, f, function(_, row)
-			C_Timer.After(0, function() Safe(row, 3) end)
+		pcall(ScrollUtil.AddAcquiredFrameCallback, f, function(a, b)
+			-- the row comes first or second depending on the list; never the data that follows it
+			local row = (type(b) == "table" and b.GetObjectType and b) or (type(a) == "table" and a.GetObjectType and a ~= f and a)
+			if row then C_Timer.After(0, function() Safe(row, 3) end) end
 		end, f, true)
 	end
 	if f.RegisterCallback and type(f.Event) == "table" and f.Event.OnDataRangeChanged then
