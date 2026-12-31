@@ -56,6 +56,9 @@ local MINE = {
 	{ id = "arcane", label = "Spell power elixir", roles = { caster = true }, choices = {
 		{ name = "Greater Arcane Elixir", spell = 17539, item = 13454, label = "Greater Arcane Elixir" } } },
 	{ id = "school", label = "School elixir", roles = { caster = true }, school = true },
+	-- on Forever the Mongoose's +2% crit counts for spells too, and elixirs stack
+	{ id = "crit", label = "Crit elixir", roles = { caster = true }, choices = {
+		{ name = "Elixir of the Mongoose", spell = 17538, item = 13452, label = "Elixir of the Mongoose" } } },
 	{ id = "mana", label = "Mana elixir", roles = MANA, choices = {
 		{ spell = 24363, item = 20007, label = "Mageblood Potion" } } },
 
@@ -93,8 +96,11 @@ SCHOOL.destruction = SCHOOL.WARLOCK
 
 -- weapon oils and stones, by role
 local WEAPON = {
-	caster = { { item = 20749, label = "Brilliant Wizard Oil" }, { item = 20750, label = "Wizard Oil" } },
-	healer = { { item = 20748, label = "Brilliant Mana Oil" }, { item = 20747, label = "Lesser Mana Oil" } },
+	-- oils: only asked for once you carry one (Forever doesn't have them all yet)
+	caster = { carried = true, { item = 20749, label = "Brilliant Wizard Oil" }, { item = 20750, label = "Wizard Oil" },
+		{ item = 20746, label = "Lesser Wizard Oil" }, { item = 20744, label = "Minor Wizard Oil" } },
+	healer = { carried = true, { item = 20748, label = "Brilliant Mana Oil" }, { item = 20747, label = "Lesser Mana Oil" },
+		{ item = 20745, label = "Minor Mana Oil" } },
 	melee  = { { item = 18262, label = "Elemental Sharpening Stone" }, { item = 12404, label = "Dense Sharpening Stone" }, { item = 12643, label = "Dense Weightstone" } },
 	tank   = { { item = 12404, label = "Dense Sharpening Stone" }, { item = 12643, label = "Dense Weightstone" } },
 }
@@ -262,13 +268,13 @@ function RB.Missing()
 	-- a weapon oil or stone
 	if DPS.db.raidWeapon ~= false and WEAPON[role] then
 		local hasMain = Read(GetWeaponEnchantInfo)
-		if not hasMain then
-			local pick, n
-			for _, w in ipairs(WEAPON[role]) do
-				local c = Count(w.item)
-				if c > 0 then pick, n = w, c break end
-				pick = pick or w
-			end
+		local pick, n
+		for _, w in ipairs(WEAPON[role]) do
+			local c = Count(w.item)
+			if c > 0 then pick, n = w, c break end
+			pick = pick or w
+		end
+		if not hasMain and (n or not WEAPON[role].carried) then
 			local icon = C_Item and C_Item.GetItemIconByID and Read(C_Item.GetItemIconByID, pick.item)
 			out[#out + 1] = { label = pick.label, icon = icon or 134400,
 				note = n and (n .. " in bags") or "none in bags", have = n, kind = "mine" }
