@@ -78,6 +78,8 @@ local MINE = {
 
 	{ id = "food", label = "Food buff", food = true, choices = {
 		{ name = "Well Fed" },
+		-- on Forever, Lobster Stew gives +28 spell damage; Runn Tum Tuber Surprise +15 Intellect
+		{ item = 13933, label = "Lobster Stew", roles = { caster = true } },
 		{ spell = 22730, item = 18254, label = "Runn Tum Tuber Surprise", roles = { caster = true } },
 		{ spell = 18194, item = 13931, label = "Nightfin Soup", roles = { healer = true } },
 		{ spell = 18192, item = 13928, label = "Grilled Squid", roles = { melee = true, ranged = true } },
