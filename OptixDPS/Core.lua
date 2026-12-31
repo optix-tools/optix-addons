@@ -88,6 +88,11 @@ DPS.defaults = {
 	skipDying = true,       -- don't suggest new DoTs on a mob your DoTs will kill
 	beat = false,           -- the rhythm lane under the box (off until you turn it on)
 	beatSound = false,      -- a soft click on each beat, in combat
+	raidCheck = "raid",     -- raid buff check: "raid", "group" (raids and dungeons), or "off"
+	raidRole = "auto",      -- auto | caster | healer | melee | ranged | tank
+	raidFood = true,        -- count a food buff
+	raidWeapon = true,      -- count a weapon oil or stone
+	raidLocked = false,
 }
 
 DPS.charDefaults = {
@@ -230,6 +235,8 @@ SlashCmdList.OPTIXDPS = function(msg)
 		DPS.db.beat = not DPS.db.beat
 		DPS:Print("rhythm lane %s.", DPS.db.beat and "on" or "off")
 		if DPS.Engine then DPS.Engine:Tick() end
+	elseif msg == "buffs" or msg == "raid" then
+		if DPS.RaidBuffs then DPS.RaidBuffs:Toggle() end
 	elseif msg == "talents" then
 		if DPS.Options then DPS.Options:Show("talents") end
 	elseif msg == "debug talents" then
@@ -241,6 +248,6 @@ SlashCmdList.OPTIXDPS = function(msg)
 	elseif msg == "why" or msg == "debug" then
 		if DPS.Engine then DPS.Engine:Explain() end
 	else
-		DPS:Print("/optixdps  settings  |  lock, unlock, reset  the next-spell box  |  toggle  suggestions on/off  |  rhythm  the rhythm lane on/off  |  talents  your build  |  why  explain the current suggestion")
+		DPS:Print("/optixdps  settings  |  lock, unlock, reset  the next-spell box  |  toggle  suggestions on/off  |  rhythm  the rhythm lane on/off  |  buffs  the raid buff check  |  talents  your build  |  why  explain the current suggestion")
 	end
 end

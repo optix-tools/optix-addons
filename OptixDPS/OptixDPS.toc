@@ -2,7 +2,7 @@
 ## Title: |cff5cabffOptix|r DPS
 ## Notes: Next-spell suggestions, rotations, talent builds, and pre-fight checks to maximize your damage. Class modules load automatically. /optixdps
 ## Author: Alex Levy
-## Version: 1.1.2
+## Version: 1.2.0
 ## Group: OptixDPS
 ## Dependencies: Optix
 ## SavedVariables: OptixDPSDB
@@ -17,4 +17,5 @@ Engine.lua
 Display.lua
 Rhythm.lua
 Talents.lua
+RaidBuffs.lua
 Options.lua

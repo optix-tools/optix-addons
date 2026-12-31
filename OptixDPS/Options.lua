@@ -203,6 +203,26 @@ local function BuildTalents()
 end
 
 ---------------------------------------------------------------------------
+-- Raid buffs
+---------------------------------------------------------------------------
+local function RB() if DPS.RaidBuffs then DPS.RaidBuffs:Refresh() end end
+local function BuildRaidBuffs()
+	local p = K:NewPage("Raid buffs", "Out of combat in a raid, a small panel lists what you're missing: buffs from the classes in your raid, your flask, elixirs, food, and a weapon oil or stone.")
+	local F = p.frame
+	local function D(k) return { get = function() return DPS.db[k] end, set = function(v) DPS.db[k] = v; RB() end } end
+	p:Header("Raid buffs")
+	p:Add(K:Dropdown(F, "Check my buffs in", D("raidCheck"), Items({ { "raid", "Raids" }, { "group", "Raids and dungeons" }, { "off", "Never" } })))
+	p:Add(K:Dropdown(F, "My role", D("raidRole"), Items({ { "auto", "Work it out (role, talents, spec)" }, { "caster", "Caster" }, { "healer", "Healer" },
+		{ "melee", "Melee" }, { "ranged", "Ranged" }, { "tank", "Tank" } })))
+	p:Add(K:Switch(F, "Include a food buff", D("raidFood")))
+	p:Add(K:Switch(F, "Include a weapon oil or stone", D("raidWeapon")))
+	p:Add(K:Choice(F, "Panel", D("raidLocked"), Items({ { false, "Unlocked" }, { true, "Locked" } })))
+	p:Note("Class buffs are only asked for when that class is in your raid. Divine Spirit, Blessing of Kings, and Blessing of Salvation are only asked for once someone in the raid has them. Elixirs stack, so each kind is its own line, and each line says how many you're carrying. The panel folds away in combat, comes back after, and reopens on a ready check if you closed it. /optixdps buffs shows it anywhere.")
+	p:Finish()
+	return p
+end
+
+---------------------------------------------------------------------------
 -- Registration and the old entry points
 ---------------------------------------------------------------------------
 K:Register(KEY, {
@@ -226,6 +246,7 @@ K:Register(KEY, {
 		{ key = "rotation", label = "Rotation", build = BuildRotation },
 		{ key = "talents", label = "Talents", build = BuildTalents },
 		{ key = "rhythm", label = "Rhythm lane", build = BuildRhythm },
+		{ key = "raidbuffs", label = "Raid buffs", build = BuildRaidBuffs },
 	},
 	actions = {
 		{ text = function() return DPS.db and DPS.db.boxLocked and "Unlock box" or "Lock box" end,

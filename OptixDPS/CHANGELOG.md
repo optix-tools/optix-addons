@@ -1,5 +1,16 @@
 # Optix DPS Changelog
 
+## [1.2.0] - 2026-12-31
+
+### Added
+- **Raid buff check.** Out of combat in a raid, a small panel lists everything you're missing, with the count in your bags for each:
+  - **Buffs from your raid:** Arcane Intellect, Power Word: Fortitude, Mark of the Wild, and the Blessings that fit your role, only when that class is in your raid. Divine Spirit, Blessing of Kings, and Blessing of Salvation are only asked for once someone in the raid has them.
+  - **Your flask**, by role: Supreme Power for casters, Distilled Wisdom for healers, the Titans for tanks.
+  - **Your elixirs, each on its own line, since they stack:** Greater Arcane Elixir, your school elixir (Shadow Power, Greater Firepower, or Frost Power), and Mageblood for casters; Mongoose, Giants or Juju Power, and Firewater or Juju Might for melee; Superior Defense and Fortitude for tanks.
+  - **Food:** any Well Fed buff, suggesting the food that fits your role.
+  - **A weapon oil or stone.**
+- The panel works out your role from the group, your talents, or your Optix DPS spec, or you can pick it. It folds away in combat and once you have everything, and comes back on a ready check if you closed it. Settings > DPS > **Raid buffs** (also for dungeons, or off). `/optixdps buffs` shows it anywhere.
+
 ## [1.1.2] - 2026-12-29
 
 ### Changed
