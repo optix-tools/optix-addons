@@ -7,6 +7,7 @@
 - A folded group or section shows the total unread count on its header (an @ if your name came up), instead of listing every channel with news, so folding really saves room.
 
 ### Changed
+- **New channel order:** Guild, Officers, Party, Raid, and Instance at the top, then Loot, Nearby, the numbered channels and your groups, with Combat and System at the very bottom.
 - **Whispers sit at the top of the sidebar,** newest first, so they're never pushed out of sight by channels. Settings > Window > **Whispers above channels** puts them back under Channels.
 - Whispers keep their newest-first order after a /reload. A whisper with no new lines since the last session used to lose its time and drop to alphabetical order.
 

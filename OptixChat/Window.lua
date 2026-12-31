@@ -22,16 +22,16 @@ local SIDE_W, HEAD_H, COMPOSE_H, ROW_H = 168, 40, 34, 22
 ---------------------------------------------------------------------------
 -- the fixed channels, in sidebar order; chat types route to one of these
 local FIXED = {
-	{ key = "nearby", label = "Nearby", send = "SAY", desc = "Say, yell, and emotes around you" },
 	{ key = "guild", label = "Guild", send = "GUILD", desc = "Your guild", when = function() return IsInGuild and IsInGuild() end },
 	{ key = "officer", label = "Officers", send = "OFFICER", desc = "Guild officers" },
 	{ key = "party", label = "Party", send = "PARTY", desc = "Your party", when = function() return IsInGroup and IsInGroup() end },
 	{ key = "raid", label = "Raid", send = "RAID", desc = "Your raid, with raid warnings", when = function() return IsInRaid and IsInRaid() end },
 	{ key = "instance", label = "Instance", send = "INSTANCE_CHAT", desc = "Your dungeon finder or battleground group" },
-	-- numbered channels (General, Trade, ...) go here
 	{ key = "loot", label = "Loot", desc = "Loot, money, rolls, and crafting", quiet = true, always = true },
-	{ key = "combat", label = "Combat", desc = "Damage and healing from the combat log, plus experience and reputation", quiet = true, always = true },
-	{ key = "system", label = "System", desc = "Game and addon messages", quiet = true, always = true },
+	{ key = "nearby", label = "Nearby", send = "SAY", desc = "Say, yell, and emotes around you" },
+	-- numbered channels (General, Trade, ...) and your groups go here
+	{ key = "combat", label = "Combat", desc = "Damage and healing from the combat log, plus experience and reputation", quiet = true, always = true, tail = true },
+	{ key = "system", label = "System", desc = "Game and addon messages", quiet = true, always = true, tail = true },
 }
 local FIXED_BY = {}
 for i, d in ipairs(FIXED) do d.order = i; FIXED_BY[d.key] = d end
@@ -741,9 +741,9 @@ function W.Layout()
 		if c.whisper then whispers[#whispers + 1] = c
 		elseif Visible(c) then chans[#chans + 1] = c end
 	end
-	-- fixed ones in their order, numbered channels after Instance, by number
+	-- fixed ones in their order, numbered channels after Nearby by number, Combat and System last
 	local function rank(c)
-		if c.order then return c.order <= 6 and c.order or (100 + c.order) end
+		if c.order then return c.tail and (100 + c.order) or c.order end
 		return 50 + (c.channel or 40)
 	end
 	table.sort(chans, function(x, y)
@@ -793,12 +793,15 @@ function W.Layout()
 		y = y - 24
 		if key == "channels" then
 			-- channels outside any group first, then each group under its own folding header
-			local loose, byGroup = {}, {}
+			-- (Combat and System stay at the very bottom, under the groups)
+			local loose, byGroup, tail = {}, {}, {}
 			for _, c in ipairs(list) do
 				local g = W.GroupOf(c)
 				if g then
 					byGroup[g] = byGroup[g] or {}
 					table.insert(byGroup[g], c)
+				elseif c.tail then
+					tail[#tail + 1] = c
 				else
 					loose[#loose + 1] = c
 				end
@@ -822,6 +825,7 @@ function W.Layout()
 					end
 				end
 			end
+			for _, c in ipairs(shown(tail, closed)) do row(c, 0) end
 		else
 			for _, c in ipairs(shown(list, closed)) do row(c, 0) end
 		end
