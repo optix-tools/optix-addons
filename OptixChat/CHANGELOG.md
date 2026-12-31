@@ -1,5 +1,15 @@
 # Optix Chat
 
+## [0.3.0] - 2026-12-31
+
+### Added
+- **Channel groups.** Right-click any channel in the sidebar to move it into a group, start a new group with it, or take it out of one. Each group has its own header inside Channels: click it to fold the group away, right-click it to rename it, move it up or down, or remove it. A **World** group starts out holding the numbered channels (General, Trade, Defense, Services, and the rest) and starts folded.
+- A folded group or section shows the total unread count on its header (an @ if your name came up), instead of listing every channel with news, so folding really saves room.
+
+### Changed
+- **Whispers sit at the top of the sidebar,** newest first, so they're never pushed out of sight by channels. Settings > Window > **Whispers above channels** puts them back under Channels.
+- Whispers keep their newest-first order after a /reload. A whisper with no new lines since the last session used to lose its time and drop to alphabetical order.
+
 ## [0.2.5] - 2026-12-29
 
 ### Fixed

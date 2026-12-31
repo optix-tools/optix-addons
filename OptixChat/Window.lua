@@ -146,7 +146,8 @@ local function WhisperConv(name, bn)
 	if CH.db.history and CH.db.keep.whispers then
 		local meta = CH.history.meta or {}
 		CH.history.meta = meta
-		meta[key] = { label = name, bn = bn or nil, last = c.last }
+		local was = meta[key]
+		meta[key] = { label = name, bn = bn or nil, last = max(c.last or 0, was and was.last or 0) }
 	end
 	return c
 end
@@ -451,7 +452,12 @@ local function Row(i)
 		end
 	end)
 	r:SetScript("OnLeave", function(s) s.hover = false; W.PaintRow(s); GameTooltip:Hide() end)
-	r:SetScript("OnClick", function(s) if s.conv then W.Select(s.conv) end end)
+	r:RegisterForClicks("LeftButtonUp", "RightButtonUp")
+	r:SetScript("OnClick", function(s, btn)
+		if not s.conv then return end
+		if btn == "RightButton" and not s.conv.whisper then W.GroupMenu(s) return end
+		W.Select(s.conv)
+	end)
 	rows[i] = r
 	return r
 end
@@ -471,12 +477,225 @@ local function Head(i, text, key)
 		end)
 		h:SetScript("OnEnter", function(s) s.text:SetTextColor(C.text[1], C.text[2], C.text[3]) end)
 		h:SetScript("OnLeave", function(s) s.text:SetTextColor(C.dim[1], C.dim[2], C.dim[3]) end)
+		h.badge = CreateFrame("Frame", nil, h)
+		h.badge:SetSize(22, 15)
+		h.badge:SetPoint("RIGHT", -12, 0)
+		h.badge.bg = K:Round(h.badge, "BACKGROUND", "Pill", CH.ACCENT[1], CH.ACCENT[2], CH.ACCENT[3], 0.85)
+		h.badge.bg:SetAllPoints()
+		h.badge.text = K:Text(h.badge, "semi", 10, { 0.06, 0.05, 0.12 })
+		h.badge.text:SetPoint("CENTER", 0, 0)
 		heads[i] = h
 	end
 	h.key = key
 	h.text:SetText(text)
 	local closed = CH.db.collapsed[key]
 	h.chev:SetTexture(K.media .. (closed and "ChevronRight.tga" or "Chevron.tga"))
+	h.badge:Hide()
+	return h, closed
+end
+
+-- a collapsed header carries the unread count of what's folded inside it (an @ if your name came up)
+local function HeadBadge(h, list, closed)
+	local n, at = 0, false
+	if closed then
+		for _, c in ipairs(list) do
+			if c ~= W.selected then
+				n = n + (c.unread or 0)
+				if c.mention then at = true end
+			end
+		end
+	end
+	if n == 0 and not at then h.badge:Hide() return end
+	h.badge.text:SetText(at and "@" or (n > 99 and "99+" or tostring(n)))
+	h.badge:SetWidth(max(18, floor(h.badge.text:GetStringWidth() + 10)))
+	local a = CH.ACCENT
+	if at then h.badge.bg:SetVertexColor(C.gold[1], C.gold[2], C.gold[3], 0.95)
+	else h.badge.bg:SetVertexColor(a[1], a[2], a[3], 0.6) end
+	h.badge:Show()
+end
+
+---------------------------------------------------------------------------
+-- Channel groups: your own folders of channels inside Channels, each folding away on its own.
+-- A "World" group starts out holding the numbered channels (General, Trade, Defense...).
+---------------------------------------------------------------------------
+function W.Groups()
+	local db = CH.db
+	if not db.groups then
+		db.groups = { { name = "World", auto = true, keys = {} } }
+		db.collapsed["g:World"] = true
+	end
+	return db.groups
+end
+function W.GroupOf(c)
+	if c.whisper then return nil end
+	local gs = W.Groups()
+	for _, g in ipairs(gs) do if g.keys[c.key] then return g end end
+	if c.isChannel and not CH.db.ungrouped[c.key] then
+		for _, g in ipairs(gs) do if g.auto then return g end end
+	end
+end
+local function FindGroup(name)
+	for i, g in ipairs(W.Groups()) do if g.name == name then return g, i end end
+end
+function W.MoveToGroup(c, name)
+	for _, g in ipairs(W.Groups()) do g.keys[c.key] = nil end
+	CH.db.ungrouped[c.key] = nil
+	if name then
+		local g = FindGroup(name)
+		if g then g.keys[c.key] = true end
+	elseif c.isChannel then
+		CH.db.ungrouped[c.key] = true
+	end
+	W.Dirty()
+end
+
+-- a small Optix box asking for a group's name
+local nameBox
+local function AskName(title, start, done)
+	if not nameBox then
+		local f = CreateFrame("Frame", "OptixChatGroupName", UIParent)
+		f:SetSize(300, 132)
+		f:SetPoint("CENTER", 0, 140)
+		f:SetFrameStrata("DIALOG")
+		f:SetToplevel(true)
+		f:EnableMouse(true)
+		f:Hide()
+		K:SkinPanel(f, { accent = CH.ACCENT, radius = 12, glow = false })
+		f.title = K:Text(f, "head", 14, C.text)
+		f.title:SetPoint("TOP", 0, -16)
+		f.input = K:Input(f, 252, "Group name")
+		f.input:SetPoint("TOP", 0, -42)
+		local function ok()
+			local v = (f.input:GetText() or ""):gsub("^%s+", ""):gsub("%s+$", "")
+			f:Hide()
+			if v ~= "" and f.done then f.done(v) end
+		end
+		f.input:SetScript("OnEnterPressed", ok)
+		f.input:SetScript("OnEscapePressed", function() f:Hide() end)
+		f.ok = K:Button(f, "Save", ok, 110, true)
+		f.ok:SetPoint("BOTTOMRIGHT", f, "BOTTOM", -6, 14)
+		f.no = K:Button(f, "Cancel", function() f:Hide() end, 110)
+		f.no:SetPoint("BOTTOMLEFT", f, "BOTTOM", 6, 14)
+		if K.EscapeClose then K:EscapeClose(f) end
+		nameBox = f
+	end
+	nameBox.title:SetText(title)
+	nameBox.done = done
+	nameBox.input:SetText(start or "")
+	nameBox:Show()
+	nameBox.input:SetFocus()
+	nameBox.input:HighlightText()
+end
+local function UniqueName(v)
+	local base, n = v, 2
+	while FindGroup(v) do v = base .. " " .. n; n = n + 1 end
+	return v
+end
+
+-- right-click a channel: put it in a group, start a new group with it, or take it out
+function W.GroupMenu(row)
+	local c = row.conv
+	local cur = W.GroupOf(c)
+	local items = {}
+	for _, g in ipairs(W.Groups()) do
+		if g ~= cur then items[#items + 1] = { value = "g:" .. g.name, text = "Move to " .. g.name } end
+	end
+	items[#items + 1] = { value = "new", text = "New group..." }
+	if cur then items[#items + 1] = { value = "out", text = "Take out of " .. cur.name } end
+	K:OpenPopup(row, items, nil, function(v)
+		if v == "new" then
+			AskName("New group", "", function(name)
+				name = UniqueName(name)
+				table.insert(W.Groups(), { name = name, keys = {} })
+				W.MoveToGroup(c, name)
+			end)
+		elseif v == "out" then
+			W.MoveToGroup(c, nil)
+		elseif v and v:sub(1, 2) == "g:" then
+			W.MoveToGroup(c, v:sub(3))
+		end
+	end)
+end
+
+-- right-click a group: rename it, move it up or down, or remove it (its channels stay, ungrouped)
+function W.GroupHeadMenu(h)
+	local g, i = FindGroup(h.group)
+	if not g then return end
+	local gs = W.Groups()
+	local items = { { value = "rename", text = "Rename" } }
+	if i > 1 then items[#items + 1] = { value = "up", text = "Move up" } end
+	if i < #gs then items[#items + 1] = { value = "down", text = "Move down" } end
+	items[#items + 1] = { value = "del", text = "Remove group" }
+	K:OpenPopup(h, items, nil, function(v)
+		if v == "rename" then
+			AskName("Rename group", g.name, function(name)
+				if name == g.name then return end
+				name = UniqueName(name)
+				CH.db.collapsed["g:" .. name] = CH.db.collapsed["g:" .. g.name]
+				CH.db.collapsed["g:" .. g.name] = nil
+				g.name = name
+				W.Dirty()
+			end)
+		elseif v == "up" then
+			gs[i], gs[i - 1] = gs[i - 1], gs[i]; W.Dirty()
+		elseif v == "down" then
+			gs[i], gs[i + 1] = gs[i + 1], gs[i]; W.Dirty()
+		elseif v == "del" then
+			if g.auto then
+				-- its channels stay where they are, outside any group
+				for _, c in pairs(W.convs) do if W.GroupOf(c) == g then CH.db.ungrouped[c.key] = true end end
+			end
+			CH.db.collapsed["g:" .. g.name] = nil
+			table.remove(gs, i)
+			W.Dirty()
+		end
+	end)
+end
+
+local gheads = {}
+local function GroupHead(i, g)
+	local h = gheads[i]
+	if not h then
+		h = CreateFrame("Button", nil, win.list)
+		h:SetHeight(ROW_H)
+		h:RegisterForClicks("LeftButtonUp", "RightButtonUp")
+		h.chev = K:Icon(h, "Chevron.tga", 8, C.dim)
+		h.chev:SetPoint("LEFT", 18, 0)
+		h.text = K:Text(h, "semi", 12, C.muted)
+		h.text:SetPoint("LEFT", h.chev, "RIGHT", 6, 0)
+		h.text:SetPoint("RIGHT", -40, 0)
+		h.text:SetWordWrap(false)
+		h.fill = K:Round(h, "BACKGROUND", "Fill8", 1, 1, 1, 0)
+		h.fill:SetPoint("TOPLEFT", 6, 0)
+		h.fill:SetPoint("BOTTOMRIGHT", -6, 0)
+		h.badge = CreateFrame("Frame", nil, h)
+		h.badge:SetSize(22, 15)
+		h.badge:SetPoint("RIGHT", -12, 0)
+		h.badge.bg = K:Round(h.badge, "BACKGROUND", "Pill", CH.ACCENT[1], CH.ACCENT[2], CH.ACCENT[3], 0.85)
+		h.badge.bg:SetAllPoints()
+		h.badge.text = K:Text(h.badge, "semi", 10, { 0.06, 0.05, 0.12 })
+		h.badge.text:SetPoint("CENTER", 0, 0)
+		h:SetScript("OnClick", function(s, btn)
+			if btn == "RightButton" then W.GroupHeadMenu(s) return end
+			local k = "g:" .. s.group
+			CH.db.collapsed[k] = not CH.db.collapsed[k] or nil
+			W.Dirty()
+		end)
+		h:SetScript("OnEnter", function(s)
+			s.fill:SetVertexColor(1, 1, 1, 0.06)
+			GameTooltip:SetOwner(s, "ANCHOR_RIGHT")
+			GameTooltip:AddLine(s.group, 1, 1, 1)
+			GameTooltip:AddLine("Click to fold or unfold. Right-click to rename, move, or remove it. Right-click a channel to put it in a group.", C.muted[1], C.muted[2], C.muted[3], true)
+			GameTooltip:Show()
+		end)
+		h:SetScript("OnLeave", function(s) s.fill:SetVertexColor(1, 1, 1, 0); GameTooltip:Hide() end)
+		gheads[i] = h
+	end
+	h.group = g.name
+	h.text:SetText(g.name)
+	local closed = CH.db.collapsed["g:" .. g.name]
+	h.chev:SetTexture(K.media .. (closed and "ChevronRight.tga" or "Chevron.tga"))
+	h.badge:Hide()
 	return h, closed
 end
 
@@ -536,37 +755,75 @@ function W.Layout()
 		if x.last ~= y.last then return x.last > y.last end
 		return x.label < y.label
 	end)
-	local y, ri = -8, 0
+	local y, ri, gi = -8, 0, 0
+	local function row(c, indent)
+		ri = ri + 1
+		local r = Row(ri)
+		r.conv = c
+		r:ClearAllPoints()
+		r:SetPoint("TOPLEFT", 0, y)
+		r:SetPoint("TOPRIGHT", 0, y)
+		r.dot:ClearAllPoints()
+		r.dot:SetPoint("LEFT", 14 + indent, 0)
+		r.text:SetText(c.label)
+		local isPerson = c.whisper
+		r.dot:SetShown(isPerson)
+		r.glyph:SetShown(isPerson)
+		r.hash:SetShown(not isPerson)
+		if isPerson then Avatar(r, c.label, c.key) end
+		r.hash:SetText(c.key == "loot" and "$" or c.key == "combat" and "!" or c.key == "system" and "i" or c.key == "nearby" and "~" or "#")
+		W.PaintRow(r)
+		r:Show()
+		y = y - ROW_H
+	end
+	-- a folded section or group still shows the conversation you're in
+	local function shown(list, closed)
+		if not closed then return list end
+		local keep = {}
+		for _, c in ipairs(list) do if c == W.selected then keep[#keep + 1] = c end end
+		return keep
+	end
 	local function place(list, hi, title, key)
 		local h, closed = Head(hi, title, key)
 		h:ClearAllPoints()
 		h:SetPoint("TOPLEFT", 0, y)
 		h:SetPoint("TOPRIGHT", 0, y)
 		h:Show()
+		HeadBadge(h, list, closed)
 		y = y - 24
-		if closed then
-			-- a collapsed header still shows the one you're in, and any with news
-			local keep = {}
-			for _, c in ipairs(list) do if c == W.selected or c.unread > 0 or c.mention then keep[#keep + 1] = c end end
-			list = keep
-		end
-		for _, c in ipairs(list) do
-			ri = ri + 1
-			local r = Row(ri)
-			r.conv = c
-			r:ClearAllPoints()
-			r:SetPoint("TOPLEFT", 0, y)
-			r:SetPoint("TOPRIGHT", 0, y)
-			r.text:SetText(c.label)
-			local isPerson = c.whisper
-			r.dot:SetShown(isPerson)
-			r.glyph:SetShown(isPerson)
-			r.hash:SetShown(not isPerson)
-			if isPerson then Avatar(r, c.label, c.key) end
-			r.hash:SetText(c.key == "loot" and "$" or c.key == "combat" and "!" or c.key == "system" and "i" or c.key == "nearby" and "~" or "#")
-			W.PaintRow(r)
-			r:Show()
-			y = y - ROW_H
+		if key == "channels" then
+			-- channels outside any group first, then each group under its own folding header
+			local loose, byGroup = {}, {}
+			for _, c in ipairs(list) do
+				local g = W.GroupOf(c)
+				if g then
+					byGroup[g] = byGroup[g] or {}
+					table.insert(byGroup[g], c)
+				else
+					loose[#loose + 1] = c
+				end
+			end
+			for _, c in ipairs(shown(loose, closed)) do row(c, 0) end
+			for _, g in ipairs(W.Groups()) do
+				local members = byGroup[g]
+				if members then
+					if closed then
+						for _, c in ipairs(members) do if c == W.selected then row(c, 10) end end
+					else
+						gi = gi + 1
+						local gh, gclosed = GroupHead(gi, g)
+						gh:ClearAllPoints()
+						gh:SetPoint("TOPLEFT", 0, y)
+						gh:SetPoint("TOPRIGHT", 0, y)
+						gh:Show()
+						HeadBadge(gh, members, gclosed)
+						y = y - ROW_H
+						for _, c in ipairs(shown(members, gclosed)) do row(c, 10) end
+					end
+				end
+			end
+		else
+			for _, c in ipairs(shown(list, closed)) do row(c, 0) end
 		end
 		if #list == 0 and key == "whispers" and not closed then
 			ri = ri + 1
@@ -585,8 +842,14 @@ function W.Layout()
 		end
 		y = y - 8
 	end
-	place(chans, 1, "CHANNELS", "channels")
-	place(whispers, 2, "WHISPERS", "whispers")
+	if CH.db.whispersFirst then
+		place(whispers, 2, "WHISPERS", "whispers")
+		place(chans, 1, "CHANNELS", "channels")
+	else
+		place(chans, 1, "CHANNELS", "channels")
+		place(whispers, 2, "WHISPERS", "whispers")
+	end
+	for i = gi + 1, #gheads do gheads[i]:Hide() end
 	for i = ri + 1, #rows do rows[i]:Hide(); rows[i].conv = nil end
 	win.list:SetHeight(max(1, -y))
 	if win.side.UpdateSlim then win.side.UpdateSlim() end
@@ -1119,7 +1382,12 @@ function W.Replay()
 		if #list > 0 then
 			local meta = CH.history.meta and CH.history.meta[key]
 			local c
-			if meta then c = WhisperConv(meta.label, meta.bn) ; c.last = meta.last or 0
+			if meta then
+				-- newest whisper on top: the time of its last line, if the saved time is missing
+				local t = meta.last or 0
+				if t == 0 and list[#list] then t = list[#list].t or 0 end
+				c = WhisperConv(meta.label, meta.bn); c.last = t
+				CH.history.meta[key].last = t
 			elseif key:match("^ch:") then c = W.Conv(key, { label = list.label or key:sub(4), isChannel = true, send = "CHANNEL" })
 			else c = W.Conv(key) end
 			if c.pane then

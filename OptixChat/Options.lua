@@ -31,6 +31,8 @@ local function BuildLook()
 		function(v) CH.db.win.scale = v; CH.Refresh() end, 0.7, 1.4, 0.05, nil, PCT))
 	p:Add(K:Switch(F, "Lock the window", function() return CH.db.win.locked end, function(v) CH.db.win.locked = v end,
 		nil, nil, "Stops the window moving or resizing. Drag its top bar to move it; drag the bottom-right corner to resize it."))
+	p:Add(Sw(F, "Whispers above channels", "whispersFirst",
+		"Puts Whispers at the top of the sidebar, newest first. Right-click a channel to put it in a group; click a group to fold it away."))
 	p:Add(Sw(F, "Unread counts for Loot, Combat, and System", "quietUnread",
 		"Off: those three just go bold. Your name always shows an @ wherever it's said."))
 	p:Add(K:Button(F, "Reset the window", function() CH.Win.Reset() end, nil, false, "Back to the bottom-left corner at its normal size."))
