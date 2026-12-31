@@ -1,3 +1,8 @@
+## [3.2.5] - 2026-12-31
+
+### Fixed
+- The spellbook's shrink and expand buttons are back, beside the close button, in the Optix gray. Optix had hidden them, so once the spellbook opened at full width (two pages, which the game switches to after the talents tab, for example) there was no way to shrink it back to one page. The game remembers your choice.
+
 ## [3.2.4] - 2026-12-29
 
 ### Added

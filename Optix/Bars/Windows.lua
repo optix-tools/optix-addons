@@ -1347,8 +1347,8 @@ function Deep(f, depth)
 			return
 		end
 		if key == "MaximizeButton" or key == "MinimizeButton" then
-			-- the spellbook's expand/shrink: not needed
-			Gone(f); f:EnableMouse(false)
+			-- the spellbook's expand/shrink (one page or two): kept, in the Optix gray
+			WS.QuietButton(f)
 			return
 		end
 		if not f.optixTab and (IsTex(f.LeftActive) or (IsTex(f.Left) and Atlas(f.Left) and Atlas(f.Left):find("tab"))) then
@@ -1468,10 +1468,29 @@ local function Window(f)
 	for _, t in ipairs(f.optixTabs) do SkinTab(t) end
 	if type(f.MaximizeMinimizeButton) == "table" then
 		local m = f.MaximizeMinimizeButton
-		Gone(m)
-		if m.GetChildren then for _, c in ipairs({ m:GetChildren() }) do Gone(c); c:EnableMouse(false) end end
+		-- the frame's own art goes; its expand and shrink buttons stay, in the Optix gray
+		for _, r in ipairs({ m:GetRegions() }) do if IsTex(r) then Gone(r) end end
+		if m.GetChildren then for _, c in ipairs({ m:GetChildren() }) do WS.QuietButton(c) end end
 	end
 	WS.Movable(f)
+end
+
+-- a small game button kept as it is, only recolored to the Optix gray (its own icon, size and place)
+function WS.QuietButton(b)
+	if not b or b.optixQuiet or not b.GetNormalTexture then return end
+	b.optixQuiet = true
+	for _, t in ipairs({ b:GetNormalTexture(), b:GetPushedTexture(), b:GetDisabledTexture() }) do
+		if t then
+			t.optixKeep = true
+			if t.SetDesaturated then t:SetDesaturated(true) end
+			t:SetVertexColor(0.62, 0.74, 0.92)
+			t:SetAlpha(1)
+		end
+	end
+	local h = b:GetHighlightTexture()
+	if h then h.optixKeep = true; h:SetAlpha(0.35) end
+	b:SetAlpha(1)
+	b:EnableMouse(true)
 end
 
 -- every styled window can be dragged by any empty spot, and stays where it's put
