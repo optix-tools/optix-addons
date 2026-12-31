@@ -36,6 +36,17 @@ The **Rotation** tab lists your spec's priority, top first, with what each step 
 
 Out of combat, small icons above the box flag anything you forgot: your armor buff, your pet, a Healthstone, a weapon stone, or low reagents.
 
+## Raid buff check
+
+In a raid, out of combat, a small panel lists everything you're missing, with how many of each you're carrying:
+
+- **Buffs from your raid:** Arcane Intellect, Fortitude, Mark of the Wild, and the Blessings that fit your role, only when that class is in the raid
+- **Your flask**, picked for your role
+- **Your elixirs, one line per kind,** since they stack: spell power, your school, crit, and mana for casters; agility, strength, and attack power for melee; armor and health for tanks
+- **Food** and a **weapon oil or stone**
+
+It works out your role from the group, your talents, or your spec (or pick it yourself), folds away in combat, and comes back on a ready check. Turn it on for dungeons too, or off, in **Raid buffs**. `/optixdps buffs` opens it anywhere.
+
 ## Smarter with Optix
 
 Optix DPS uses Optix's DoT tracking (which keeps working in combat, when WoW Forever hides your debuffs from addons), the DoT forecast (no new DoTs on a mob your DoTs will already kill), proc detection, and the count of enemies fighting you (area spells at three or more).
@@ -50,6 +61,7 @@ Optix DPS uses Optix's DoT tracking (which keeps working in combat, when WoW For
 | `/optixdps toggle` (or `on`, `off`) | Suggestions on or off |
 | `/optixdps rhythm` | The rhythm lane on or off |
 | `/optixdps talents` | Your talent build |
+| `/optixdps buffs` | The raid buff check |
 | `/optixdps report [type] [channel]` | Send the Optix damage meter to chat, for example `/optixdps report dps party` |
 
 ## Classes

@@ -6,6 +6,8 @@ A full revamp of the chat window for **WoW Forever**, in the same night-sky look
 
 * **Channels and whispers down the side,** the conversation on the right, like a modern messaging app
 * **Nearby, Guild, Officers, Party, Raid, Instance,** every numbered channel (General, Trade, and the rest), and a conversation for each whisper
+* **Whispers on top,** newest first, so they're never pushed out of sight
+* **Channel groups:** right-click a channel to put it in a group of your own, then click the group to fold it away. The numbered channels start out in a folded **World** group. A folded group shows one unread total.
 * **Unread counts** and an **@** wherever your name is said
 * **Loot:** loot, money, crafting, and every roll, need, greed, and typed `/roll` alike, in one place
 * **Combat:** the combat log, showing everyone's actions, just yours, or what's done to you
