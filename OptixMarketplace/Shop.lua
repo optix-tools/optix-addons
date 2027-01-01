@@ -221,12 +221,12 @@ local function Build(p)
 	p.menuHead:SetText("PRICE MENU")
 	p.menu = CreateFrame("Frame", nil, p)
 	p.menu:SetPoint("TOPLEFT", 0, -68)
-	p.menu:SetSize(330, 10)
+	p.menu:SetSize(350, 10)
 	-- right: the line
 	p.lineHead = K:Text(p, "head", 12, C.muted)
-	p.lineHead:SetPoint("TOPLEFT", 348, -48)
+	p.lineHead:SetPoint("TOPLEFT", 366, -48)
 	p.line = CreateFrame("Frame", nil, p)
-	p.line:SetPoint("TOPLEFT", 348, -68)
+	p.line:SetPoint("TOPLEFT", 366, -68)
 	p.line:SetPoint("TOPRIGHT", 0, -68)
 	p.line:SetHeight(10)
 	p.lineEmpty = K:Text(p.line, "body", 12, C.dim)
@@ -243,7 +243,7 @@ local function MenuRow(i)
 	local r = menuRows[i]
 	if r then return r end
 	r = CreateFrame("Frame", nil, page.menu)
-	r:SetSize(330, 30)
+	r:SetSize(350, 30)
 	-- every control reads and writes through r.get / r.set, so a row can be rebound each draw
 	r.on = K:Chip(r, "Off", nil, ns.ACCENT, 40, 24)
 	r.on:SetPoint("LEFT", 0, 0)
@@ -251,27 +251,18 @@ local function MenuRow(i)
 	r.on:SetScript("OnLeave", function() r.on:SetOn(r.get("on")) end)
 	r.name = K:Text(r, "med", 12, C.body)
 	r.name:SetPoint("LEFT", r.on, "RIGHT", 8, 0)
-	r.name:SetWidth(96)
+	r.name:SetWidth(90)
 	r.name:SetWordWrap(false)
-	r.nameBox = Track(K:Input(r, 96, "your service"))
+	r.nameBox = Track(K:Input(r, 90, "your service"))
 	r.nameBox:SetHeight(24)
 	r.nameBox:SetPoint("LEFT", r.on, "RIGHT", 6, 0)
 	r.nameBox:SetMaxLetters(28)
 	r.nameBox:SetScript("OnEnterPressed", function(s) if r.nameSet then r.nameSet(s:GetText()) end; s:ClearFocus(); ns.Comm:Announce() end)
 	r.nameBox:HookScript("OnEditFocusLost", function(s) if r.nameSet then r.nameSet(s:GetText()); ns.Comm:Announce() end end)
-	r.price = Track(K:Input(r, 80, "price"))
-	r.price:SetHeight(24)
-	r.price:SetPoint("LEFT", r, "LEFT", 148, 0)
-	local function save()
-		local v = ns.ParseMoney(r.price:GetText())
-		r.set("price", v or 0)
-		r.Paint()
-		ns.Comm:Announce()
-	end
-	r.price:SetScript("OnEnterPressed", function(s) save(); s:ClearFocus() end)
-	r.price:HookScript("OnEditFocusLost", save)
+	r.price = ns.MoneyBox(r, function() return r.get("price") end, function(v) r.set("price", v or 0); r.Paint() end)
+	r.price:SetPoint("LEFT", r, "LEFT", 140, 0)
 	-- how it's paid: click to step through the ways this service allows
-	r.pay = K:Chip(r, "Pay after", nil, ns.ACCENT, 96, 24)
+	r.pay = K:Chip(r, "Pay after", nil, ns.ACCENT, 86, 24)
 	r.pay:SetPoint("LEFT", r.price, "RIGHT", 6, 0)
 	r.pay:SetScript("OnClick", function()
 		local modes, cur, nxt = r.modes or { "first", "after" }, r.get("pay"), nil
@@ -290,7 +281,7 @@ local function MenuRow(i)
 		local on, pay, v = r.get("on"), r.get("pay"), r.get("price")
 		r.on.text:SetText(on and "On" or "Off"); r.on:SetOn(on)
 		r.pay.text:SetText(ns.Catalog.PAY_LABEL[pay] or "Pay after"); r.pay:SetOn(false)
-		if not r.price.optixFocus then r.price:SetText((v and v > 0) and ns.MoneyPlain(v) or "") end
+		r.price.Fill()
 	end
 	menuRows[i] = r
 	return r
@@ -308,21 +299,10 @@ local function Bind(r, get, set, nameGet, nameSet, modes)
 end
 
 local function PriceBox(parent, get, set)
-	local e = Track(K:Input(parent, 86, "price"))
-	e:SetHeight(24)
-	local function show() if e.optixFocus then return end local v = get(); e:SetText((v and v > 0) and ns.MoneyPlain(v) or "") end
-	local function save()
-		local v = ns.ParseMoney(e:GetText())
-		set(v or 0)
-		e:ClearFocus()
-		show()
-		ns.Comm:Announce()
-	end
-	e:SetScript("OnEnterPressed", save)
-	e:HookScript("OnEditFocusLost", function() set(ns.ParseMoney(e:GetText()) or 0) end)
-	e.Show2 = show
-	show()
-	return e
+	local f = ns.MoneyBox(parent, get, set)
+	f.Show2 = f.Fill
+	f.Fill()
+	return f
 end
 
 function SH:Draw(p)
@@ -396,7 +376,7 @@ function SH:Draw(p)
 	-- summon helpers (warlocks)
 	if not page.helpRow then
 		local h = CreateFrame("Frame", nil, page.menu)
-		h:SetSize(330, 30)
+		h:SetSize(350, 30)
 		h.label = K:Text(h, "med", 12, C.body)
 		h.label:SetPoint("LEFT", 0, 0)
 		h.label:SetText("Helpers wanted")
@@ -423,7 +403,7 @@ function SH:Draw(p)
 	end
 	-- a note buyers see
 	if not page.note then
-		page.note = Track(K:Input(page.menu, 330, "A note for buyers (optional)"))
+		page.note = Track(K:Input(page.menu, 350, "A note for buyers (optional)"))
 		page.note:SetHeight(26)
 		page.note:SetMaxLetters(60)
 		page.note:SetScript("OnEnterPressed", function(s) ns.db.shop.note = s:GetText(); s:ClearFocus(); ns.Comm:Announce() end)
