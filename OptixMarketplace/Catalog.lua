@@ -10,6 +10,7 @@ CAT.TABS = {
 	{ key = "summon", label = "Summons" },
 	{ key = "portal", label = "Portals" },
 	{ key = "food", label = "Food & water" },
+	{ key = "craft", label = "Crafting" },
 	{ key = "other", label = "Other" },
 }
 
@@ -41,6 +42,7 @@ CAT.FIXED = FIXED
 -- a service's details from its code (P:OG is a portal to Orgrimmar, C1..C3 custom lines)
 function CAT:Info(code, custom)
 	if FIXED[code] then return FIXED[code] end
+	if code:match("^K:") and ns.Crafts then return ns.Crafts:Info(code) or { name = code, tab = "craft", unit = "each" } end
 	local city = code:match("^P:(%u%u)$")
 	if city then
 		local n = CITY_NAME[city] or city

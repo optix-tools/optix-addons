@@ -13,6 +13,7 @@ local DEFAULTS = {
 		open = false,
 		items = {},            -- [code] = { on = true, price = copper, first = bool }
 		custom = {},           -- { { name = "...", price = copper, first = bool, on = true }, ... } (up to 3)
+		crafts = {},           -- { { id = itemID, mine = copper, yours = copper, pay = "trade" }, ... }
 		helpers = 0,           -- summon helpers wanted (0-2)
 		helperPay = 2000,      -- what each helper gets, in copper
 		note = "",
@@ -21,6 +22,7 @@ local DEFAULTS = {
 	sound = true,              -- a sound when someone books you
 	boardPos = nil,
 	log = {},                  -- earnings: { t, who, what, amount }
+	recipes = {},              -- what you can craft, learned from your profession windows
 	showNear = false,          -- board: only sellers in my zone
 }
 ns.DEFAULTS = DEFAULTS

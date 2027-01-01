@@ -86,6 +86,7 @@ function CM:Announce()
 	local helpers = (ns.class == "WARLOCK" and shop.helpers) or 0
 	CM.Broadcast("AD", VERSION, ns.class or "?", Clean(z), Clean(sub), queue, helpers, shop.helperPay or 0,
 		table.concat(parts, ";"), Clean(shop.note, 60))
+	if ns.Crafts then ns.Crafts:Announce() end
 	self.lastAd = Now()
 end
 
@@ -157,6 +158,12 @@ local function OnMessage(text, kind, sender)
 	elseif op == "CL" then
 		CM.listings[sender] = nil
 		if ns.Board then ns.Board:Dirty() end
+	elseif op == "CR" then
+		if ns.Crafts then ns.Crafts:Heard(sender, f); if ns.Board then ns.Board:Dirty() end end
+	elseif op == "RG" then
+		if ns.Crafts then ns.Crafts:AskedFor(sender, f[2]) end
+	elseif op == "RR" then
+		if ns.Crafts then ns.Crafts:Answered(f[2], f[3]) end
 	elseif op == "HI" then
 		-- someone just opened the board: answer with our shop, a moment later
 		if ns.db and ns.db.shop.open then C_Timer.After(math.random() * 4, function() CM:Announce() end) end

@@ -25,6 +25,7 @@ local function Find(buyer, id)
 end
 local function Offered(code)
 	local shop = ns.db.shop
+	if code:match("^K:") then return ns.Crafts and ns.Crafts:Offered(code) end
 	local cn = code:match("^C(%d)$")
 	if cn then
 		local c = shop.custom[tonumber(cn)]
@@ -96,6 +97,7 @@ function SH:SetOpen(on)
 		local any = false
 		for _, e in ipairs(ns.Catalog.mine or {}) do local it = ns.db.shop.items[e.code]; if it and it.on and (it.price or 0) > 0 then any = true end end
 		for _, c in ipairs(ns.db.shop.custom) do if c.on and (c.price or 0) > 0 then any = true end end
+		for _, c in ipairs(ns.db.shop.crafts or {}) do if (c.mine or 0) > 0 or (c.yours or 0) > 0 then any = true end end
 		if not any then
 			ns.db.shop.open = false
 			ns.Print("Set a price on at least one service first (/omarket shop).")
@@ -324,6 +326,28 @@ local function PriceBox(parent, get, set)
 end
 
 function SH:Draw(p)
+	-- two views: your services and line, or your crafts
+	if not p.views then
+		p.views = {}
+		p.svc = CreateFrame("Frame", nil, p); p.svc:SetAllPoints()
+		p.crf = CreateFrame("Frame", nil, p); p.crf:SetPoint("TOPLEFT", 0, -34); p.crf:SetPoint("BOTTOMRIGHT")
+		for i, v in ipairs({ { "svc", "Services" }, { "crf", "Crafting" } }) do
+			local c = K:Chip(p, v[2], function() SH.view = v[1]; SH:Redraw() end, ns.ACCENT, 90, 26)
+			c:SetPoint("TOPRIGHT", -(2 - i) * 96, 0)
+			p.views[v[1]] = c
+		end
+	end
+	SH.root = p
+	SH.view = SH.view or "svc"
+	for k, c in pairs(p.views) do c:SetOn(SH.view == k) end
+	p.svc:SetShown(SH.view == "svc")
+	p.crf:SetShown(SH.view == "crf")
+	if SH.view == "crf" then
+		if ns.Crafts then ns.Crafts:Draw(p.crf) end
+		if self.cast and not InCombatLockdown() then self.cast:Hide() end
+		return
+	end
+	p = p.svc
 	if not page then Build(p) end
 	local shop = ns.db.shop
 	ns.Catalog:Scan()
@@ -436,6 +460,10 @@ function SH:Draw(p)
 		r.what:SetText(info.name .. (q.qty > 1 and (" ×" .. q.qty) or "") .. (offer and ("  ·  " .. ns.Money(offer.price * q.qty)) or "")
 			.. (q.paid and "  |cff8fd08fpaid|r" or (offer and ("  " .. ns.PayTag(offer.pay)) or ""))
 			.. (q.status == "invited" and "  ·  invited" or ""))
+		if info.yours and ns.Crafts then
+			local rec = ns.db.recipes[info.craft]
+			if rec then r.what:SetText(r.what:GetText() .. "  ·  they bring " .. ns.Crafts:ReagentText(rec.reagents)) end
+		end
 		r.inv:SetScript("OnClick", function() SH:Invite(q) end)
 		r.done:SetScript("OnClick", function() SH:Done(q) end)
 		r.rem:SetScript("OnClick", function() SH:Remove(q) end)
@@ -497,7 +525,7 @@ function SH:Draw(p)
 end
 
 function SH:Redraw()
-	if page and page:IsVisible() then self:Draw(page) end
+	if SH.root and SH.root:IsVisible() then self:Draw(SH.root) end
 	if ns.Board then ns.Board:Dirty() end
 end
 

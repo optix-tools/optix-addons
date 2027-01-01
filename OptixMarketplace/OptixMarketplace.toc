@@ -13,6 +13,7 @@ Kit\OptixKit.lua
 Core.lua
 Catalog.lua
 Comm.lua
+Crafts.lua
 Board.lua
 Shop.lua
 Options.lua

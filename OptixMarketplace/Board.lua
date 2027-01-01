@@ -6,7 +6,7 @@ local C = K.C
 local BD = {}
 ns.Board = BD
 
-local W, H, PAD, ROW = 600, 560, 16, 44
+local W, H, PAD, ROW = 680, 560, 16, 44
 local floor, max = math.floor, math.max
 local win
 
@@ -111,6 +111,21 @@ local function Lines(tab)
 							end)
 						end }
 				end
+			elseif tab == "craft" then
+				for _, c in ipairs(l.crafts or {}) do
+					local bits = {}
+					if (c.mine or 0) > 0 then bits[#bits + 1] = "their mats " .. ns.Money(c.mine) end
+					if (c.yours or 0) > 0 then bits[#bits + 1] = "your mats " .. ns.Money(c.yours) end
+					out[#out + 1] = { l = l, near = near, price = math.min(c.mine > 0 and c.mine or 1e9, c.yours > 0 and c.yours or 1e9), where = where,
+						what = ns.Crafts:Colored(c.id) .. "  " .. table.concat(bits, " · ") .. "  " .. ns.PayTag(c.pay),
+						craft = c,
+						label = "Order", click = function(btn)
+							local items = {}
+							if (c.mine or 0) > 0 then items[#items + 1] = { value = "m", text = "Made with their materials   " .. ns.Money(c.mine) } end
+							if (c.yours or 0) > 0 then items[#items + 1] = { value = "y", text = "I'll bring the materials   " .. ns.Money(c.yours) } end
+							K:OpenPopup(btn, items, nil, function(v) ns.Comm:Book(seller, "K:" .. c.id .. ":" .. v, 1) end)
+						end }
+				end
 			else
 				for code, it in pairs(l.items) do
 					local info = ns.Catalog:Info(code, it.name)
@@ -148,6 +163,15 @@ local function BookingText(b)
 	if b.status == "queued" and b.pos then st = "#" .. b.pos .. " in line" end
 	local l = ns.Comm.listings[b.seller]
 	local it = l and l.items[b.code]
+	if info.craft and l then
+		for _, c in ipairs(l.crafts or {}) do
+			if c.id == info.craft then it = { price = info.yours and c.yours or c.mine, pay = c.pay } end
+		end
+		if info.yours then
+			local rg = ns.Crafts:Reagents(b.seller, info.craft)
+			if rg and #rg > 0 then st = st .. " · bring " .. ns.Crafts:ReagentText(rg) end
+		end
+	end
 	if it and b.status ~= "done" then
 		local amt = ns.Money(it.price * (b.qty or 1))
 		if it.pay == "first" then st = st .. " · trade " .. amt .. " first"
@@ -336,6 +360,9 @@ function BD:Refresh()
 			local mine = ns.Same(e.l.name, ns.Me())
 			r.btn:SetShown(not mine)
 			r.btn:SetScript("OnClick", function(btn) e.click(btn) end)
+			r:EnableMouse(e.craft ~= nil)
+			r:SetScript("OnEnter", e.craft and function(s) ns.Crafts:Tip(s, e.l.name, e.craft) end or nil)
+			r:SetScript("OnLeave", e.craft and function() GameTooltip:Hide() end or nil)
 			r.bg:SetVertexColor(1, 1, 1, e.near and 0.06 or 0.03)
 			r:Show()
 		else
@@ -344,7 +371,7 @@ function BD:Refresh()
 	end
 	for i = room + 1, #rows do rows[i]:Hide() end
 	if shown == 0 then
-		local what = ({ summon = "warlocks summoning", portal = "mages making portals", food = "mages selling food and water", other = "other services" })[self.tab] or "shops"
+		local what = ({ summon = "warlocks summoning", portal = "mages making portals", food = "mages selling food and water", craft = "crafters", other = "other services" })[self.tab] or "shops"
 		win.empty:SetText("No " .. what .. (ns.db.showNear and " in your zone" or "") .. " right now.\n\nShops appear here when players running Optix Marketplace open them. Sell your own from My shop.")
 		win.empty:Show()
 	else
