@@ -45,6 +45,8 @@ Optix replaces Blizzard's default frames, bars, bags, and windows with a sleek, 
 * **Your alts:** look through any character's bags and bank, anywhere
 * **Empty bag:** right-click a bag and Optix moves everything out of it into your other bags, so you can swap it for a bigger one
 * **Buy bank slots** right from the bank window
+* **What it's worth:** the bottom of each bag window shows what everything in it would sell for on the auction house, from your last Auctionator scan (hover for the vendor total and your most valuable stacks). The guild bank shows what each tab is worth too.
+* **Stack prices** on item tooltips: what the stack you're hovering sells for, and what a full stack would
 
 ## Raid Leading
 
