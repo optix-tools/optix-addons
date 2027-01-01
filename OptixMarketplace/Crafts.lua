@@ -335,7 +335,7 @@ local function Picker()
 	f:SetPoint("TOPLEFT", page.add, "BOTTOMLEFT", 0, -6)
 	f:SetSize(420, 250)
 	f:SetFrameLevel(page:GetFrameLevel() + 30)
-	K:SkinPanel(f, { accent = ns.ACCENT, radius = 10, glow = false })
+	K:SkinPanel(f, { accent = ns.ACCENT, radius = 12, glow = false })
 	f:EnableMouse(true)
 	f.search = Track(K:Input(f, 396, "Type part of an item's name"))
 	f.search:SetHeight(26)
@@ -387,6 +387,7 @@ local function Picker()
 		end
 		local any = next(ns.db.recipes) ~= nil
 		f.none:SetShown(#found == 0)
+		f:SetHeight(#found == 0 and 96 or 48 + math.min(#found, 8) * 25)
 		f.none:SetText(any and "Nothing matches." or "Open your profession window once so Optix Marketplace can learn your recipes.")
 	end
 	f.search:HookScript("OnTextChanged", f.Fill)
@@ -413,10 +414,10 @@ function CR:Draw(p)
 		p.help:SetPoint("RIGHT", 0, 0)
 		p.help:SetJustifyH("LEFT")
 		p.help:SetText("Leave a price empty to not offer it that way. Buyers see your pattern, so they know what Your mats means.")
-		p.h1 = K:Text(p, "head", 11, C.muted); p.h1:SetPoint("TOPLEFT", 10, -48); p.h1:SetText("CRAFT")
-		p.h2 = K:Text(p, "head", 11, C.muted); p.h2:SetPoint("TOPLEFT", 206, -48); p.h2:SetText("MY MATS")
-		p.h3 = K:Text(p, "head", 11, C.muted); p.h3:SetPoint("TOPLEFT", 298, -48); p.h3:SetText("YOUR MATS")
-		p.h4 = K:Text(p, "head", 11, C.muted); p.h4:SetPoint("TOPLEFT", 390, -48); p.h4:SetText("PAYMENT")
+		p.h1 = K:Text(p, "semi", 10, C.dim); p.h1:SetPoint("TOPLEFT", 10, -48); p.h1:SetText("CRAFT")
+		p.h2 = K:Text(p, "semi", 10, C.dim); p.h2:SetPoint("TOPLEFT", 206, -48); p.h2:SetText("MY MATS")
+		p.h3 = K:Text(p, "semi", 10, C.dim); p.h3:SetPoint("TOPLEFT", 298, -48); p.h3:SetText("YOUR MATS")
+		p.h4 = K:Text(p, "semi", 10, C.dim); p.h4:SetPoint("TOPLEFT", 390, -48); p.h4:SetText("PAYMENT")
 		p.list = CreateFrame("Frame", nil, p)
 		p.list:SetPoint("TOPLEFT", 0, -66)
 		p.list:SetPoint("TOPRIGHT", 0, -66)
@@ -441,6 +442,7 @@ function CR:Draw(p)
 	end
 	for i = #list + 1, #(rows or {}) do rows[i]:Hide() end
 	p.empty:SetShown(#list == 0)
+	for _, h in ipairs({ p.h1, p.h2, p.h3, p.h4 }) do h:SetShown(#list > 0) end
 	p.empty:SetText(next(ns.db.recipes) and "No crafts on offer yet. Add one from your recipes."
 		or "Open your profession windows once (and each time you learn new recipes) so Optix Marketplace can list what you can make.")
 end
