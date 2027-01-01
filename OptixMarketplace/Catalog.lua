@@ -1,4 +1,4 @@
--- Optix Travel: the services. Each has a short code (sent between players), a name, a board tab,
+-- Optix Marketplace: the services. Each has a short code (sent between players), a name, a board tab,
 -- what it's priced by, and how the seller performs it. What you can sell is read from your
 -- spellbook, so new Forever portals (Theramore, Stonard, Dalaran...) appear by themselves.
 local ADDON, ns = ...
@@ -28,11 +28,13 @@ CAT.CITY_NAME = CITY_NAME
 local FIXED = {
 	SUM = { name = "Summon", tab = "summon", class = "WARLOCK", spell = "Ritual of Summoning", unit = "summon", target = true,
 		desc = "Brings you to where the warlock is standing" },
-	WAT = { name = "Water", tab = "food", class = "MAGE", spell = "Conjure Water", unit = "stack of 20", qty = true },
-	FOO = { name = "Food", tab = "food", class = "MAGE", spell = "Conjure Food", unit = "stack of 20", qty = true },
-	HS  = { name = "Healthstone", tab = "other", class = "WARLOCK", spell = "Create Healthstone", unit = "each", qty = true, prefix = true },
-	SS  = { name = "Soulstone", tab = "other", class = "WARLOCK", spell = "Create Soulstone", unit = "each", prefix = true },
-	LP  = { name = "Open a lockbox", tab = "other", class = "ROGUE", spell = "Pick Lock", unit = "box", qty = true },
+	-- trade = true: handed over (or done) in the trade window, so it can be paid for in the same trade
+	WAT = { name = "Water", tab = "food", class = "MAGE", spell = "Conjure Water", unit = "stack of 20", qty = true, trade = true },
+	FOO = { name = "Food", tab = "food", class = "MAGE", spell = "Conjure Food", unit = "stack of 20", qty = true, trade = true },
+	HS  = { name = "Healthstone", tab = "other", class = "WARLOCK", spell = "Create Healthstone", unit = "each", qty = true, prefix = true, trade = true },
+	-- a soulstone can't be traded: the warlock puts it on you
+	SS  = { name = "Soulstone", tab = "other", class = "WARLOCK", spell = "Create Soulstone", unit = "each", prefix = true, target = true, useItem = "Soulstone" },
+	LP  = { name = "Open a lockbox", tab = "other", class = "ROGUE", spell = "Pick Lock", unit = "box", qty = true, trade = true },
 }
 CAT.FIXED = FIXED
 
@@ -45,7 +47,7 @@ function CAT:Info(code, custom)
 		return { name = "Portal to " .. n, tab = "portal", class = "MAGE", spell = "Portal: " .. n, unit = "portal", city = city }
 	end
 	if code:match("^C%d$") then
-		return { name = custom or "Service", tab = "other", unit = "each", custom = true }
+		return { name = custom or "Service", tab = "other", unit = "each", custom = true, trade = true }
 	end
 	return { name = code, tab = "other", unit = "each" }
 end
@@ -115,8 +117,39 @@ function CAT:Macro(code, buyer)
 	local entry
 	for _, e in ipairs(self.mine or {}) do if e.code == code then entry = e break end end
 	if not entry then return nil end
+	-- a soulstone: use the one in your bags on them (make one first if you have none)
+	if entry.info.useItem and buyer then
+		local item = CAT:BagItem(entry.info.useItem)
+		if item then return "/target " .. buyer .. "\n/use " .. item end
+		return "/cast " .. entry.spell
+	end
 	if entry.info.target and buyer then
 		return "/target " .. buyer .. "\n/cast " .. entry.spell
 	end
 	return "/cast " .. entry.spell
 end
+
+-- the name of an item in your bags whose name contains this ("Major Soulstone")
+function CAT:BagItem(part)
+	local CC = C_Container
+	local num = CC and CC.GetContainerNumSlots or GetContainerNumSlots
+	local link = CC and CC.GetContainerItemLink or GetContainerItemLink
+	if not (num and link) then return nil end
+	for bag = 0, 4 do
+		for slot = 1, (num(bag) or 0) do
+			local l = link(bag, slot)
+			local name = l and l:match("%[(.-)%]")
+			if name and name:find(part, 1, true) then return name end
+		end
+	end
+end
+
+-- how a service can be paid for: first or after, and in the trade itself when it's handed over in one
+function CAT:PayModes(code)
+	local info = self:Info(code)
+	if info.trade then return { "trade", "first", "after" } end
+	return { "first", "after" }
+end
+CAT.PAY_LABEL = { first = "Pay first", after = "Pay after", trade = "Pay in trade" }
+CAT.PAY_CODE = { after = 0, first = 1, trade = 2 }
+CAT.PAY_FROM = { ["0"] = "after", ["1"] = "first", ["2"] = "trade" }

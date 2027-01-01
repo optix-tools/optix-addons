@@ -3,7 +3,7 @@
 ## [0.3.1] - 2027-01-01
 
 ### Fixed
-- Optix Travel's hidden channel never shows up as a channel in the sidebar.
+- Optix Marketplace's hidden channel never shows up as a channel in the sidebar.
 
 ## [0.3.0] - 2026-12-31
 

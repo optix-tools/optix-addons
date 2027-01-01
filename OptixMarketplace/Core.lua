@@ -1,9 +1,9 @@
--- Optix Travel: summons, portals, food and water, and other class services, bought and sold in
+-- Optix Marketplace: summons, portals, food and water, and other class services, bought and sold in
 -- game. Sellers open a shop with their own price menu; buyers see every open shop on a live board
 -- and book with a click. Everything travels between players running the addon over a hidden
 -- channel; nothing leaves the game.
 local ADDON, ns = ...
-_G.OptixTravel = ns
+_G.OptixMarketplace = ns
 local K = OptixKit
 ns.K = K
 ns.ACCENT = K.C.blue            -- the Optix blue, like every other Optix window
@@ -36,7 +36,7 @@ local function Fill(t, d)
 	return t
 end
 
-function ns.Print(...) print("|cff5cabffOptix Travel|r:", ...) end
+function ns.Print(...) print("|cff5cabffOptix Marketplace|r:", ...) end
 
 -- money: copper in, "5g 20s" out (and "50s", "75c")
 function ns.Money(c)
@@ -76,6 +76,13 @@ function ns.ParseMoney(txt)
 	return math.floor(total + 0.5)
 end
 
+-- how a listing wants to be paid, as a short colored tag
+function ns.PayTag(pay)
+	if pay == "first" then return "|cffffb070pay first|r"
+	elseif pay == "trade" then return "|cff9fc8ffpay in trade|r" end
+	return "|cff8fd08fpay after|r"
+end
+
 function ns.Me() return UnitName("player") end
 -- "Name" from "Name-Realm" when the realm is ours
 function ns.Short(name)
@@ -109,8 +116,8 @@ ev:RegisterEvent("PLAYER_LOGIN")
 ev:SetScript("OnEvent", function(_, event, a1)
 	if event == "ADDON_LOADED" then
 		if a1 ~= ADDON then return end
-		OptixTravelDB = Fill(OptixTravelDB or {}, DEFAULTS)
-		ns.db = OptixTravelDB
+		OptixMarketplaceDB = Fill(OptixMarketplaceDB or {}, DEFAULTS)
+		ns.db = OptixMarketplaceDB
 	elseif event == "PLAYER_LOGIN" then
 		ns.class = select(2, UnitClass("player"))
 		if ns.Catalog then ns.Catalog:Scan() end
@@ -119,9 +126,9 @@ ev:SetScript("OnEvent", function(_, event, a1)
 	end
 end)
 
-SLASH_OPTIXTRAVEL1 = "/otravel"
-SLASH_OPTIXTRAVEL2 = "/travel"
-SlashCmdList.OPTIXTRAVEL = function(msg)
+SLASH_OPTIXMARKET1 = "/omarket"
+SLASH_OPTIXMARKET2 = "/market"
+SlashCmdList.OPTIXMARKET = function(msg)
 	msg = (msg or ""):lower():gsub("^%s+", ""):gsub("%s+$", "")
 	if msg == "shop" then
 		if ns.Board then ns.Board:Show("shop") end
@@ -130,9 +137,9 @@ SlashCmdList.OPTIXTRAVEL = function(msg)
 	elseif msg == "close" then
 		if ns.Shop then ns.Shop:SetOpen(false) end
 	elseif msg == "settings" or msg == "options" then
-		K:Open("travel")
+		K:Open("market")
 	elseif msg == "help" then
-		ns.Print("/otravel  the board  |  shop  your shop  |  open / close  your shop  |  settings")
+		ns.Print("/omarket  the board  |  shop  your shop  |  open / close  your shop  |  settings")
 	else
 		if ns.Board then ns.Board:Toggle() end
 	end

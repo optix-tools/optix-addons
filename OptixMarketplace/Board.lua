@@ -1,4 +1,4 @@
--- Optix Travel: the board. Every open shop, by service, with the seller's price, where they're
+-- Optix Marketplace: the board. Every open shop, by service, with the seller's price, where they're
 -- standing, whether they want the gold first, and how long their line is. Book with a click.
 local ADDON, ns = ...
 local K = OptixKit
@@ -10,8 +10,8 @@ local W, H, PAD, ROW = 600, 560, 16, 44
 local floor, max = math.floor, math.max
 local win
 
-local function Price(p, first)
-	return ns.Money(p) .. (first and "  |cffffb070pay first|r" or "  |cff8fd08fpay after|r")
+local function Price(p, pay)
+	return ns.Money(p) .. "  " .. ns.PayTag(pay)
 end
 
 ---------------------------------------------------------------------------
@@ -56,7 +56,7 @@ local function Lines(tab)
 				local it = l.items.SUM
 				if it then
 					out[#out + 1] = { l = l, near = near, price = it.price, where = where,
-						what = "Summon to " .. (l.zone or "?") .. "  " .. Price(it.price, it.first),
+						what = "Summon to " .. (l.zone or "?") .. "  " .. Price(it.price, it.pay),
 						label = "Book", click = function() ns.Comm:Book(seller, "SUM", 1) end }
 				end
 				if (l.helpers or 0) > 0 then
@@ -82,7 +82,7 @@ local function Lines(tab)
 						label = "Book", click = function(btn)
 							local items = {}
 							for _, p in ipairs(list) do
-								items[#items + 1] = { value = p.code, text = (ns.Catalog.CITY_NAME[p.city] or p.city) .. "   " .. ns.Money(p.it.price) .. (p.it.first and "  (pay first)" or "") }
+								items[#items + 1] = { value = p.code, text = (ns.Catalog.CITY_NAME[p.city] or p.city) .. "   " .. ns.Money(p.it.price) .. "  (" .. (ns.Catalog.PAY_LABEL[p.it.pay] or ""):lower() .. ")" }
 							end
 							K:OpenPopup(btn, items, nil, function(v) ns.Comm:Book(seller, v, 1) end)
 						end }
@@ -93,8 +93,9 @@ local function Lines(tab)
 					local bits = {}
 					if wat then bits[#bits + 1] = "Water " .. ns.Money(wat.price) end
 					if foo then bits[#bits + 1] = "Food " .. ns.Money(foo.price) end
+					local pay = (wat or foo).pay
 					out[#out + 1] = { l = l, near = near, price = (wat or foo).price, where = where,
-						what = table.concat(bits, " · ") .. " a stack",
+						what = table.concat(bits, " · ") .. " a stack  " .. ns.PayTag(pay),
 						label = "Order", click = function(btn)
 							local items = {}
 							for _, kind in ipairs({ { "WAT", "Water", wat }, { "FOO", "Food", foo } }) do
@@ -115,7 +116,7 @@ local function Lines(tab)
 					local info = ns.Catalog:Info(code, it.name)
 					if info.tab == "other" then
 						out[#out + 1] = { l = l, near = near, price = it.price, where = where,
-							what = (it.name or info.name) .. "  " .. ns.Money(it.price) .. " " .. (info.unit or "") .. (it.first and "  |cffffb070pay first|r" or ""),
+							what = (it.name or info.name) .. "  " .. ns.Money(it.price) .. " " .. (info.unit or "") .. "  " .. ns.PayTag(it.pay),
 							label = "Book", click = function() ns.Comm:Book(seller, code, 1) end }
 					end
 				end
@@ -147,7 +148,12 @@ local function BookingText(b)
 	if b.status == "queued" and b.pos then st = "#" .. b.pos .. " in line" end
 	local l = ns.Comm.listings[b.seller]
 	local it = l and l.items[b.code]
-	if it and it.first and b.status ~= "done" then st = st .. " · trade " .. ns.Money(it.price * (b.qty or 1)) .. " first" end
+	if it and b.status ~= "done" then
+		local amt = ns.Money(it.price * (b.qty or 1))
+		if it.pay == "first" then st = st .. " · trade " .. amt .. " first"
+		elseif it.pay == "trade" then st = st .. " · pay " .. amt .. " in the trade"
+		else st = st .. " · pay " .. amt .. " after" end
+	end
 	return what .. " from " .. ns.Short(b.seller) .. ":  " .. st
 end
 
@@ -155,7 +161,7 @@ end
 -- the window
 ---------------------------------------------------------------------------
 local function Create()
-	local f = CreateFrame("Frame", "OptixTravelBoard", UIParent)
+	local f = CreateFrame("Frame", "OptixMarketplaceBoard", UIParent)
 	f:SetSize(W, H)
 	f:SetFrameStrata("HIGH")
 	f:SetToplevel(true)
@@ -174,7 +180,7 @@ local function Create()
 	K:SkinPanel(f, { accent = ns.ACCENT, radius = 12 })
 	f.title = K:Text(f, "head", 18, C.text)
 	f.title:SetPoint("TOPLEFT", PAD + 4, -16)
-	f.title:SetText("Optix Travel")
+	f.title:SetText("Optix Marketplace")
 	f.sub = K:Text(f, "body", 11, C.muted)
 	f.sub:SetPoint("LEFT", f.title, "RIGHT", 12, -1)
 	local close = CreateFrame("Button", nil, f)
@@ -339,7 +345,7 @@ function BD:Refresh()
 	for i = room + 1, #rows do rows[i]:Hide() end
 	if shown == 0 then
 		local what = ({ summon = "warlocks summoning", portal = "mages making portals", food = "mages selling food and water", other = "other services" })[self.tab] or "shops"
-		win.empty:SetText("No " .. what .. (ns.db.showNear and " in your zone" or "") .. " right now.\n\nShops appear here when players running Optix Travel open them. Sell your own from My shop.")
+		win.empty:SetText("No " .. what .. (ns.db.showNear and " in your zone" or "") .. " right now.\n\nShops appear here when players running Optix Marketplace open them. Sell your own from My shop.")
 		win.empty:Show()
 	else
 		win.empty:Hide()

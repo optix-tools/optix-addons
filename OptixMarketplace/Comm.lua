@@ -1,13 +1,13 @@
--- Optix Travel: talking to other players running the addon.
--- Shops announce themselves on a hidden channel ("OptixTravel", addon messages only, so nothing
+-- Optix Marketplace: talking to other players running the addon.
+-- Shops announce themselves on a hidden channel ("OptixMarket", addon messages only, so nothing
 -- ever shows in chat) once a minute and whenever they change. Bookings go straight to the seller
 -- as addon whispers. Nothing leaves the game.
 local ADDON, ns = ...
 local CM = {}
 ns.Comm = CM
 
-local PREFIX = "OPTXTRV"
-local CHANNEL = "OptixTravel"
+local PREFIX = "OPTXMKT"
+local CHANNEL = "OptixMarket"
 local VERSION = 1
 local AD_EVERY = 60          -- seconds between a shop's announcements
 local STALE = 150            -- a listing that hasn't been heard from in this long goes away
@@ -73,12 +73,12 @@ function CM:Announce()
 	for _, e in ipairs(ns.Catalog.mine or {}) do
 		local it = shop.items[e.code]
 		if it and it.on and (it.price or 0) > 0 then
-			parts[#parts + 1] = e.code .. "=" .. it.price .. "." .. (it.first and 1 or 0)
+			parts[#parts + 1] = e.code .. "=" .. it.price .. "." .. (ns.Catalog.PAY_CODE[it.pay or "after"] or 0)
 		end
 	end
 	for i, c in ipairs(shop.custom) do
 		if c.on and c.name and c.name ~= "" and (c.price or 0) > 0 then
-			parts[#parts + 1] = "C" .. i .. "~" .. Clean(c.name, 28) .. "=" .. c.price .. "." .. (c.first and 1 or 0)
+			parts[#parts + 1] = "C" .. i .. "~" .. Clean(c.name, 28) .. "=" .. c.price .. "." .. (ns.Catalog.PAY_CODE[c.pay or "trade"] or 2)
 		end
 	end
 	local z, sub = ns.Zone()
@@ -103,7 +103,8 @@ local function ParseAd(sender, f)
 			local cname
 			local c, nm = code:match("^(C%d)~(.+)$")
 			if c then code, cname = c, nm end
-			l.items[code] = { price = tonumber(price), first = first == "1", name = cname }
+			local pay = ns.Catalog.PAY_FROM[first] or "after"
+			l.items[code] = { price = tonumber(price), pay = pay, first = pay == "first", name = cname }
 		end
 	end
 	l.note = f[10] or ""

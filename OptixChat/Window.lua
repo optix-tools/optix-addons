@@ -1244,7 +1244,7 @@ local function AddGroups(f)
 end
 
 -- channels other addons use for their own messages (Optix Travel's); never shown
-local HIDDEN = { optixtravel = true }
+local HIDDEN = { optixtravel = true, optixmarket = true }
 W.HIDDEN_CHANNELS = HIDDEN
 local function Channels()
 	if not GetChannelList then return end

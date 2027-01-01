@@ -1,4 +1,4 @@
--- Optix Travel: your shop. Set a price for each service you can sell (read from your spellbook),
+-- Optix Marketplace: your shop. Set a price for each service you can sell (read from your spellbook),
 -- choose whether buyers pay first or after, add up to three services of your own, and open the
 -- shop. Bookings land in your line; invite, cast, and mark them done from here. Payments you
 -- receive by trade are logged.
@@ -42,7 +42,7 @@ function SH:Request(buyer, id, code, qty, note)
 	ns.Comm.Whisper(buyer, "AK", id, self:QueueCount())
 	if ns.db.sound and PlaySound then pcall(PlaySound, SOUNDKIT and SOUNDKIT.READY_CHECK or 8960) end
 	local info = ns.Catalog:Info(code, code:match("^C%d$") and (ns.db.shop.custom[tonumber(code:sub(2))] or {}).name)
-	ns.Print(ns.Short(buyer) .. " booked " .. info.name .. ((qty or 1) > 1 and (" ×" .. qty) or "") .. ".  /otravel shop")
+	ns.Print(ns.Short(buyer) .. " booked " .. info.name .. ((qty or 1) > 1 and (" ×" .. qty) or "") .. ".  /omarket shop")
 	ns.Comm:Announce()
 	self:Redraw()
 end
@@ -53,7 +53,7 @@ end
 function SH:HelperOffer(name, class)
 	for _, h in ipairs(self.helpers) do if ns.Same(h.name, name) then return end end
 	self.helpers[#self.helpers + 1] = { name = name, class = class }
-	ns.Print(ns.Short(name) .. " offered to help you summon.  /otravel shop")
+	ns.Print(ns.Short(name) .. " offered to help you summon.  /omarket shop")
 	self:Redraw()
 end
 
@@ -98,7 +98,7 @@ function SH:SetOpen(on)
 		for _, c in ipairs(ns.db.shop.custom) do if c.on and (c.price or 0) > 0 then any = true end end
 		if not any then
 			ns.db.shop.open = false
-			ns.Print("Set a price on at least one service first (/otravel shop).")
+			ns.Print("Set a price on at least one service first (/omarket shop).")
 		else
 			ns.Comm:Announce()
 			ns.Print("Your shop is open.")
@@ -173,7 +173,7 @@ end)
 ---------------------------------------------------------------------------
 function SH:CastButton()
 	if self.cast then return self.cast end
-	local b = CreateFrame("Button", "OptixTravelCast", UIParent, "SecureActionButtonTemplate")
+	local b = CreateFrame("Button", "OptixMarketplaceCast", UIParent, "SecureActionButtonTemplate")
 	b:SetSize(200, 32)
 	b:SetFrameStrata("DIALOG")
 	b:RegisterForClicks("AnyUp", "AnyDown")
@@ -249,17 +249,17 @@ local function MenuRow(i)
 	r.on:SetScript("OnLeave", function() r.on:SetOn(r.get("on")) end)
 	r.name = K:Text(r, "med", 12, C.body)
 	r.name:SetPoint("LEFT", r.on, "RIGHT", 8, 0)
-	r.name:SetWidth(100)
+	r.name:SetWidth(96)
 	r.name:SetWordWrap(false)
-	r.nameBox = Track(K:Input(r, 104, "your service"))
+	r.nameBox = Track(K:Input(r, 96, "your service"))
 	r.nameBox:SetHeight(24)
 	r.nameBox:SetPoint("LEFT", r.on, "RIGHT", 6, 0)
 	r.nameBox:SetMaxLetters(28)
 	r.nameBox:SetScript("OnEnterPressed", function(s) if r.nameSet then r.nameSet(s:GetText()) end; s:ClearFocus(); ns.Comm:Announce() end)
 	r.nameBox:HookScript("OnEditFocusLost", function(s) if r.nameSet then r.nameSet(s:GetText()); ns.Comm:Announce() end end)
-	r.price = Track(K:Input(r, 86, "price"))
+	r.price = Track(K:Input(r, 80, "price"))
 	r.price:SetHeight(24)
-	r.price:SetPoint("LEFT", r, "LEFT", 158, 0)
+	r.price:SetPoint("LEFT", r, "LEFT", 148, 0)
 	local function save()
 		local v = ns.ParseMoney(r.price:GetText())
 		r.set("price", v or 0)
@@ -268,22 +268,34 @@ local function MenuRow(i)
 	end
 	r.price:SetScript("OnEnterPressed", function(s) save(); s:ClearFocus() end)
 	r.price:HookScript("OnEditFocusLost", save)
-	r.pay = K:Chip(r, "Pay after", nil, ns.ACCENT, 84, 24)
+	-- how it's paid: click to step through the ways this service allows
+	r.pay = K:Chip(r, "Pay after", nil, ns.ACCENT, 96, 24)
 	r.pay:SetPoint("LEFT", r.price, "RIGHT", 6, 0)
-	r.pay:SetScript("OnClick", function() r.set("first", not r.get("first")); r.Paint(); ns.Comm:Announce() end)
-	r.pay:SetScript("OnLeave", function() r.pay:SetOn(r.get("first")) end)
+	r.pay:SetScript("OnClick", function()
+		local modes, cur, nxt = r.modes or { "first", "after" }, r.get("pay"), nil
+		for k, m in ipairs(modes) do if m == cur then nxt = modes[k % #modes + 1] end end
+		r.set("pay", nxt or modes[1]); r.Paint(); ns.Comm:Announce()
+	end)
+	r.pay:SetScript("OnLeave", function() r.pay:SetOn(false) end)
+	r.pay:SetScript("OnEnter", function(s)
+		GameTooltip:SetOwner(s, "ANCHOR_TOP")
+		GameTooltip:SetText("How buyers pay", 1, 1, 1)
+		GameTooltip:AddLine("Click to change. Pay in trade is for things you hand over in a trade (water, healthstones, a lockbox), so the gold comes in the same trade. Summons, portals, and soulstones can't be traded, so they're paid first or after.", C.muted[1], C.muted[2], C.muted[3], true)
+		GameTooltip:Show()
+	end)
+	r.pay:HookScript("OnLeave", function() GameTooltip:Hide() end)
 	function r.Paint()
-		local on, first, v = r.get("on"), r.get("first"), r.get("price")
+		local on, pay, v = r.get("on"), r.get("pay"), r.get("price")
 		r.on.text:SetText(on and "On" or "Off"); r.on:SetOn(on)
-		r.pay.text:SetText(first and "Pay first" or "Pay after"); r.pay:SetOn(first)
+		r.pay.text:SetText(ns.Catalog.PAY_LABEL[pay] or "Pay after"); r.pay:SetOn(false)
 		if not r.price.optixFocus then r.price:SetText((v and v > 0) and ns.MoneyPlain(v) or "") end
 	end
 	menuRows[i] = r
 	return r
 end
 
-local function Bind(r, get, set, nameGet, nameSet)
-	r.get, r.set, r.nameSet = get, set, nameSet
+local function Bind(r, get, set, nameGet, nameSet, modes)
+	r.get, r.set, r.nameSet, r.modes = get, set, nameSet, modes
 	if nameGet then
 		r.name:Hide(); r.nameBox:Show()
 		if not r.nameBox.optixFocus then r.nameBox:SetText(nameGet() or "") end
@@ -326,10 +338,16 @@ function SH:Draw(p)
 	for _, e in ipairs(ns.Catalog.mine or {}) do
 		i = i + 1
 		local r = MenuRow(i)
-		shop.items[e.code] = shop.items[e.code] or { on = false, price = 0, first = false }
+		local modes = ns.Catalog:PayModes(e.code)
+		shop.items[e.code] = shop.items[e.code] or { on = false, price = 0 }
 		local it = shop.items[e.code]
+		-- (older saves kept a yes/no "first"; and a way of paying this service doesn't allow is reset)
+		if it.pay == nil then it.pay = it.first and "first" or modes[1] end
+		local okMode = false
+		for _, m in ipairs(modes) do if m == it.pay then okMode = true end end
+		if not okMode then it.pay = modes[1] end
 		r.name:SetText(e.info.name)
-		Bind(r, function(k) return it[k] end, function(k, v) it[k] = v end)
+		Bind(r, function(k) return it[k] end, function(k, v) it[k] = v end, nil, nil, modes)
 		r:ClearAllPoints(); r:SetPoint("TOPLEFT", 0, -y); r:Show()
 		y = y + 32
 	end
@@ -341,10 +359,11 @@ function SH:Draw(p)
 	for c = 1, 3 do
 		i = i + 1
 		local r = MenuRow(i)
-		shop.custom[c] = shop.custom[c] or { on = false, price = 0, first = false, name = "" }
+		shop.custom[c] = shop.custom[c] or { on = false, price = 0, name = "" }
 		local cu = shop.custom[c]
+		if cu.pay == nil then cu.pay = cu.first and "first" or "trade" end
 		Bind(r, function(k) return cu[k] end, function(k, v) cu[k] = v end,
-			function() return cu.name end, function(v) cu.name = (v or ""):gsub("[|;=~]", "") end)
+			function() return cu.name end, function(v) cu.name = (v or ""):gsub("[|;=~]", "") end, { "trade", "first", "after" })
 		r:ClearAllPoints(); r:SetPoint("TOPLEFT", 0, -y); r:Show()
 		y = y + 32
 	end
@@ -415,7 +434,7 @@ function SH:Draw(p)
 		local offer = Offered(q.code)
 		r.who:SetText(qi .. ".  " .. ns.Short(q.buyer))
 		r.what:SetText(info.name .. (q.qty > 1 and (" ×" .. q.qty) or "") .. (offer and ("  ·  " .. ns.Money(offer.price * q.qty)) or "")
-			.. (q.paid and "  |cff8fd08fpaid|r" or (offer and offer.first and "  |cffffb070pay first|r" or ""))
+			.. (q.paid and "  |cff8fd08fpaid|r" or (offer and ("  " .. ns.PayTag(offer.pay)) or ""))
 			.. (q.status == "invited" and "  ·  invited" or ""))
 		r.inv:SetScript("OnClick", function() SH:Invite(q) end)
 		r.done:SetScript("OnClick", function() SH:Done(q) end)
