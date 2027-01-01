@@ -72,7 +72,7 @@ local function SlotInfo(bag, slot)
 		local ok, i = pcall(CC.GetContainerItemInfo, bag, slot)
 		if not ok or type(i) ~= "table" then return nil end
 		return { icon = i.iconFileID, count = i.stackCount or 1, locked = i.isLocked, quality = i.quality,
-			link = i.hyperlink, id = i.itemID }
+			link = i.hyperlink, id = i.itemID, bound = i.isBound }
 	elseif GetContainerItemInfo then
 		local icon, count, locked, quality, _, _, link, _, _, id = GetContainerItemInfo(bag, slot)
 		if not icon then return nil end
@@ -439,6 +439,15 @@ local function Window(kind)
 	win.free:SetPoint("LEFT", win.bagRow, "RIGHT", 10, 0)
 	win.money = K:Text(win, "med", 12, C.text)
 	win.money:SetPoint("BOTTOMRIGHT", -PAD, 16)
+	-- what everything in the window would sell for on the auction house (hover for the details)
+	win.worth = CreateFrame("Button", nil, win)
+	win.worth:SetHeight(20)
+	win.worth.text = K:Text(win.worth, "med", 12, C.muted)
+	win.worth.text:SetPoint("RIGHT")
+	if kind == "bags" then win.worth:SetPoint("RIGHT", win.money, "LEFT", -16, 0)
+	else win.worth:SetPoint("BOTTOMRIGHT", -PAD, 12) end
+	win.worth:SetScript("OnEnter", function(s) B.WorthTip(s, win) end)
+	win.worth:SetScript("OnLeave", function() GameTooltip:Hide() end)
 	win:HookScript("OnShow", function(s) Place(s, kind); B.Refresh() end)
 	win:HookScript("OnHide", function()
 		if kind == "bags" then
@@ -689,6 +698,80 @@ function B.Live(win)
 	return true
 end
 
+---------------------------------------------------------------------------
+-- What it's worth: auction prices from Auctionator's last scan (per item), and vendor prices
+---------------------------------------------------------------------------
+local function AHPrice(link)
+	local api = Auctionator and Auctionator.API and Auctionator.API.v1
+	if not (api and link) then return nil end
+	local p
+	if api.GetAuctionPriceByItemLink then
+		local ok, v = pcall(api.GetAuctionPriceByItemLink, "Optix", link)
+		if ok then p = v end
+	end
+	if not p and api.GetAuctionPriceByItemID then
+		local id = tonumber(link:match("item:(%d+)"))
+		if id then
+			local ok, v = pcall(api.GetAuctionPriceByItemID, "Optix", id)
+			if ok then p = v end
+		end
+	end
+	return (type(p) == "number" and p > 0) and p or nil
+end
+B.AHPrice = AHPrice
+local function ItemFacts(link)
+	local f = (C_Item and C_Item.GetItemInfo) or GetItemInfo
+	if not (f and link) then return nil end
+	local ok, name, _, _, _, _, _, _, maxStack, _, _, sell = pcall(f, link)
+	if not ok then return nil end
+	return name, maxStack, sell
+end
+B.ItemFacts = ItemFacts
+-- a short gold amount: 1,234g, or 12g 34s, or 56s under a gold
+local function Short(c)
+	c = floor((c or 0) + 0.5)
+	local g, sv = floor(c / 10000), floor(c / 100) % 100
+	if g >= 100 then
+		local t = tostring(g):reverse():gsub("(%d%d%d)", "%1,"):reverse():gsub("^,", "")
+		return t .. "|cffffd700g|r"
+	elseif g >= 1 then return g .. "|cffffd700g|r " .. sv .. "|cffc7c7cfs|r"
+	else return sv .. "|cffc7c7cfs|r " .. (c % 100) .. "|cffeda55fc|r" end
+end
+B.Short = Short
+
+-- the worth of a window's items: auction and vendor totals, the most valuable stacks, and how many
+-- items have no auction price. Soulbound items count only toward the vendor total.
+function B.Worth(items)
+	local ah, vendor, unpriced, bound = 0, 0, 0, 0
+	local stacks = {}
+	for _, e in ipairs(items) do
+		local link = e.link or (e.info and e.info.link)
+		if link then
+			local n = (e.info and e.info.count) or e.count or 1
+			local name, _, sell = ItemFacts(link)
+			if type(sell) == "number" then vendor = vendor + sell * n end
+			if e.info and e.info.bound then
+				bound = bound + 1
+			else
+				local p = AHPrice(link)
+				if p then
+					ah = ah + p * n
+					local key = name or link
+					local st = stacks[key]
+					if not st then st = { name = name or link, n = 0, v = 0, q = e.quality }; stacks[key] = st end
+					st.n, st.v = st.n + n, st.v + p * n
+				else
+					unpriced = unpriced + 1
+				end
+			end
+		end
+	end
+	local top = {}
+	for _, st in pairs(stacks) do top[#top + 1] = st end
+	table.sort(top, function(a, b) return a.v > b.v end)
+	return { ah = ah, vendor = vendor, unpriced = unpriced, bound = bound, top = top }
+end
+
 -- the slots a window shows: { bag, slot, link, count, quality, icon, sec, name }
 local function Gather(win)
 	local out, total, free = {}, 0, 0
@@ -864,6 +947,18 @@ function B.Layout(win)
 	local coin = (C_CurrencyInfo and C_CurrencyInfo.GetCoinTextureString and C_CurrencyInfo.GetCoinTextureString(money))
 		or (GetCoinTextureString and GetCoinTextureString(money)) or tostring(money)
 	win.money:SetText(win.kind == "bags" and coin or "")
+	-- worth
+	win.worthData = B.Worth(items)
+	local wd = win.worthData
+	if wd.ah > 0 then
+		win.worth.text:SetText("|cff8fa3c7AH|r  " .. Short(wd.ah))
+	elseif wd.vendor > 0 then
+		win.worth.text:SetText("|cff8fa3c7Vendor|r  " .. Short(wd.vendor))
+	else
+		win.worth.text:SetText("")
+	end
+	win.worth:SetWidth(max(20, win.worth.text:GetStringWidth() + 2))
+	win.worth:SetShown(win.worth.text:GetText() ~= "")
 	win.free:SetText(free .. " free of " .. total)
 	B.BagRow(win)
 	-- title and tools
@@ -883,6 +978,68 @@ function B.Layout(win)
 end
 
 -- a bag's name (for its section): the bag item's own name
+function B.WorthTip(owner, win)
+	local wd = win.worthData
+	if not wd then return end
+	GameTooltip:SetOwner(owner, "ANCHOR_TOP")
+	GameTooltip:SetText(win.kind == "bank" and "What your bank is worth" or "What your bags are worth", 1, 1, 1)
+	local hasAH = Auctionator and Auctionator.API and Auctionator.API.v1
+	if hasAH then
+		GameTooltip:AddDoubleLine("On the auction house", Short(wd.ah), C.text[1], C.text[2], C.text[3], 1, 1, 1)
+	end
+	GameTooltip:AddDoubleLine("Sold to a vendor", Short(wd.vendor), C.text[1], C.text[2], C.text[3], 1, 1, 1)
+	if hasAH and #wd.top > 0 then
+		GameTooltip:AddLine(" ")
+		GameTooltip:AddLine("Most valuable", C.muted[1], C.muted[2], C.muted[3])
+		for k = 1, math.min(8, #wd.top) do
+			local st = wd.top[k]
+			local r, g, b = Quality(st.q)
+			GameTooltip:AddDoubleLine((st.n > 1 and (st.n .. " × ") or "") .. st.name, Short(st.v), r, g, b, 1, 1, 1)
+		end
+	end
+	GameTooltip:AddLine(" ")
+	if not hasAH then
+		GameTooltip:AddLine("Install Auctionator and scan the auction house to see auction prices.", C.muted[1], C.muted[2], C.muted[3], true)
+	else
+		GameTooltip:AddLine("Auction prices from your last Auctionator scan.", C.muted[1], C.muted[2], C.muted[3], true)
+		if wd.unpriced > 0 then
+			GameTooltip:AddLine(wd.unpriced .. (wd.unpriced == 1 and " item has" or " items have") .. " no auction price.", C.muted[1], C.muted[2], C.muted[3], true)
+		end
+		if wd.bound > 0 then
+			GameTooltip:AddLine("Soulbound items count only toward the vendor price.", C.muted[1], C.muted[2], C.muted[3], true)
+		end
+	end
+	GameTooltip:Show()
+end
+
+-- an item's tooltip in Optix Bags also says what its stack, and a full stack, sell for
+local function StackLines(tt)
+	local okO, owner = pcall(tt.GetOwner, tt)
+	local e = okO and owner and owner.optixEntry
+	if not e then return end
+	local link = e.link or (e.info and e.info.link)
+	if not link then return end
+	if e.info and e.info.bound then return end
+	local p = AHPrice(link)
+	if not p then return end
+	local n = (e.info and e.info.count) or e.count or 1
+	local _, maxStack = ItemFacts(link)
+	if n > 1 then
+		tt:AddDoubleLine("This stack (" .. n .. ")", Short(p * n), C.muted[1], C.muted[2], C.muted[3], 1, 1, 1)
+	end
+	if type(maxStack) == "number" and maxStack > 1 and maxStack ~= n then
+		tt:AddDoubleLine("A full stack (" .. maxStack .. ")", Short(p * maxStack), C.muted[1], C.muted[2], C.muted[3], 1, 1, 1)
+	end
+	if n > 1 or (type(maxStack) == "number" and maxStack > 1) then tt:Show() end
+end
+if TooltipDataProcessor and TooltipDataProcessor.AddTooltipPostCall and Enum and Enum.TooltipDataType then
+	TooltipDataProcessor.AddTooltipPostCall(Enum.TooltipDataType.Item, function(tt)
+		if tt == GameTooltip then pcall(StackLines, tt) end
+	end)
+elseif GameTooltip.HookScript then
+	GameTooltip:HookScript("OnTooltipSetItem", function(tt) pcall(StackLines, tt) end)
+end
+
 function B.BagName(win, bag)
 	if KEYRING and bag == KEYRING then return "Keyring" end
 	if B.Live(win) then
