@@ -15,6 +15,9 @@ local function BuildMain()
 	p:Header("Selling")
 	p:Add(K:Button(F, "Open my shop", function() ns.Board:Show("shop") end))
 	p:Add(K:Switch(F, "Sound when someone books me", DB("sound")))
+	p:Add(K:Choice(F, "Advertise when I open", function() return ns.db.promo end, function(v) ns.db.promo = v end,
+		{ { value = "auto", text = "Services channel" }, { value = "say", text = "Say" }, { value = "yell", text = "Yell" }, { value = "off", text = "Don't" } },
+		nil, "Opening your shop posts one line listing your best services and where you are, and that buyers can book with Optix Marketplace. Services channel falls back to Trade, then General, then /say. At most once every 10 minutes; the Advertise button in your shop posts it any time."))
 	p:Add(K:Switch(F, "Invite buyers as they book", DB("autoInvite"), nil, "Sends the party invite as soon as someone books you, when your group has room. Off: you invite from your line."))
 	p:Add(K:Switch(F, "Whisper buyers when they book", DB("autoWhisper"), nil, "A short whisper confirming what they booked, the price, how to pay, and their place in line."))
 	p:Note("Set your own price for each service you can sell (Optix Marketplace reads them from your spellbook), choose how each is paid (in the trade, first, or after), and add up to three services of your own, like enchants. Open the shop and bookings land in your line with a sound. Warlocks can also ask for helpers to click the summoning portal, and set what each helper gets. Money you receive by trade is logged, with a running total for today.")

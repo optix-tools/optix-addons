@@ -2,7 +2,7 @@
 ## Title: |cff5cabffOptix|r Marketplace
 ## Notes: A marketplace for player services in WoW Forever: warlock summons, mage portals, food and water, healthstones, lockboxes, and your own services. Sellers set their own price menu; buyers find them on a live board and book with a click. /omarket
 ## Author: Alex Levy
-## Version: 0.1.0
+## Version: 0.1.1
 ## IconTexture: Interface\AddOns\OptixMarketplace\Media\Icon
 ## SavedVariables: OptixMarketplaceDB
 ## Category: Trade

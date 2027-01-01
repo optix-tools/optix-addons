@@ -1,5 +1,10 @@
 # Optix Marketplace changelog
 
+## [0.1.1] - 2027-01-01
+
+### Added
+- **Advertise your shop in public chat.** Opening your shop posts one line in the Services channel (or Trade, General, or /say when you're not in it): where you are, your best services and prices, and that buyers can book in one click with Optix Marketplace. So players without the addon hear about you, and about the addon. At most once every 10 minutes; the new **Advertise** button in your shop posts it any time (once a minute at most), and hovering it shows the exact line. Choose Services channel, Say, Yell, or Don't in `/optix market`.
+
 ## [0.1.0] - 2027-01-01
 
 ### Added

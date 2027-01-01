@@ -111,6 +111,66 @@ function SH:TakeHelper(h)
 	self:Redraw()
 end
 
+-- ---------------------------------------------------------------- the public ad
+-- One line in a public channel so players without the addon hear about the shop and the
+-- addon. The game only lets addons post in public chat from a click or a typed command, so
+-- it goes out when you open the shop (or press Advertise), never on a timer.
+local PROMO_GAP, PROMO_MANUAL_GAP = 600, 60
+local function PublicChannel()
+	for _, name in ipairs({ "Services", "Trade", "General" }) do
+		local id = GetChannelName and GetChannelName(name)
+		if id and id > 0 then return id, name end
+		for i = 1, 20 do
+			local cid, cname = GetChannelName(i)
+			if cid and cid > 0 and cname and cname:match("^" .. name) then return cid, cname end
+		end
+	end
+end
+function SH:AdText()
+	local parts = {}
+	for _, e in ipairs(ns.Catalog.mine or {}) do
+		local it = ns.db.shop.items[e.code]
+		if it and it.on and (it.price or 0) > 0 and #parts < 4 then
+			parts[#parts + 1] = e.info.name .. " " .. ns.MoneyPlain(it.price)
+		end
+	end
+	for _, c in ipairs(ns.db.shop.custom) do
+		if c.on and (c.price or 0) > 0 and c.name and c.name ~= "" and #parts < 5 then parts[#parts + 1] = c.name .. " " .. ns.MoneyPlain(c.price) end
+	end
+	local crafts = {}
+	for _, c in ipairs(ns.db.shop.crafts or {}) do
+		local r = ns.db.recipes and ns.db.recipes[c.id]
+		if r and ((c.mine or 0) > 0 or (c.yours or 0) > 0) and #crafts < 3 then crafts[#crafts + 1] = r.name end
+	end
+	if #crafts > 0 then parts[#parts + 1] = "crafting " .. table.concat(crafts, ", ") .. ((#(ns.db.shop.crafts) > 3) and " and more" or "") end
+	if #parts == 0 then return end
+	local z = ns.Zone()
+	local text = "Open for business in " .. z .. ": " .. table.concat(parts, ", ") .. ". Whisper me, or book in one click with Optix Marketplace (free on CurseForge)."
+	if #text > 250 then text = text:sub(1, 247) .. "..." end
+	return text
+end
+function SH:Advertise(manual)
+	local where = ns.db.promo or "auto"
+	if where == "off" and not manual then return end
+	local now = time()
+	local gap = manual and PROMO_MANUAL_GAP or PROMO_GAP
+	if now - (ns.db.lastPromo or 0) < gap then
+		if manual then ns.Print("You advertised less than a minute ago.") end
+		return
+	end
+	local text = self:AdText()
+	if not text then return end
+	local send = (C_ChatInfo and C_ChatInfo.SendChatMessage) or SendChatMessage
+	local ok
+	if where == "say" or where == "yell" then
+		ok = pcall(send, text, where:upper())
+	else
+		local id = PublicChannel()
+		if id then ok = pcall(send, text, "CHANNEL", nil, id) else ok = pcall(send, text, "SAY") end
+	end
+	if ok then ns.db.lastPromo = now end
+end
+
 function SH:SetOpen(on)
 	ns.db.shop.open = on and true or false
 	if on then
@@ -125,6 +185,7 @@ function SH:SetOpen(on)
 		else
 			ns.Comm:Announce()
 			ns.Print("Your shop is open.")
+			self:Advertise()
 		end
 	else
 		ns.Comm:Closed()
@@ -232,10 +293,21 @@ local function Build(p)
 	-- top: open / close, where, today's earnings
 	p.open = K:Button(p, "Open shop", function() SH:SetOpen(not ns.db.shop.open) end, 130, true)
 	p.open:SetPoint("TOPLEFT", 0, 0)
+	p.ad = K:Button(p, "Advertise", function() SH:Advertise(true) end, 96)
+	p.ad:SetPoint("LEFT", p.open, "RIGHT", 8, 0)
+	p.ad:HookScript("OnEnter", function(b)
+		GameTooltip:SetOwner(b, "ANCHOR_BOTTOM")
+		GameTooltip:AddLine("Advertise", 1, 1, 1)
+		GameTooltip:AddLine(SH:AdText() or "Set a price first.", 0.8, 0.8, 0.8, true)
+		GameTooltip:AddLine("Posts this in the Services channel (or Trade, General, or /say), once a minute at most. Opening your shop posts it too; change where in /optix market.", 0.6, 0.6, 0.6, true)
+		GameTooltip:Show()
+	end)
+	p.ad:HookScript("OnLeave", function() GameTooltip:Hide() end)
 	p.status = K:Text(p, "body", 12, C.muted)
-	p.status:SetPoint("LEFT", p.open, "RIGHT", 12, 8)
+	p.status:SetPoint("LEFT", p.ad, "RIGHT", 12, 8)
 	p.earn = K:Text(p, "body", 12, C.muted)
-	p.earn:SetPoint("LEFT", p.open, "RIGHT", 12, -9)
+	p.earn:SetPoint("LEFT", p.ad, "RIGHT", 12, -9)
+	for _, t in ipairs({ p.status, p.earn }) do t:SetWidth(205); t:SetJustifyH("LEFT"); t:SetWordWrap(false) end
 	-- left: the price menu
 	p.menuHead = K:Text(p, "head", 12, C.muted)
 	p.menuHead:SetPoint("TOPLEFT", 0, -48)
@@ -354,6 +426,7 @@ function SH:Draw(p)
 	ns.Catalog:Scan()
 	-- top
 	page.open.text:SetText(shop.open and "Close shop" or "Open shop")
+	page.ad:SetShown(shop.open and true or false)
 	local z, sub = ns.Zone()
 	page.status:SetText(shop.open and ("|cff8fd08fOpen|r in " .. z .. ((sub ~= "") and (" · " .. sub) or "")) or "Closed. Set your prices, then open.")
 	page.earn:SetText("Today: " .. ns.Money(SH:Today()))
