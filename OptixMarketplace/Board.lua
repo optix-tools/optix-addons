@@ -284,6 +284,9 @@ end
 
 function BD:Show(tab)
 	win = win or Create()
+	-- opened from the Optix settings window: close it so the board isn't hidden behind it
+	local kw = (K and K.win) or _G.OptixKitWindow
+	if kw and kw:IsShown() then kw:Hide() end
 	self.tab = tab or self.tab or ((ns.class == "MAGE" and "portal") or "summon")
 	for k, c in pairs(win.tabs) do c:SetOn(k == self.tab) end
 	win.scroll = 0
