@@ -1017,6 +1017,7 @@ end
 local function StackLines(tt)
 	local okO, owner = pcall(tt.GetOwner, tt)
 	local e = okO and owner and owner.optixEntry
+	if not e and okO and owner and B.GuildSlotEntry then e = B.GuildSlotEntry(owner) end
 	if not e then return end
 	local link = e.link or (e.info and e.info.link)
 	if not link then return end
@@ -1436,6 +1437,118 @@ function B.Apply()
 	B.size = B.db.slot
 	for _, b in pairs(buttons) do b:SetSize(B.size, B.size) end
 	B.Refresh()
+end
+
+---------------------------------------------------------------------------
+-- The guild bank: what the open tab is worth (and every tab you've opened this visit), and stack
+-- prices on its item tooltips, the same as Optix Bags
+---------------------------------------------------------------------------
+local GB_SLOTS = 98
+local gbSeen = {}         -- [tab] = worth, for tabs opened this visit
+local function GuildOpen() return GuildBankFrame and GuildBankFrame:IsShown() end
+local function GuildTab()
+	return GetCurrentGuildBankTab and GetCurrentGuildBankTab() or 1
+end
+-- a guild bank slot button's item, in the shape B.Worth and the tooltip lines expect
+function B.GuildSlotEntry(owner)
+	if not GuildOpen() then return nil end
+	local col = owner.GetParent and owner:GetParent()
+	if not (col and col.GetParent and col:GetParent() == GuildBankFrame) then return nil end
+	local slot = owner.GetID and owner:GetID()
+	if not slot or slot < 1 then return nil end
+	local tab = GuildTab()
+	local link = GetGuildBankItemLink and GetGuildBankItemLink(tab, slot)
+	if not link then return nil end
+	local _, n = GetGuildBankItemInfo(tab, slot)
+	return { link = link, count = n or 1 }
+end
+local function GuildItems(tab)
+	local out, any = {}, false
+	for i = 1, GB_SLOTS do
+		local link = GetGuildBankItemLink and GetGuildBankItemLink(tab, i)
+		if link then
+			any = true
+			local _, n, _, _, q = GetGuildBankItemInfo(tab, i)
+			out[#out + 1] = { link = link, count = n or 1, quality = q }
+		end
+	end
+	return out, any
+end
+local gb
+local function GuildWidget()
+	if gb or not GuildBankFrame then return gb end
+	gb = CreateFrame("Button", nil, GuildBankFrame)
+	gb:SetHeight(18)
+	gb:SetPoint("BOTTOM", GuildBankFrame, "BOTTOM", 0, 6)
+	gb:SetFrameLevel(GuildBankFrame:GetFrameLevel() + 20)
+	gb.text = K:Text(gb, "med", 12, C.muted)
+	gb.text:SetPoint("CENTER")
+	gb:SetScript("OnEnter", function(s)
+		local cur = gbSeen[GuildTab()]
+		if not cur then return end
+		GameTooltip:SetOwner(s, "ANCHOR_TOP")
+		GameTooltip:SetText("What the guild bank is worth", 1, 1, 1)
+		GameTooltip:AddDoubleLine("This tab on the auction house", Short(cur.ah), C.text[1], C.text[2], C.text[3], 1, 1, 1)
+		GameTooltip:AddDoubleLine("This tab sold to a vendor", Short(cur.vendor), C.text[1], C.text[2], C.text[3], 1, 1, 1)
+		local tabs, total, n = {}, 0, 0
+		for t, w in pairs(gbSeen) do tabs[#tabs + 1] = t; total = total + w.ah; n = n + 1 end
+		if n > 1 then
+			table.sort(tabs)
+			GameTooltip:AddLine(" ")
+			for _, t in ipairs(tabs) do
+				local nm = GetGuildBankTabInfo and GetGuildBankTabInfo(t) or ("Tab " .. t)
+				GameTooltip:AddDoubleLine(nm, Short(gbSeen[t].ah), C.muted[1], C.muted[2], C.muted[3], 1, 1, 1)
+			end
+			GameTooltip:AddDoubleLine("Tabs opened this visit", Short(total), C.text[1], C.text[2], C.text[3], 1, 1, 1)
+		end
+		if #cur.top > 0 then
+			GameTooltip:AddLine(" ")
+			GameTooltip:AddLine("Most valuable on this tab", C.muted[1], C.muted[2], C.muted[3])
+			for k = 1, math.min(8, #cur.top) do
+				local st = cur.top[k]
+				local r, g, b = Quality(st.q)
+				GameTooltip:AddDoubleLine((st.n > 1 and (st.n .. " × ") or "") .. st.name, Short(st.v), r, g, b, 1, 1, 1)
+			end
+		end
+		GameTooltip:AddLine(" ")
+		GameTooltip:AddLine("Auction prices from your last Auctionator scan. Open a tab to count it in the total.", C.muted[1], C.muted[2], C.muted[3], true)
+		if cur.unpriced > 0 then
+			GameTooltip:AddLine(cur.unpriced .. (cur.unpriced == 1 and " item has" or " items have") .. " no auction price.", C.muted[1], C.muted[2], C.muted[3], true)
+		end
+		GameTooltip:Show()
+	end)
+	gb:SetScript("OnLeave", function() GameTooltip:Hide() end)
+	return gb
+end
+function B.GuildUpdate()
+	if not GuildOpen() then return end
+	local w = GuildWidget()
+	if not w then return end
+	if GuildBankFrame.mode and GuildBankFrame.mode ~= "bank" then w:Hide() return end
+	local tab = GuildTab()
+	local items, any = GuildItems(tab)
+	if any then gbSeen[tab] = B.Worth(items) end
+	local cur = gbSeen[tab]
+	if not cur then w:Hide() return end
+	local label = (Auctionator and Auctionator.API and Auctionator.API.v1) and "This tab  |cff8fa3c7AH|r  " .. Short(cur.ah)
+		or "This tab  |cff8fa3c7Vendor|r  " .. Short(cur.vendor)
+	w.text:SetText(label)
+	w:SetWidth(w.text:GetStringWidth() + 4)
+	w:Show()
+end
+local gev = CreateFrame("Frame")
+for _, e in ipairs({ "GUILDBANKBAGSLOTS_CHANGED", "GUILDBANKFRAME_OPENED", "GUILDBANKFRAME_CLOSED",
+	"PLAYER_INTERACTION_MANAGER_FRAME_SHOW", "PLAYER_INTERACTION_MANAGER_FRAME_HIDE" }) do
+	pcall(gev.RegisterEvent, gev, e)
+end
+gev:SetScript("OnEvent", function(_, event)
+	if event == "GUILDBANKFRAME_CLOSED" then wipe(gbSeen) return end
+	-- (the guild bank fills its slots a moment after it opens or changes tab)
+	C_Timer.After(0.3, function() pcall(B.GuildUpdate) end)
+end)
+-- switching to a tab the game already has doesn't always say GUILDBANKBAGSLOTS_CHANGED
+if SetCurrentGuildBankTab then
+	hooksecurefunc("SetCurrentGuildBankTab", function() C_Timer.After(0.3, function() pcall(B.GuildUpdate) end) end)
 end
 
 local ev = CreateFrame("Frame")

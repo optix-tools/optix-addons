@@ -2,6 +2,7 @@
 
 ### Added
 - **What your bags and bank are worth.** The bottom of each Optix Bags window shows what everything in it would sell for on the auction house, using the prices from your last Auctionator scan. Hover it for the vendor total too, your most valuable stacks, and how many items have no auction price. Soulbound items count only toward the vendor total. Without Auctionator it shows the vendor total.
+- **The guild bank too:** the bottom of the guild bank shows what the open tab is worth on the auction house. Hover it for the vendor price, the most valuable stacks, and a total for every tab you've opened this visit. Its item tooltips get the same stack prices.
 - **Stack prices on item tooltips** in Optix Bags: what the stack you're hovering sells for, and what a full stack would, from your Auctionator prices.
 
 ## [3.2.5] - 2026-12-31
