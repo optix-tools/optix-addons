@@ -134,7 +134,7 @@ local function ChannelConv(num, full)
 		full = n
 	end
 	local base = BaseChannel(full)
-	if not base then return W.Conv("system") end
+	if not base or W.HIDDEN_CHANNELS and W.HIDDEN_CHANNELS[base:lower()] then return W.Conv("system") end
 	local c = W.Conv("ch:" .. base:lower(), { label = CH.Msg.NiceChannel(base), send = "CHANNEL", channel = num, fullName = full, isChannel = true })
 	c.desc = full
 	return c
@@ -1243,6 +1243,9 @@ local function AddGroups(f)
 	end
 end
 
+-- channels other addons use for their own messages (Optix Travel's); never shown
+local HIDDEN = { optixtravel = true }
+W.HIDDEN_CHANNELS = HIDDEN
 local function Channels()
 	if not GetChannelList then return end
 	local t = { GetChannelList() }
@@ -1250,7 +1253,7 @@ local function Channels()
 	local i = 1
 	while i <= #t do
 		local num, name = t[i], t[i + 1]
-		if type(num) == "number" and type(name) == "string" and not Secret(name) then
+		if type(num) == "number" and type(name) == "string" and not Secret(name) and not HIDDEN[name:lower()] then
 			local _, full = GetChannelName(num)
 			local c = ChannelConv(num, type(full) == "string" and full or name)
 			c.joined = true
