@@ -32,7 +32,10 @@ local function LearnClassic()
 					local rid = ItemID(GetTradeSkillReagentItemLink and GetTradeSkillReagentItemLink(i, r))
 					reagents[#reagents + 1] = { id = rid, count = count or 1, name = rname }
 				end
-				ns.db.recipes[id] = { name = name, prof = prof, reagents = reagents }
+				-- the pattern itself, as a link ("enchant:<spell>" shows what it takes)
+				local rl = GetTradeSkillRecipeLink and GetTradeSkillRecipeLink(i)
+				local spell = rl and tonumber(rl:match("enchant:(%d+)"))
+				ns.db.recipes[id] = { name = name, prof = prof, reagents = reagents, spell = spell }
 				n = n + 1
 			end
 		end
@@ -64,7 +67,7 @@ local function LearnModern()
 						reagents[#reagents + 1] = { id = r.itemID, count = slot.quantityRequired or 1 }
 					end
 				end
-				ns.db.recipes[out] = { name = info.name, prof = prof, reagents = reagents }
+				ns.db.recipes[out] = { name = info.name, prof = prof, reagents = reagents, spell = rid }
 				n = n + 1
 			end
 		end
@@ -150,15 +153,17 @@ function CR:Announce()
 	local parts = {}
 	for _, c in ipairs(list) do
 		if (c.mine or 0) > 0 or (c.yours or 0) > 0 then
+			local rec = ns.db.recipes[c.id]
 			parts[#parts + 1] = c.id .. "=" .. (c.mine or 0) .. "." .. (c.yours or 0) .. "." .. (ns.Catalog.PAY_CODE[c.pay or "trade"] or 2)
+				.. "." .. (rec and rec.spell or 0)
 		end
 	end
 	if #parts == 0 then ns.Comm.Broadcast("CR", 1, 0, "") return end
-	-- about 8 crafts fit in one message
+	-- about 7 crafts fit in one message
 	local chunk, part = {}, 0
 	for i, p in ipairs(parts) do
 		chunk[#chunk + 1] = p
-		if #chunk == 8 or i == #parts then
+		if #chunk == 7 or i == #parts then
 			part = part + 1
 			ns.Comm.Broadcast("CR", 1, part, table.concat(chunk, ";"))
 			chunk = {}
@@ -173,9 +178,11 @@ function CR:Heard(sender, f)
 	if part <= 1 then l.crafts = {} end
 	l.crafts = l.crafts or {}
 	for p in (f[4] or ""):gmatch("[^;]+") do
-		local id, mine, yours, pay = p:match("^(%d+)=(%d+)%.(%d+)%.(%d)$")
+		local id, mine, yours, pay, spell = p:match("^(%d+)=(%d+)%.(%d+)%.(%d)%.?(%d*)$")
 		if id then
-			l.crafts[#l.crafts + 1] = { id = tonumber(id), mine = tonumber(mine), yours = tonumber(yours), pay = ns.Catalog.PAY_FROM[pay] or "trade" }
+			spell = tonumber(spell)
+			l.crafts[#l.crafts + 1] = { id = tonumber(id), mine = tonumber(mine), yours = tonumber(yours), pay = ns.Catalog.PAY_FROM[pay] or "trade",
+				spell = (spell and spell > 0) and spell or nil }
 		end
 	end
 end
@@ -210,18 +217,40 @@ function CR:Answered(id, list)
 	if ns.Board then ns.Board:Dirty() end
 end
 
+-- the pattern as a link: its tooltip shows the recipe and everything it takes
+function CR:PatternLink(c)
+	local spell = c.spell or (ns.db.recipes[c.id] and ns.db.recipes[c.id].spell)
+	if not spell then return nil end
+	return "|cffffd000|Henchant:" .. spell .. "|h[" .. (self:ItemName(c.id)) .. " pattern]|h|r", "enchant:" .. spell
+end
+function CR:PatternTip(owner, seller, c)
+	local link, ref = self:PatternLink(c)
+	GameTooltip:SetOwner(owner, "ANCHOR_RIGHT")
+	if ref and pcall(GameTooltip.SetHyperlink, GameTooltip, ref) then
+		GameTooltip:AddLine(" ")
+		GameTooltip:AddLine("Shift-click to link the pattern in chat.", C.dim[1], C.dim[2], C.dim[3])
+		GameTooltip:Show()
+	else
+		self:Tip(owner, seller, c)
+	end
+end
+function CR:LinkInChat(c)
+	local link = self:PatternLink(c)
+	if link and ChatEdit_InsertLink then ChatEdit_InsertLink(link) end
+end
+
 -- the board's tooltip for a craft
 function CR:Tip(owner, seller, c)
 	GameTooltip:SetOwner(owner, "ANCHOR_RIGHT")
 	local _, link = self:ItemName(c.id)
 	if link then pcall(GameTooltip.SetHyperlink, GameTooltip, link) else GameTooltip:SetText(self:ItemName(c.id), 1, 1, 1) end
 	GameTooltip:AddLine(" ")
-	if (c.mine or 0) > 0 then GameTooltip:AddDoubleLine("Made with their materials", ns.Money(c.mine), 1, 1, 1, 1, 1, 1) end
-	if (c.yours or 0) > 0 then GameTooltip:AddDoubleLine("Made with your materials", ns.Money(c.yours), 1, 1, 1, 1, 1, 1) end
+	if (c.mine or 0) > 0 then GameTooltip:AddDoubleLine("My mats", ns.Money(c.mine), 1, 1, 1, 1, 1, 1) end
+	if (c.yours or 0) > 0 then GameTooltip:AddDoubleLine("Your mats", ns.Money(c.yours), 1, 1, 1, 1, 1, 1) end
 	local rg = self:Reagents(seller, c.id)
 	if rg and #rg > 0 then
 		GameTooltip:AddLine(" ")
-		GameTooltip:AddLine("It takes", C.muted[1], C.muted[2], C.muted[3])
+		GameTooltip:AddLine("Your mats means bringing", C.muted[1], C.muted[2], C.muted[3])
 		for _, r in ipairs(rg) do
 			local have = r.id and ((C_Item and C_Item.GetItemCount and C_Item.GetItemCount(r.id)) or (GetItemCount and GetItemCount(r.id))) or 0
 			local name = r.name or (r.id and self:ItemName(r.id)) or "?"
@@ -284,8 +313,9 @@ local function Row(i)
 	r:EnableMouse(true)
 	r:SetScript("OnEnter", function(s)
 		GameTooltip:SetOwner(s, "ANCHOR_RIGHT")
+		local _, ref = CR:PatternLink(s.c)
 		local _, link = CR:ItemName(s.c.id)
-		if link then pcall(GameTooltip.SetHyperlink, GameTooltip, link) end
+		if not (ref and pcall(GameTooltip.SetHyperlink, GameTooltip, ref)) and link then pcall(GameTooltip.SetHyperlink, GameTooltip, link) end
 		local rec = ns.db.recipes[s.c.id]
 		if rec then
 			GameTooltip:AddLine(" ")
@@ -382,7 +412,7 @@ function CR:Draw(p)
 		p.help:SetPoint("LEFT", p.add, "RIGHT", 12, 0)
 		p.help:SetPoint("RIGHT", 0, 0)
 		p.help:SetJustifyH("LEFT")
-		p.help:SetText("Leave a price empty to not offer it that way. Hover a craft for what it takes.")
+		p.help:SetText("Leave a price empty to not offer it that way. Buyers see your pattern, so they know what Your mats means.")
 		p.h1 = K:Text(p, "head", 11, C.muted); p.h1:SetPoint("TOPLEFT", 10, -48); p.h1:SetText("CRAFT")
 		p.h2 = K:Text(p, "head", 11, C.muted); p.h2:SetPoint("TOPLEFT", 206, -48); p.h2:SetText("MY MATS")
 		p.h3 = K:Text(p, "head", 11, C.muted); p.h3:SetPoint("TOPLEFT", 298, -48); p.h3:SetText("YOUR MATS")

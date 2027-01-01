@@ -33,12 +33,17 @@ local function Row(i)
 	r.where:SetWordWrap(false)
 	r.what = K:Text(r, "med", 12, C.body)
 	r.what:SetPoint("TOPRIGHT", r, "TOPRIGHT", -110, -6)
+	r.whatCraft = function(on) r.what:SetPoint("TOPRIGHT", r, "TOPRIGHT", on and -186 or -110, -6) end
 	r.what:SetPoint("LEFT", r.name, "RIGHT", 10, 0)
 	r.what:SetJustifyH("RIGHT")
 	r.what:SetWordWrap(false)
 	r.btn = K:Button(r, "Book", nil, 86, true)
 	r.btn:SetHeight(28)
 	r.btn:SetPoint("RIGHT", -10, 0)
+	-- a craft's pattern: hover for the recipe and what it takes, shift-click to link it in chat
+	r.pat = K:Chip(r, "Pattern", nil, ns.ACCENT, 70, 26)
+	r.pat:SetPoint("RIGHT", r.btn, "LEFT", -6, 0)
+	r.pat:Hide()
 	rows[i] = r
 	return r
 end
@@ -114,15 +119,15 @@ local function Lines(tab)
 			elseif tab == "craft" then
 				for _, c in ipairs(l.crafts or {}) do
 					local bits = {}
-					if (c.mine or 0) > 0 then bits[#bits + 1] = "their mats " .. ns.Money(c.mine) end
-					if (c.yours or 0) > 0 then bits[#bits + 1] = "your mats " .. ns.Money(c.yours) end
+					if (c.mine or 0) > 0 then bits[#bits + 1] = "My mats " .. ns.Money(c.mine) end
+					if (c.yours or 0) > 0 then bits[#bits + 1] = "Your mats " .. ns.Money(c.yours) end
 					out[#out + 1] = { l = l, near = near, price = math.min(c.mine > 0 and c.mine or 1e9, c.yours > 0 and c.yours or 1e9), where = where,
 						what = ns.Crafts:Colored(c.id) .. "  " .. table.concat(bits, " · ") .. "  " .. ns.PayTag(c.pay),
 						craft = c,
 						label = "Order", click = function(btn)
 							local items = {}
-							if (c.mine or 0) > 0 then items[#items + 1] = { value = "m", text = "Made with their materials   " .. ns.Money(c.mine) } end
-							if (c.yours or 0) > 0 then items[#items + 1] = { value = "y", text = "I'll bring the materials   " .. ns.Money(c.yours) } end
+							if (c.mine or 0) > 0 then items[#items + 1] = { value = "m", text = "My mats (the crafter's)   " .. ns.Money(c.mine) } end
+							if (c.yours or 0) > 0 then items[#items + 1] = { value = "y", text = "Your mats (you bring them)   " .. ns.Money(c.yours) } end
 							K:OpenPopup(btn, items, nil, function(v) ns.Comm:Book(seller, "K:" .. c.id .. ":" .. v, 1) end)
 						end }
 				end
@@ -363,6 +368,15 @@ function BD:Refresh()
 			r:EnableMouse(e.craft ~= nil)
 			r:SetScript("OnEnter", e.craft and function(s) ns.Crafts:Tip(s, e.l.name, e.craft) end or nil)
 			r:SetScript("OnLeave", e.craft and function() GameTooltip:Hide() end or nil)
+			r.whatCraft(e.craft ~= nil)
+			r.pat:SetShown(e.craft ~= nil)
+			if e.craft then
+				r.pat:SetScript("OnEnter", function(s) ns.Crafts:PatternTip(s, e.l.name, e.craft) end)
+				r.pat:SetScript("OnLeave", function() GameTooltip:Hide(); r.pat:SetOn(false) end)
+				r.pat:SetScript("OnClick", function()
+					if IsShiftKeyDown() then ns.Crafts:LinkInChat(e.craft) else ns.Crafts:PatternTip(r.pat, e.l.name, e.craft) end
+				end)
+			end
 			r.bg:SetVertexColor(1, 1, 1, e.near and 0.06 or 0.03)
 			r:Show()
 		else

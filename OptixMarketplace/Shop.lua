@@ -462,7 +462,7 @@ function SH:Draw(p)
 			.. (q.status == "invited" and "  ·  invited" or ""))
 		if info.yours and ns.Crafts then
 			local rec = ns.db.recipes[info.craft]
-			if rec then r.what:SetText(r.what:GetText() .. "  ·  they bring " .. ns.Crafts:ReagentText(rec.reagents)) end
+			if rec then r.what:SetText(r.what:GetText() .. "  ·  your mats: " .. ns.Crafts:ReagentText(rec.reagents)) end
 		end
 		r.inv:SetScript("OnClick", function() SH:Invite(q) end)
 		r.done:SetScript("OnClick", function() SH:Done(q) end)
