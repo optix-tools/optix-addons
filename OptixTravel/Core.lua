@@ -6,7 +6,7 @@ local ADDON, ns = ...
 _G.OptixTravel = ns
 local K = OptixKit
 ns.K = K
-ns.ACCENT = { 0.659, 0.502, 1.000 }   -- travel violet
+ns.ACCENT = K.C.blue            -- the Optix blue, like every other Optix window
 
 local DEFAULTS = {
 	shop = {
@@ -36,7 +36,7 @@ local function Fill(t, d)
 	return t
 end
 
-function ns.Print(...) print("|cffa880ffOptix Travel|r:", ...) end
+function ns.Print(...) print("|cff5cabffOptix Travel|r:", ...) end
 
 -- money: copper in, "5g 20s" out (and "50s", "75c")
 function ns.Money(c)

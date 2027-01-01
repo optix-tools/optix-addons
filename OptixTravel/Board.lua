@@ -171,7 +171,7 @@ local function Create()
 	end)
 	local pos = ns.db.boardPos
 	if pos then f:SetPoint(pos[1], UIParent, pos[2], pos[3], pos[4]) else f:SetPoint("CENTER", 0, 40) end
-	K:SkinPanel(f, { accent = ns.ACCENT, radius = 14 })
+	K:SkinPanel(f, { accent = ns.ACCENT, radius = 12 })
 	f.title = K:Text(f, "head", 18, C.text)
 	f.title:SetPoint("TOPLEFT", PAD + 4, -16)
 	f.title:SetText("Optix Travel")

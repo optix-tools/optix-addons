@@ -197,6 +197,13 @@ end
 ---------------------------------------------------------------------------
 local page, menuRows, lineRows, helperRows = nil, {}, {}, {}
 
+-- text boxes remember whether you're typing in them (so a redraw never wipes what you type)
+local function Track(e)
+	e:HookScript("OnEditFocusGained", function(s) s.optixFocus = true end)
+	e:HookScript("OnEditFocusLost", function(s) s.optixFocus = nil end)
+	return e
+end
+
 local function Build(p)
 	page = p
 	-- top: open / close, where, today's earnings
@@ -244,13 +251,13 @@ local function MenuRow(i)
 	r.name:SetPoint("LEFT", r.on, "RIGHT", 8, 0)
 	r.name:SetWidth(100)
 	r.name:SetWordWrap(false)
-	r.nameBox = K:Input(r, 104, "your service")
+	r.nameBox = Track(K:Input(r, 104, "your service"))
 	r.nameBox:SetHeight(24)
 	r.nameBox:SetPoint("LEFT", r.on, "RIGHT", 6, 0)
 	r.nameBox:SetMaxLetters(28)
 	r.nameBox:SetScript("OnEnterPressed", function(s) if r.nameSet then r.nameSet(s:GetText()) end; s:ClearFocus(); ns.Comm:Announce() end)
 	r.nameBox:HookScript("OnEditFocusLost", function(s) if r.nameSet then r.nameSet(s:GetText()); ns.Comm:Announce() end end)
-	r.price = K:Input(r, 86, "price")
+	r.price = Track(K:Input(r, 86, "price"))
 	r.price:SetHeight(24)
 	r.price:SetPoint("LEFT", r, "LEFT", 158, 0)
 	local function save()
@@ -269,7 +276,7 @@ local function MenuRow(i)
 		local on, first, v = r.get("on"), r.get("first"), r.get("price")
 		r.on.text:SetText(on and "On" or "Off"); r.on:SetOn(on)
 		r.pay.text:SetText(first and "Pay first" or "Pay after"); r.pay:SetOn(first)
-		if not r.price:HasFocus() then r.price:SetText((v and v > 0) and ns.MoneyPlain(v) or "") end
+		if not r.price.optixFocus then r.price:SetText((v and v > 0) and ns.MoneyPlain(v) or "") end
 	end
 	menuRows[i] = r
 	return r
@@ -279,7 +286,7 @@ local function Bind(r, get, set, nameGet, nameSet)
 	r.get, r.set, r.nameSet = get, set, nameSet
 	if nameGet then
 		r.name:Hide(); r.nameBox:Show()
-		if not r.nameBox:HasFocus() then r.nameBox:SetText(nameGet() or "") end
+		if not r.nameBox.optixFocus then r.nameBox:SetText(nameGet() or "") end
 	else
 		r.nameBox:Hide(); r.name:Show()
 	end
@@ -287,9 +294,9 @@ local function Bind(r, get, set, nameGet, nameSet)
 end
 
 local function PriceBox(parent, get, set)
-	local e = K:Input(parent, 86, "price")
+	local e = Track(K:Input(parent, 86, "price"))
 	e:SetHeight(24)
-	local function show() if e:HasFocus() then return end local v = get(); e:SetText((v and v > 0) and ns.MoneyPlain(v) or "") end
+	local function show() if e.optixFocus then return end local v = get(); e:SetText((v and v > 0) and ns.MoneyPlain(v) or "") end
 	local function save()
 		local v = ns.ParseMoney(e:GetText())
 		set(v or 0)
@@ -373,13 +380,13 @@ function SH:Draw(p)
 	end
 	-- a note buyers see
 	if not page.note then
-		page.note = K:Input(page.menu, 330, "A note for buyers (optional)")
+		page.note = Track(K:Input(page.menu, 330, "A note for buyers (optional)"))
 		page.note:SetHeight(26)
 		page.note:SetMaxLetters(60)
 		page.note:SetScript("OnEnterPressed", function(s) ns.db.shop.note = s:GetText(); s:ClearFocus(); ns.Comm:Announce() end)
 		page.note:HookScript("OnEditFocusLost", function(s) ns.db.shop.note = s:GetText() end)
 	end
-	if not page.note:HasFocus() then page.note:SetText(shop.note or "") end
+	if not page.note.optixFocus then page.note:SetText(shop.note or "") end
 	page.note:ClearAllPoints(); page.note:SetPoint("TOPLEFT", 0, -(y + 6))
 
 	-- the line
