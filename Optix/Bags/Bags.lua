@@ -444,7 +444,8 @@ local function Window(kind)
 	win.worth:SetHeight(20)
 	win.worth.text = K:Text(win.worth, "med", 12, C.muted)
 	win.worth.text:SetPoint("RIGHT")
-	if kind == "bags" then win.worth:SetPoint("RIGHT", win.money, "LEFT", -16, 0)
+	-- (in the bags window it sits over your gold: the bag row, free count, and gold fill the line)
+	if kind == "bags" then win.worth:SetPoint("BOTTOMRIGHT", win.money, "TOPRIGHT", 0, 2)
 	else win.worth:SetPoint("BOTTOMRIGHT", -PAD, 12) end
 	win.worth:SetScript("OnEnter", function(s) B.WorthTip(s, win) end)
 	win.worth:SetScript("OnLeave", function() GameTooltip:Hide() end)
@@ -940,7 +941,7 @@ function B.Layout(win)
 		end
 	end
 	win.content:SetHeight(max(10, y))
-	win:SetHeight(HEAD + max(10, y) + FOOT)
+	win:SetHeight(HEAD + max(10, y) + FOOT + (win.kind == "bags" and 16 or 0))
 	-- foot
 	local who = (B.viewing and B.db.chars and B.db.chars[B.viewing]) or nil
 	local money = (who and who.money) or GetMoney()
