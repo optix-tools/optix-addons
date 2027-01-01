@@ -221,12 +221,12 @@ local function Build(p)
 	p.menuHead:SetText("PRICE MENU")
 	p.menu = CreateFrame("Frame", nil, p)
 	p.menu:SetPoint("TOPLEFT", 0, -68)
-	p.menu:SetSize(350, 10)
+	p.menu:SetSize(362, 10)
 	-- right: the line
 	p.lineHead = K:Text(p, "head", 12, C.muted)
-	p.lineHead:SetPoint("TOPLEFT", 366, -48)
+	p.lineHead:SetPoint("TOPLEFT", 380, -48)
 	p.line = CreateFrame("Frame", nil, p)
-	p.line:SetPoint("TOPLEFT", 366, -68)
+	p.line:SetPoint("TOPLEFT", 380, -68)
 	p.line:SetPoint("TOPRIGHT", 0, -68)
 	p.line:SetHeight(10)
 	p.lineEmpty = K:Text(p.line, "body", 12, C.dim)
@@ -243,7 +243,7 @@ local function MenuRow(i)
 	local r = menuRows[i]
 	if r then return r end
 	r = CreateFrame("Frame", nil, page.menu)
-	r:SetSize(350, 30)
+	r:SetSize(362, 30)
 	-- every control reads and writes through r.get / r.set, so a row can be rebound each draw
 	r.on = K:Chip(r, "Off", nil, ns.ACCENT, 40, 24)
 	r.on:SetPoint("LEFT", 0, 0)
@@ -260,10 +260,10 @@ local function MenuRow(i)
 	r.nameBox:SetScript("OnEnterPressed", function(s) if r.nameSet then r.nameSet(s:GetText()) end; s:ClearFocus(); ns.Comm:Announce() end)
 	r.nameBox:HookScript("OnEditFocusLost", function(s) if r.nameSet then r.nameSet(s:GetText()); ns.Comm:Announce() end end)
 	r.price = ns.MoneyBox(r, function() return r.get("price") end, function(v) r.set("price", v or 0); r.Paint() end)
-	r.price:SetPoint("LEFT", r, "LEFT", 140, 0)
+	r.price:SetPoint("LEFT", r, "LEFT", 138, 0)
 	-- how it's paid: click to step through the ways this service allows
 	r.pay = K:Chip(r, "Pay after", nil, ns.ACCENT, 86, 24)
-	r.pay:SetPoint("LEFT", r.price, "RIGHT", 6, 0)
+	r.pay:SetPoint("LEFT", r.price, "RIGHT", 4, 0)
 	r.pay:SetScript("OnClick", function()
 		local modes, cur, nxt = r.modes or { "first", "after" }, r.get("pay"), nil
 		for k, m in ipairs(modes) do if m == cur then nxt = modes[k % #modes + 1] end end
@@ -376,7 +376,7 @@ function SH:Draw(p)
 	-- summon helpers (warlocks)
 	if not page.helpRow then
 		local h = CreateFrame("Frame", nil, page.menu)
-		h:SetSize(350, 30)
+		h:SetSize(362, 30)
 		h.label = K:Text(h, "med", 12, C.body)
 		h.label:SetPoint("LEFT", 0, 0)
 		h.label:SetText("Helpers wanted")
@@ -387,7 +387,7 @@ function SH:Draw(p)
 			h.chips[n] = c
 		end
 		h.pay = PriceBox(h, function() return ns.db.shop.helperPay end, function(v) ns.db.shop.helperPay = v end)
-		h.pay:SetPoint("LEFT", 200, 0)
+		h.pay:SetPoint("LEFT", 196, 0)
 		h.each = K:Text(h, "body", 11, C.muted)
 		h.each:SetPoint("LEFT", h.pay, "RIGHT", 6, 0)
 		h.each:SetText("each")
@@ -403,7 +403,7 @@ function SH:Draw(p)
 	end
 	-- a note buyers see
 	if not page.note then
-		page.note = Track(K:Input(page.menu, 350, "A note for buyers (optional)"))
+		page.note = Track(K:Input(page.menu, 362, "A note for buyers (optional)"))
 		page.note:SetHeight(26)
 		page.note:SetMaxLetters(60)
 		page.note:SetScript("OnEnterPressed", function(s) ns.db.shop.note = s:GetText(); s:ClearFocus(); ns.Comm:Announce() end)

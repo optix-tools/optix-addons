@@ -5,6 +5,9 @@
 - **The guild bank too:** the bottom of the guild bank shows what the open tab is worth on the auction house. Hover it for the vendor price, the most valuable stacks, and a total for every tab you've opened this visit. Its item tooltips get the same stack prices.
 - **Stack prices on item tooltips** in Optix Bags: what the stack you're hovering sells for, and what a full stack would, from your Auctionator prices.
 
+### Changed
+- The spellbook's expand / shrink arrow is gone again; the spellbook stays at the size you last left it.
+
 ## [3.2.5] - 2026-12-31
 
 ### Fixed

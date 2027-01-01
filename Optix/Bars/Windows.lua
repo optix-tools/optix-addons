@@ -1347,8 +1347,9 @@ function Deep(f, depth)
 			return
 		end
 		if key == "MaximizeButton" or key == "MinimizeButton" then
-			-- the spellbook's expand/shrink (one page or two): kept, in the Optix gray
-			WS.QuietButton(f)
+			-- the spellbook's expand/shrink (one page or two): not wanted, so it's made invisible
+			-- and unclickable (not hidden, so the game's own code never sees it change)
+			WS.GoneButton(f)
 			return
 		end
 		if not f.optixTab and (IsTex(f.LeftActive) or (IsTex(f.Left) and Atlas(f.Left) and Atlas(f.Left):find("tab"))) then
@@ -1468,11 +1469,22 @@ local function Window(f)
 	for _, t in ipairs(f.optixTabs) do SkinTab(t) end
 	if type(f.MaximizeMinimizeButton) == "table" then
 		local m = f.MaximizeMinimizeButton
-		-- the frame's own art goes; its expand and shrink buttons stay, in the Optix gray
+		-- the expand / shrink control isn't wanted: its art and buttons are made invisible
 		for _, r in ipairs({ m:GetRegions() }) do if IsTex(r) then Gone(r) end end
-		if m.GetChildren then for _, c in ipairs({ m:GetChildren() }) do WS.QuietButton(c) end end
+		if m.GetChildren then for _, c in ipairs({ m:GetChildren() }) do WS.GoneButton(c) end end
+		m:SetAlpha(0)
+		if m.EnableMouse then m:EnableMouse(false) end
 	end
 	WS.Movable(f)
+end
+
+-- a game button nobody needs: invisible and unclickable, but still "shown" to the game's code
+function WS.GoneButton(b)
+	if not b or b.optixGone then return end
+	b.optixGone = true
+	b:SetAlpha(0)
+	if b.EnableMouse then b:EnableMouse(false) end
+	hooksecurefunc(b, "SetAlpha", function(s, a) if a ~= 0 then s:SetAlpha(0) end end)
 end
 
 -- a small game button kept as it is, only recolored to the Optix gray (its own icon, size and place)

@@ -82,9 +82,9 @@ end
 -- get() returns copper; set(copper) saves it (0 = not offered). box.Fill() redraws
 -- it (skipped while you're typing in it); box:IsTyping() says whether you are.
 local COIN = {
-	{ w = 34, max = 5, icon = "Interface\\MoneyFrame\\UI-GoldIcon", unit = 10000 },
-	{ w = 22, max = 2, icon = "Interface\\MoneyFrame\\UI-SilverIcon", unit = 100 },
-	{ w = 22, max = 2, icon = "Interface\\MoneyFrame\\UI-CopperIcon", unit = 1 },
+	{ w = 40, max = 4, icon = "Interface\\MoneyFrame\\UI-GoldIcon", unit = 10000 },
+	{ w = 28, max = 2, icon = "Interface\\MoneyFrame\\UI-SilverIcon", unit = 100 },
+	{ w = 28, max = 2, icon = "Interface\\MoneyFrame\\UI-CopperIcon", unit = 1 },
 }
 function ns.MoneyBox(parent, get, set)
 	local f = CreateFrame("Frame", nil, parent)
@@ -111,7 +111,8 @@ function ns.MoneyBox(parent, get, set)
 	for i, coin in ipairs(COIN) do
 		local e = K:Input(f, coin.w)
 		e:SetHeight(24)
-		e:SetTextInsets(4, 4, 0, 0)
+		e:SetTextInsets(3, 5, 0, 0)
+		if not e:SetFont(K.FONT.body, 12, "") then e:SetFont(STANDARD_TEXT_FONT, 12, "") end
 		e:SetJustifyH("RIGHT")
 		e:SetNumeric(true)
 		e:SetMaxLetters(coin.max)
