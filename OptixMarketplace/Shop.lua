@@ -44,6 +44,18 @@ function SH:Request(buyer, id, code, qty, note)
 	if ns.db.sound and PlaySound then pcall(PlaySound, SOUNDKIT and SOUNDKIT.READY_CHECK or 8960) end
 	local info = ns.Catalog:Info(code, code:match("^C%d$") and (ns.db.shop.custom[tonumber(code:sub(2))] or {}).name)
 	ns.Print(ns.Short(buyer) .. " booked " .. info.name .. ((qty or 1) > 1 and (" ×" .. qty) or "") .. ".  /omarket shop")
+	local q = self.queue[#self.queue]
+	if ns.db.autoWhisper then
+		local off = Offered(code)
+		local pay = off and ns.Catalog.PAY_LABEL[off.pay or "trade"]
+		local price = off and off.price and ns.MoneyPlain(off.price * q.qty)
+		local pos = #self.queue
+		ns.WhisperText(buyer, "Optix Marketplace: got your booking for " .. info.name .. (q.qty > 1 and (" x" .. q.qty) or "")
+			.. (price and (", " .. price .. (pay and (", " .. pay:lower()) or "")) or "") .. ". "
+			.. (pos > 1 and ("You're #" .. pos .. " in line.") or "You're next.")
+			.. (ns.db.autoInvite and ns.RoomInGroup() and " Sending you an invite now." or " I'll invite you shortly."))
+	end
+	if ns.db.autoInvite and ns.RoomInGroup() then self:Invite(q) end
 	ns.Comm:Announce()
 	self:Redraw()
 end
@@ -58,6 +70,15 @@ function SH:HelperOffer(name, class)
 	self:Redraw()
 end
 
+function ns.WhisperText(name, text)
+	local f = (C_ChatInfo and C_ChatInfo.SendChatMessage) or SendChatMessage
+	if f then pcall(f, text, "WHISPER", nil, name) end
+end
+-- is there a free spot in my party or raid for one more?
+function ns.RoomInGroup()
+	if IsInRaid and IsInRaid() then return (GetNumGroupMembers() or 0) < 40 end
+	return (GetNumGroupMembers and GetNumGroupMembers() or 0) < 5
+end
 local function Invite(name)
 	local f = (C_PartyInfo and C_PartyInfo.InviteUnit) or InviteUnit
 	if f then pcall(f, name) end

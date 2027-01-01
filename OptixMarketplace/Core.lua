@@ -20,6 +20,8 @@ local DEFAULTS = {
 	},
 	autoAccept = true,         -- accept the party invite from the seller you booked
 	sound = true,              -- a sound when someone books you
+	autoInvite = true,         -- invite buyers as they book (when the group has room)
+	autoWhisper = true,        -- whisper buyers that their booking came in
 	boardPos = nil,
 	log = {},                  -- earnings: { t, who, what, amount }
 	recipes = {},              -- what you can craft, learned from your profession windows
